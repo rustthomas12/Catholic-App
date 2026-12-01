@@ -70,5 +70,12 @@
     "sharp": "^0.34.5",
     "vite": "^8.0.1",
     "vitest": "^5.0.4"
+  },
+  "allowScripts": {
+    "sharp@0.32.6": true,
+    "sharp@0.34.5": true,
+    "@firebase/util@1.15.3": true,
+    "fsevents@2.3.3": true,
+    "protobufjs@7.6.6": true
   }
 }
