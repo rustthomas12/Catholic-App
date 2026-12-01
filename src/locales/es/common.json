@@ -263,7 +263,9 @@
     "get_connected": "Conéctate",
     "go_to_my_parish": "Ir a mi parroquia",
     "pick_username": "Elige un nombre de usuario",
-    "pick_username_body": "para que la gente de tu parroquia pueda encontrarte y mencionarte."
+    "pick_username_body": "para que la gente de tu parroquia pueda encontrarte y mencionarte.",
+    "readings": "Lecturas",
+    "parishes": "Parroquias"
   },
   "season": {
     "advent": "Adviento",

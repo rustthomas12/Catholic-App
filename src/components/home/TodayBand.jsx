@@ -9,14 +9,17 @@ import { seasonLabel } from '../../utils/liturgical'
 // Gospel and your parishes. It replaces the tall readings card and the
 // communities row, so the feed starts on the first screen.
 // Fixed height in every state (loading, none, some): nothing below shifts.
+// Short labels ("Readings", "Parishes") and titles that wrap onto a second
+// line, so names like "St. Joseph Parish" aren't cut off.
 
-const TILE = 'group relative h-[60px] min-w-0 rounded-2xl bg-white/[0.07] ring-1 ring-inset ring-white/10 '
+const TILE = 'group relative h-[68px] min-w-0 rounded-2xl bg-white/[0.07] ring-1 ring-inset ring-white/10 '
   + 'px-3 flex items-center gap-2.5 transition-colors hover:bg-white/[0.11] active:bg-white/[0.14] '
   + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold'
 
 const ICON = 'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gold/15 ring-1 ring-gold/30'
 
-const KICKER = 'flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold truncate'
+const KICKER = 'flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold'
+const TITLE = 'block text-[13px] leading-[1.2] font-semibold text-white line-clamp-2 break-words mt-0.5'
 
 function Cross() {
   return (
@@ -50,17 +53,18 @@ function ReadingsTile({ readings, loading, error, liturgicalInfo, feastInfo }) {
   const day = (isTLM && active?.massName) || (feastInfo?.isFeast && feastInfo.feastName) || seasonLabel(liturgicalInfo)
 
   return (
-    <Link to="/faith" className={TILE} aria-label={t('readings_title')}>
+    <Link to="/faith" className={TILE} aria-label={[t('readings_title'), day, !failed && gospel?.reference].filter(Boolean).join(', ')}>
       <span className={ICON}><Cross /></span>
       {busy ? <Bars /> : (
         <span className="flex-1 min-w-0">
           <span className={KICKER}>
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 ring-1 ring-white/30"
               style={{ backgroundColor: liturgicalInfo?.color ?? '#15803D' }} />
-            <span className="truncate">{day || t('readings_title')}</span>
+            <span>{t('common:home.readings', 'Readings')}</span>
           </span>
-          <span className="block text-[13.5px] font-semibold text-white truncate mt-0.5">
-            {failed || !gospel?.reference ? t('readings_title') : gospel.reference}
+          <span className={TITLE} title={day || undefined}>
+            {/* Non-breaking hyphens: "4:18-22" wraps as a whole, never as "4:18-" / "22" */}
+            {failed || !gospel?.reference ? t('readings_title') : gospel.reference.replace(/-/g, '\u2011')}
           </span>
         </span>
       )}
@@ -81,12 +85,12 @@ function CommunitiesTile({ loading, parishes, orgs }) {
       aria-label={none ? t('home.find_my_parish', 'Find my parish') : t('home.communities', 'My parishes and organizations')}>
       <span className={ICON}><BuildingLibraryIcon className="w-4 h-4 text-gold" /></span>
       <span className="flex-1 min-w-0">
-        <span className={KICKER}>{none ? t('home.get_connected', 'Get connected') : t('home.my_parishes', 'My parishes')}</span>
-        <span className="flex items-baseline gap-1.5 mt-0.5 min-w-0">
-          <span className="text-[13.5px] font-semibold text-white truncate">
-            {none ? t('home.find_my_parish', 'Find my parish') : names[0]}
-          </span>
-          {more > 0 && <span className="text-[11px] font-medium text-white/55 flex-shrink-0">+{more}</span>}
+        <span className={KICKER}>
+          <span>{t('home.parishes', 'Parishes')}</span>
+          {more > 0 && <span className="text-white/60 normal-case tracking-normal font-medium">+{more}</span>}
+        </span>
+        <span className={TITLE}>
+          {none ? t('home.find_my_parish', 'Find my parish') : names[0]}
         </span>
       </span>
     </Link>
