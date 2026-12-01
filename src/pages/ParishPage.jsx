@@ -27,6 +27,7 @@ import ParishGroups from '../components/parish/ParishGroups'
 import useGoBack from '../hooks/useGoBack'
 import { canPurchaseInApp } from '../lib/platform'
 import { useTranslation } from 'react-i18next'
+import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 
 const TABS = [
   { id: 'feed', label: 'Feed' },
@@ -267,6 +268,8 @@ export default function ParishPage() {
 
       {/* ── Tab content ── */}
       <div className="max-w-3xl mx-auto pb-24 md:pb-8">
+        {/* Not on inFold yet: say so and offer to contact the parish */}
+        {activeTab === 'feed' && <ParishNotOnInfold parish={parish} className="mx-4 mt-4" />}
         {activeTab === 'feed' && (
           <Feed
             parishId={id}

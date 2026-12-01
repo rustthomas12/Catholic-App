@@ -14,6 +14,7 @@ import { toast } from '../components/shared/Toast'
 import { LogoMark } from '../components/shared/Logo'
 import { canPurchaseInApp } from '../lib/platform'
 import { greetingName } from '../utils/text'
+import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 
 const PARISH_COLS = 'id, name, city, state'
 
@@ -92,11 +93,7 @@ export default function OnboardingPage() {
       { parish_id: p.id, user_id: user.id },
       { onConflict: 'parish_id,user_id' }
     )
-    // Not on inFold yet: tell the owner a parishioner is asking (one per
-    // person and parish; a repeat pick is a harmless duplicate)
-    if (!onInfold(p)) {
-      await supabase.from('parish_inquiries').insert({ parish_id: p.id, user_id: user.id })
-    }
+    // Not on inFold yet: the card below asks before contacting the parish
   }
 
   // Load suggested groups for step 2 — only from parishes the user follows
@@ -190,14 +187,7 @@ export default function OnboardingPage() {
                       {t('auth:onb.change', 'Change')}
                     </button>
                   </div>
-                  {!onInfold(parish) && (
-                    <div className="mt-3 rounded-lg bg-gold/10 border border-gold/30 px-3 py-2.5" role="status">
-                      <p className="text-xs font-semibold text-navy">{t('auth:onb.not_on_infold_title', "Your parish isn't on inFold yet")}</p>
-                      <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                        {t('auth:onb.not_on_infold_body', "We'll reach out to {{parish}} and let them know their parishioners are asking for it. You can still use inFold's daily readings, prayers and groups in the meantime.", { parish: parish.name })}
-                      </p>
-                    </div>
-                  )}
+                  {!onInfold(parish) && <ParishNotOnInfold parish={parish} className="mt-3 text-left" />}
                 </div>
               ) : (
                 <div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-left space-y-2">

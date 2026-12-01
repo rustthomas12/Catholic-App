@@ -452,7 +452,8 @@
     "home_set": "{{name}} es ahora tu parroquia",
     "pick_home_from_list": "Elige tu parroquia: toca \"Hacer mi parroquia\" en una de abajo.",
     "no_home": "Aún no has elegido tu parroquia.",
-    "dashboard": "Panel"
+    "dashboard": "Panel",
+    "find_more_parishes": "Buscar más parroquias"
   },
   "notfound": {
     "page_not_found": "Página no encontrada",

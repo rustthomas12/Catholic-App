@@ -218,5 +218,16 @@
     "prompt_intention_when": "Lunes, 8 a. m.",
     "prompt_rides": "¿Necesitas transporte a Misa?",
     "prompt_rides_when": "Jueves, 10 a. m."
+  },
+  "not_on_infold": {
+    "title": "{{parish}} todavía no está en inFold",
+    "body": "La parroquia aún no se ha unido, así que aquí no tiene anuncios, eventos ni horarios de Misa. ¿Quieres que contactemos a {{parish}} por ti y la invitemos?",
+    "cta": "Sí, contacten a mi parroquia",
+    "sending": "Enviando…",
+    "asked": "¡Gracias! Contactaremos a {{parish}} y les diremos que sus feligreses piden inFold.",
+    "meanwhile": "Mientras tanto, las lecturas, las oraciones y los grupos funcionan sin tu parroquia.",
+    "error": "No se pudo enviar. Inténtalo de nuevo.",
+    "badge_on": "En inFold",
+    "badge_off": "Todavía no está en inFold"
   }
 }
