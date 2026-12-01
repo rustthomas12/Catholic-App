@@ -27,6 +27,11 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   // Why the person was sent here (suspended account, expired email link)
   const [notice] = useState(() => peekAuthNotice())
+  // An org invite opened while signed out (JoinPage stores it)
+  const [inviteOrg] = useState(() => {
+    if (!returnUrl.startsWith('/join/')) return null
+    try { return localStorage.getItem('infold-pending-invite-org') || 'an organization' } catch { return 'an organization' }
+  })
   useEffect(() => { clearAuthNotice() }, [])
 
   // Redirect already-authenticated users
@@ -97,6 +102,12 @@ export default function LoginPage() {
               autoComplete="current-password"
             />
           </div>
+
+          {inviteOrg && !error && (
+            <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 text-sm text-navy">
+              You've been invited to join <strong>{inviteOrg}</strong>. Sign in, or create an account, to accept.
+            </div>
+          )}
 
           {notice && !error && (
             <div role="alert" className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 text-sm text-amber-900">

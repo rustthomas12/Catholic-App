@@ -48,5 +48,10 @@
   "moderation": {
     "report_count_one": "{{count}} report",
     "report_count_other": "{{count}} reports"
+  },
+  "org": {
+    "no_member_posts": "No member posts yet",
+    "no_member_posts_member": "Announcements appear above. Share something with the other members here.",
+    "no_member_posts_visitor": "Announcements appear above. Members share posts here."
   }
 }

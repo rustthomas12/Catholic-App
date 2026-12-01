@@ -153,7 +153,10 @@
     "sending": "Enviando…",
     "send": "Enviar",
     "contact": "Contactar",
-    "chapter": "Capítulo"
+    "chapter": "Capítulo",
+    "no_member_posts": "Todavía no hay publicaciones de miembros",
+    "no_member_posts_member": "Los anuncios aparecen arriba. Comparte algo con los demás miembros aquí.",
+    "no_member_posts_visitor": "Los anuncios aparecen arriba. Los miembros publican aquí."
   },
   "events": {
     "could_not_load_events": "No se pudieron cargar los eventos.",

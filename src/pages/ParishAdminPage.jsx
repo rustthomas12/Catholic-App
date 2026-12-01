@@ -152,6 +152,8 @@ export default function ParishAdminPage() {
     return TABS.some(t => t.id === tab) ? tab : 'dashboard'
   })
   const [parish, setParish] = useState(null)
+  // A draft handed to the Announcements tab (e.g. "announce this adoration schedule")
+  const [annPrefill, setAnnPrefill] = useState(null)
   const [adminRole, setAdminRole] = useState(null)
   const [loading, setLoading] = useState(true)
   const [subscription, setSubscription] = useState(null)
@@ -344,6 +346,9 @@ export default function ParishAdminPage() {
             setSubscription={setSubscription}
             setActiveTab={setActiveTab}
             dioceseCover={dioceseCover}
+            announcePrefill={annPrefill}
+            clearAnnouncePrefill={() => setAnnPrefill(null)}
+            onAnnounce={(prefill) => { setAnnPrefill(prefill); setActiveTab('announcements') }}
           />
         )}
       </div>
@@ -458,13 +463,15 @@ function DashboardTab({ parishId, subscription, adminRole }) {
 }
 
 // ── Announcements Tab ───────────────────────────────────────
-function AnnouncementsTab({ parishId }) {
+function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
   const { user } = useAuth()
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
-  const [composing, setComposing] = useState(false)
-  const [title, setTitle] = useState('')
-  const [draft, setDraft] = useState('')
+  const [composing, setComposing] = useState(!!announcePrefill)
+  const [title, setTitle] = useState(announcePrefill?.title ?? '')
+  const [draft, setDraft] = useState(announcePrefill?.body ?? '')
+  // The prefill is used once
+  useEffect(() => { if (announcePrefill) clearAnnouncePrefill?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [scheduleFor, setScheduleFor] = useState('')
   const [showSchedule, setShowSchedule] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -1243,7 +1250,14 @@ function ParishionersTab({ parishId }) {
 }
 
 // ── Messages Tab ────────────────────────────────────────────
-function MessagesTab({ parishId }) {
+function parishReplyDraft(parishName, msg) {
+  const quoted = (msg.body || '').trim().split('\n').slice(0, 4).join(' ').slice(0, 240)
+  const about = msg.subject ? `about “${msg.subject}”` : ''
+  return `From ${parishName || 'the parish office'}, replying to your message ${about}:\n“${quoted}${(msg.body || '').length > 240 ? '…' : ''}”\n\n`
+    .replace('message :', 'message:')
+}
+
+function MessagesTab({ parishId, parish }) {
   const { user } = useAuth()
   const userId = user?.id
   const [messages, setMessages] = useState([])
@@ -1343,6 +1357,9 @@ function MessagesTab({ parishId }) {
                 {msg.sender?.id && (
                   <Link
                     to={`/messages?to=${msg.sender.id}`}
+                    // Start the reply as the parish, quoting what they asked, so it
+                    // doesn't read like a stranger writing out of the blue
+                    state={{ draft: parishReplyDraft(parish?.name, msg) }}
                     onClick={() => { if (!msg.is_read) markRead(msg.id) }}
                     className="text-xs text-navy font-semibold hover:underline min-h-[24px] inline-flex items-center"
                   >

@@ -36,6 +36,7 @@ import EventRsvpButtons from '../components/shared/EventRsvpButtons'
 import { checkEmail, checkUrl, safeImageUrl } from '../utils/validate'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import SectionTabs from '../components/shared/SectionTabs'
+import { uploadGroupPhoto } from '../utils/storage'
 
 // ── Tier helpers ───────────────────────────────────────────
 const STANDALONE_TIERS = [
@@ -150,6 +151,32 @@ function OrgAddCardButton({ orgId, label = 'Add a card', className = '' }) {
     <button onClick={go} disabled={busy} className={className || 'bg-navy text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-navy/90 disabled:opacity-60'}>
       {busy ? 'Opening…' : label}
     </button>
+  )
+}
+
+// Upload a logo image (resized, safety-checked) instead of finding a URL
+function LogoUpload({ userId, onUploaded }) {
+  const [busy, setBusy] = useState(false)
+  async function pick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !userId) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      toast.error('Please choose a JPEG, PNG, WebP or GIF image')
+      return
+    }
+    setBusy(true)
+    const { url, error } = await uploadGroupPhoto(userId, file)
+    setBusy(false)
+    if (error) { toast.error(error); return }
+    onUploaded(url)
+    toast.success('Logo uploaded. Save changes to keep it.')
+  }
+  return (
+    <label className={`inline-flex items-center gap-2 border border-gray-200 rounded-xl px-3 min-h-[40px] text-sm font-semibold text-navy cursor-pointer hover:border-navy/40 ${busy ? 'opacity-60 pointer-events-none' : ''}`}>
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={pick} />
+      {busy ? 'Uploading…' : 'Upload logo'}
+    </label>
   )
 }
 
@@ -1282,6 +1309,7 @@ function HoursEditor({ value, onChange }) {
 
 // ── SettingsTab ────────────────────────────────────────────
 function SettingsTab({ org, setOrg, orgId }) {
+  const { user } = useAuth()
   const [form, setForm] = useState({
     name:        org.name || '',
     description: org.description || '',
@@ -1397,8 +1425,10 @@ function SettingsTab({ org, setOrg, orgId }) {
             rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-gray-500 mb-1 block">Logo URL</label>
-          <input value={form.logo_url} onChange={e => setForm(p => ({ ...p, logo_url: e.target.value }))} type="url"
+          <span className="text-xs font-semibold text-gray-500 mb-1 block">Logo</span>
+          <LogoUpload userId={user?.id} onUploaded={(url) => setForm(p => ({ ...p, logo_url: url }))} />
+          <label htmlFor="org-logo-url" className="text-xs text-gray-500 mt-3 mb-1 block">…or paste a link to an image</label>
+          <input id="org-logo-url" value={form.logo_url} onChange={e => setForm(p => ({ ...p, logo_url: e.target.value }))} type="url"
             placeholder="https://example.org/logo.png"
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy" />
           {safeImageUrl(checkUrl(form.logo_url).value) && (

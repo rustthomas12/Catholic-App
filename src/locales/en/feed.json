@@ -82,7 +82,10 @@
     "delete": "Delete intention",
     "delete_title": "Delete this intention?",
     "delete_message": "It will be removed for everyone, along with the prayers counted for it.",
-    "deleted": "Intention deleted"
+    "deleted": "Intention deleted",
+    "share_with_everyone": "Share an intention with everyone on inFold",
+    "wall_scope": "Everyone who uses inFold can see and pray for these. For your parish or a group only, post a prayer request in its feed.",
+    "see_parish_prayers": "See prayer requests from your parishes and groups"
   },
   "report": {
     "title": "Report this post",

@@ -4,14 +4,15 @@ import { BuildingOffice2Icon, CheckCircleIcon, XCircleIcon } from '@heroicons/re
 import { useAuth } from '../hooks/useAuth.jsx'
 import { supabase } from '../lib/supabase'
 
-// /join/:inviteCode — resolves the invite, joins the org, redirects to org page
+// /join/:inviteCode — resolves the invite, shows the organization, and joins
+// it when the person taps Join (it used to join the moment the link opened)
 
 export default function JoinPage() {
   const { inviteCode } = useParams()
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
 
-  const [status, setStatus] = useState('loading') // loading | success | error | already_member
+  const [status, setStatus] = useState('loading') // loading | confirm | joining | success | error | already_member
   const [org, setOrg] = useState(null)
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -40,28 +41,36 @@ export default function JoinPage() {
       }
       setOrg(info.org)
 
-      // If not logged in, store invite code and redirect to login
+      // If not logged in, store invite code and redirect to login (which
+      // shows whose invite it is)
       if (!user) {
-        try { localStorage.setItem('infold-pending-invite', inviteCode.toUpperCase()) } catch {}
+        try {
+          localStorage.setItem('infold-pending-invite', inviteCode.toUpperCase())
+          localStorage.setItem('infold-pending-invite-org', info.org?.name || '')
+        } catch {}
         navigate(`/login?returnUrl=${encodeURIComponent(`/join/${inviteCode}`)}`, { replace: true })
         return
       }
-      try { localStorage.removeItem('infold-pending-invite') } catch {}
-
-      // Join + count the use atomically
-      const { data: res, error: joinErr } = await supabase.rpc('redeem_org_invite', { p_code: inviteCode })
-      if (cancelled) return
-      if (res?.status === 'already_member') { setStatus('already_member'); return }
-      if (joinErr || res?.status !== 'joined') {
-        setStatus('error')
-        setErrorMsg(MESSAGES[res?.status] || 'Could not join organization. Please try again.')
-        return
-      }
-      setStatus('success')
-      setTimeout(() => navigate(`/organization/${res.org_id}`, { replace: true }), 2000)
+      try { localStorage.removeItem('infold-pending-invite'); localStorage.removeItem('infold-pending-invite-org') } catch {}
+      setStatus('confirm')
     })()
     return () => { cancelled = true }
   }, [inviteCode, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function join() {
+    setStatus('joining')
+    // Join + count the use atomically
+    const { data: res, error: joinErr } = await supabase.rpc('redeem_org_invite', { p_code: inviteCode })
+    if (res?.status === 'already_member') { setStatus('already_member'); return }
+    if (joinErr || res?.status !== 'joined') {
+      setStatus('error')
+      setErrorMsg({ expired: 'This invite link has expired.', used_up: 'This invite link has reached its maximum number of uses.' }[res?.status]
+        || 'Could not join organization. Please try again.')
+      return
+    }
+    setStatus('success')
+    setTimeout(() => navigate(`/organization/${res.org_id}`, { replace: true }), 2000)
+  }
 
   return (
     <div className="min-h-screen bg-cream flex items-center justify-center px-4">
@@ -74,6 +83,30 @@ export default function JoinPage() {
             </div>
             <p className="font-bold text-navy text-lg mb-1">Checking invite…</p>
             <p className="text-gray-500 text-sm">Just a moment.</p>
+          </>
+        )}
+
+        {(status === 'confirm' || status === 'joining') && org && (
+          <>
+            <div className="w-16 h-16 bg-navy/5 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <BuildingOffice2Icon className="w-8 h-8 text-navy" />
+            </div>
+            <p className="text-xs font-semibold text-gold uppercase tracking-widest mb-1">You're invited</p>
+            <p className="font-bold text-navy text-lg mb-1">{org.name}</p>
+            <p className="text-gray-500 text-sm mb-5">
+              Join to see the organization's announcements and events, and to post with its members.
+            </p>
+            <button
+              type="button"
+              onClick={join}
+              disabled={status === 'joining'}
+              className="w-full bg-navy text-white text-sm font-bold px-5 min-h-[48px] rounded-xl hover:bg-navy/90 disabled:opacity-60"
+            >
+              {status === 'joining' ? 'Joining…' : `Join ${org.name}`}
+            </button>
+            <Link to="/" className="mt-3 inline-block text-sm text-gray-500 hover:text-navy min-h-[44px] leading-[44px]">
+              Not now
+            </Link>
           </>
         )}
 

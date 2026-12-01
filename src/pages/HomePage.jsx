@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { BuildingLibraryIcon, UserGroupIcon, XMarkIcon, BuildingOffice2Icon, ShieldExclamationIcon, MagnifyingGlassIcon, ChatBubbleLeftRightIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import TopBar, { TopBarAction } from '../components/shared/TopBar'
 import { useUnreadDMCount } from '../lib/dmBadge'
@@ -58,7 +58,10 @@ export default function HomePage() {
   const [dismissed, setDismissed] = useState(() =>
     localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
   )
-  const [activeFilter, setActiveFilter] = useState('all')
+  // Other screens can open Home on a filter (e.g. the prayer wall → Prayer)
+  const homeLocation = useLocation()
+  const [activeFilter, setActiveFilter] = useState(() =>
+    ['all', 'parish', 'groups', 'prayer', 'events'].includes(homeLocation.state?.filter) ? homeLocation.state.filter : 'all')
 
   // Parishes you follow or run, and organizations you belong to
   const { parishes: myParishes, orgs: myOrgs, loading: communitiesLoading } = useMyCommunities()
@@ -112,9 +115,9 @@ export default function HomePage() {
             <p className="text-gold text-sm font-semibold mb-1">{t('home.welcome_to', 'Welcome to inFold')}</p>
             <p className="text-white font-bold text-lg mb-3">{t('home.welcome_waiting', 'Welcome, {{name}}! Your parish community is waiting.', { name: firstName })}</p>
             <div className="flex gap-2 flex-wrap">
-              <Link to="/directory"
+              <Link to={profile?.parish_id ? `/parish/${profile.parish_id}` : '/directory'}
                 className="bg-gold text-navy text-sm font-semibold px-4 py-2 rounded-lg min-h-[40px] flex items-center">
-                {t('home.find_my_parish', 'Find my parish')}
+                {profile?.parish_id ? t('home.go_to_my_parish', 'Go to my parish') : t('home.find_my_parish', 'Find my parish')}
               </Link>
               <Link to="/groups"
                 className="bg-white/10 text-white text-sm font-medium px-4 py-2 rounded-lg min-h-[40px] flex items-center hover:bg-white/20 transition-colors">
@@ -122,6 +125,16 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+        )}
+
+        {/* No username yet (e.g. lost before the signup fix): ask once */}
+        {profile && !profile.username && (
+          <Link to="/settings/profile"
+            className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-navy">
+            <span className="flex-1"><span className="font-semibold">{t('home.pick_username', 'Pick a username')}</span>{' '}
+              {t('home.pick_username_body', 'so people in your parish can find and mention you.')}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
         )}
 
         {/* Today's Gospel and your parishes: one slim band, so the feed
@@ -237,9 +250,9 @@ export default function HomePage() {
               </button>
               <p className="text-gold text-sm font-semibold mb-1">{t('home.welcome', 'Welcome')}</p>
               <p className="text-white font-bold text-base mb-3">{t('home.welcome_name', 'Welcome, {{name}}!', { name: firstName })}</p>
-              <Link to="/directory"
+              <Link to={profile?.parish_id ? `/parish/${profile.parish_id}` : '/directory'}
                 className="block bg-gold text-navy text-sm font-semibold px-4 py-2 rounded-lg text-center">
-                {t('home.find_my_parish', 'Find my parish')}
+                {profile?.parish_id ? t('home.go_to_my_parish', 'Go to my parish') : t('home.find_my_parish', 'Find my parish')}
               </Link>
             </div>
           )}

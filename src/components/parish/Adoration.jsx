@@ -139,7 +139,7 @@ export function AdorationSignup({ parishId }) {
 // ── Parish team ─────────────────────────────────────────────
 const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }
 
-export function AdorationAdmin({ parishId }) {
+export function AdorationAdmin({ parishId, onAnnounce }) {
   const { user } = useAuth()
   const { loading, schedules, counts, people, reload, key } = useAdoration(parishId, { withNames: true })
   const [form, setForm] = useState(null)
@@ -283,6 +283,20 @@ export function AdorationAdmin({ parishId }) {
                   {empty ? `${empty} of ${slots.length} slots have nobody yet` : 'Every slot is covered'}
                 </p>
               </div>
+              {onAnnounce && (
+                <button
+                  type="button"
+                  onClick={() => onAnnounce({
+                    title: `Sign up for ${s.title}`,
+                    body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
+                      + `Pick an hour to keep on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
+                      + (s.notes ? `\n\n${s.notes}` : ''),
+                  })}
+                  className="text-xs font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] hover:border-navy/40 flex-shrink-0"
+                >
+                  Announce
+                </button>
+              )}
               <ConfirmDeleteButton
                 title="Delete this schedule?"
                 message="Everyone's sign-ups for it will be removed. This can't be undone."

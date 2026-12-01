@@ -2,6 +2,7 @@ import { friendlyError } from '../utils/errors'
 import ReportModal from '../components/shared/ReportModal'
 import { reportContent } from '../lib/reports'
 import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { ChevronLeftIcon, UserCircleIcon, FlagIcon, TrashIcon } from '@heroicons/react/24/outline'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
 import { useTranslation } from 'react-i18next'
@@ -214,7 +215,13 @@ export default function PrayerRequestsPage() {
 
         {/* Compose */}
         <div className="bg-white border-b border-gray-100 px-4 py-4">
-          <p className="text-sm font-semibold text-navy mb-3">{t('feed:prayer.share_an_intention_with_your_community', 'Share an intention with your community')}</p>
+          <p className="text-sm font-semibold text-navy mb-1">{t('feed:prayer.share_with_everyone', 'Share an intention with everyone on inFold')}</p>
+          <p className="text-xs text-gray-500 mb-3">
+            {t('feed:prayer.wall_scope', 'Everyone who uses inFold can see and pray for these. For your parish or a group only, post a prayer request in its feed.')}{' '}
+            <Link to="/" state={{ filter: 'prayer' }} className="font-semibold text-navy underline underline-offset-2">
+              {t('feed:prayer.see_parish_prayers', 'See prayer requests from your parishes and groups')}
+            </Link>
+          </p>
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value.slice(0, MAX_CHARS))}

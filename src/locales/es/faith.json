@@ -130,12 +130,18 @@
     "delete": "Eliminar",
     "delete_entry": "¿Eliminar la entrada?",
     "this_cannot_be_undone": "No se puede deshacer.",
-    "encryption_note": "Tu diario se cifra en este dispositivo antes de guardarse. Solo este dispositivo puede leerlo: ni otros miembros, ni nuestro equipo, ni nadie con acceso a nuestros servidores. Las entradas no se pueden abrir en tus otros dispositivos y, si pierdes este dispositivo o eliminas la aplicación, no se podrán recuperar.",
+    "encryption_note": "Tu diario se cifra en este dispositivo antes de guardarse. Solo este dispositivo puede leerlo: ni otros miembros, ni nuestro equipo, ni nadie con acceso a nuestros servidores. Las entradas no se pueden abrir en tus otros dispositivos y, si pierdes este dispositivo o eliminas la aplicación, no se podrán recuperar, a menos que las hayas exportado (abajo).",
     "mood_heavy": "Abatido",
     "mood_okay": "Normal",
     "mood_peaceful": "En paz",
     "mood_joyful": "Alegre",
-    "mood_prayerful": "En oración"
+    "mood_prayerful": "En oración",
+    "export": "Exportar entradas",
+    "import": "Importar entradas",
+    "importing": "Importando…",
+    "export_hint": "¿Cambias de teléfono? Exporta aquí e importa en el nuevo. El archivo exportado no está cifrado, así que guárdalo en privado.",
+    "imported": "{{count}} entradas importadas",
+    "import_failed": "Ese archivo no es una exportación del diario de inFold."
   },
   "offering": {
     "tip": "Consejo:",

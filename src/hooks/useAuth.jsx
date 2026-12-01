@@ -87,7 +87,7 @@ export function AuthProvider({ children }) {
     // it survives confirming the email in another browser or on another device.
     const pendingKey = `infold-pending-${userId}`
     let pendingRaw = null
-    try { pendingRaw = localStorage.getItem(pendingKey) } catch {}
+    try { pendingRaw = localStorage.getItem(pendingKey) } catch { /* storage unavailable */ }
     let fromMetadata = false
     if (!pendingRaw) {
       const meta = (await supabaseAuth.auth.getSession()).data.session?.user?.user_metadata?.signup
@@ -125,7 +125,7 @@ export function AuthProvider({ children }) {
           ).then(() => {})
         }
       } catch {}
-      try { localStorage.removeItem(pendingKey) } catch {}
+      try { localStorage.removeItem(pendingKey) } catch { /* storage unavailable */ }
       if (fromMetadata) supabaseAuth.auth.updateUser({ data: { signup: null } }).catch(() => {})
     }
 

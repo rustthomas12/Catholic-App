@@ -328,8 +328,10 @@ export default function OrganizationPage() {
           <Feed
             orgId={id}
             showCreatePost={isMember}
-            emptyMessage={t('parish:org.no_posts_yet', 'No posts yet')}
-            emptySubtext={t('parish:org.this_organization_hasn_t_posted_anything', "This organization hasn't posted anything yet.")}
+            emptyMessage={t('parish:org.no_member_posts', 'No member posts yet')}
+            emptySubtext={isMember
+              ? t('parish:org.no_member_posts_member', 'Announcements appear above. Share something with the other members here.')
+              : t('parish:org.no_member_posts_visitor', 'Announcements appear above. Members share posts here.')}
           />
         )}
         {activeTab === 'events' && <ParishEvents orgId={id} />}

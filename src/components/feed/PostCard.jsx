@@ -189,7 +189,7 @@ function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
 }
 
 // ── Main PostCard ──────────────────────────────────────────
-const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSource = true }) {
+const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSource = true, openComments = false }) {
   const { t } = useTranslation(['feed', 'common'])
   const { user, profile } = useAuth()
   const navigate = useNavigate()
@@ -214,6 +214,11 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
 
   const [expanded, setExpanded] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  // The single-post page (where notifications land) opens with comments showing
+  const openedRef = useRef(false)
+  useEffect(() => {
+    if (openComments && !openedRef.current) { openedRef.current = true; toggleComments() }
+  }, [openComments]) // eslint-disable-line react-hooks/exhaustive-deps
   const [menuSheet, setMenuSheet] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)

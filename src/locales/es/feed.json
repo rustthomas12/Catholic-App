@@ -92,7 +92,10 @@
     "report_this_prayer_request": "Denunciar esta petición de oración",
     "share_an_intention_with_your_community": "Comparte una intención con tu comunidad",
     "no_intentions_yet": "Aún no hay intenciones",
-    "back": "Volver"
+    "back": "Volver",
+    "share_with_everyone": "Comparte una intención con todos en inFold",
+    "wall_scope": "Todas las personas que usan inFold pueden verlas y rezar por ellas. Si es solo para tu parroquia o un grupo, publica la petición en su muro.",
+    "see_parish_prayers": "Ver las peticiones de oración de tus parroquias y grupos"
   },
   "report": {
     "title": "Reportar esta publicación",

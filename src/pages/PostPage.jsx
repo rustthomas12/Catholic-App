@@ -44,7 +44,7 @@ export default function PostPage() {
         <div className="pt-3">
           {status === 'loading' && <PostCardSkeleton />}
           {status === 'ready' && (
-            <PostCard post={post} onDelete={() => navigate('/', { replace: true })} />
+            <PostCard post={post} openComments onDelete={() => navigate('/', { replace: true })} />
           )}
           {status === 'missing' && (
             <div className="mx-4 mt-6 bg-white rounded-xl border border-gray-100 shadow-sm p-6 text-center">
