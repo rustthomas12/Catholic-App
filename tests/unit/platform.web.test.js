@@ -36,6 +36,13 @@ describe('deepLinkToPath', () => {
     expect(deepLinkToPath('infold://')).toBe('/')
   })
 
+  it('follows the email-link bounce page to its destination', () => {
+    expect(deepLinkToPath(`${APP_ORIGIN}/api/native-return?to=%2Fonboarding#access_token=a&refresh_token=b`))
+      .toBe('/onboarding#access_token=a&refresh_token=b')
+    expect(deepLinkToPath(`${APP_ORIGIN}/api/native-return?to=https%3A%2F%2Fevil.example.com`)).toBe('/')
+    expect(deepLinkToPath(`${APP_ORIGIN}/api/native-return?to=%2F%2Fevil.example.com`)).toBe('/')
+  })
+
   it('ignores other hosts, API routes and junk', () => {
     expect(deepLinkToPath('https://evil.example.com/settings')).toBeNull()
     expect(deepLinkToPath(`${APP_ORIGIN}/api/delete-account`)).toBeNull()

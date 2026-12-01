@@ -7,8 +7,17 @@ import { i18nReady } from './utils/i18n'
 import { isNative, platform } from './lib/platform'
 import { getMyMemberships } from './lib/myMemberships'
 import { installErrorReporting } from './lib/errorReporting'
+import { isAuthLinkError, setAuthNotice } from './lib/authNotice'
 
 installErrorReporting()
+
+// An expired or already-used email link (signup confirmation, password
+// reset) comes back with #error=...: say so on the login page instead of
+// silently landing there.
+if (isAuthLinkError(window.location.hash)) {
+  setAuthNotice('link_expired')
+  window.history.replaceState(null, '', '/login')
+}
 
 // iOS / Android app: route browser APIs to native plugins and tag <html> so
 // CSS can account for the status bar / notch (see index.css).

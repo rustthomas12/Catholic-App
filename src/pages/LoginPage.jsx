@@ -8,6 +8,7 @@ import Button from '../components/shared/Button'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import LanguageSwitcher from '../components/shared/LanguageSwitcher'
 import { LogoLockup } from '../components/shared/Logo'
+import { peekAuthNotice, clearAuthNotice } from '../lib/authNotice'
 
 export default function LoginPage() {
   const { t } = useTranslation('auth')
@@ -24,6 +25,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  // Why the person was sent here (suspended account, expired email link)
+  const [notice] = useState(() => peekAuthNotice())
+  useEffect(() => { clearAuthNotice() }, [])
 
   // Redirect already-authenticated users
   useEffect(() => {
@@ -93,6 +97,13 @@ export default function LoginPage() {
               autoComplete="current-password"
             />
           </div>
+
+          {notice && !error && (
+            <div role="alert" className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 text-sm text-amber-900">
+              <ExclamationCircleIcon className="w-5 h-5 flex-shrink-0 mt-0.5" />
+              <span>{notice.text}</span>
+            </div>
+          )}
 
           {error && (
             <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700 animate-in fade-in">

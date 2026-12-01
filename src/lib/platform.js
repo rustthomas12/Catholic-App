@@ -133,6 +133,11 @@ export function deepLinkToPath(url) {
 
   const appHost = new URL(APP_ORIGIN).host
   if (parsed.host !== appHost) return null
+  // The bounce page for email links: go where it would have sent us
+  if (parsed.pathname === '/api/native-return') {
+    const to = parsed.searchParams.get('to') || '/'
+    return (to.startsWith('/') && !to.startsWith('//') ? to : '/') + parsed.hash
+  }
   // /api/* is server-only — never route it inside the app
   if (parsed.pathname.startsWith('/api/')) return null
   return `${parsed.pathname}${parsed.search}${parsed.hash}`

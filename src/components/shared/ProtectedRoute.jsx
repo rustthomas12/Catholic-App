@@ -44,5 +44,20 @@ export default function ProtectedRoute({ children }) {
     )
   }
 
+  // A brand-new account that never went through onboarding (e.g. the email
+  // was confirmed on another device, then they signed in here): start it
+  // from Home. Older accounts are left alone.
+  if (location.pathname === '/' && needsOnboarding(profile)) {
+    return <Navigate to="/onboarding" replace />
+  }
+
   return children
+}
+
+const NEW_ACCOUNT_MS = 3 * 24 * 60 * 60 * 1000
+
+export function needsOnboarding(profile, now = Date.now()) {
+  if (!profile || profile.onboarding_completed || profile.parish_id) return false
+  const created = Date.parse(profile.created_at)
+  return Number.isFinite(created) && now - created < NEW_ACCOUNT_MS
 }
