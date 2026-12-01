@@ -1,6 +1,6 @@
 import { applyNativeCors, returnUrl } from './_native.js'
 import Stripe from 'stripe'
-import { getSessionUser, isOrgAdmin, isPlatformAdmin } from './_auth.js'
+import { getSessionUser, isOrgAdmin, isPlatformAdmin, serviceSelect } from './_auth.js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
 
@@ -29,7 +29,8 @@ export default async function handler(req, res) {
   const caller = await getSessionUser(req)
   if (!caller) return res.status(401).json({ error: 'Please sign in again' })
 
-  const { orgId, billingTrack = 'standalone', tier } = req.body || {}
+  const { orgId, billingTrack = 'standalone', tier, action } = req.body || {}
+  if (action === 'add-card') return addCard(req, res, caller, orgId)
   if (!orgId || !tier) {
     return res.status(400).json({ error: 'Missing required fields' })
   }
@@ -57,7 +58,9 @@ export default async function handler(req, res) {
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      payment_method_types: ['card'],
+      // Trials start without a card (like parish plans); a card is added
+      // later from a computer, and a trial that ends without one pauses
+      payment_method_collection: 'if_required',
       line_items: [{ price: priceId, quantity: 1 }],
       customer_email: adminEmail,
       metadata: {
@@ -69,6 +72,7 @@ export default async function handler(req, res) {
       },
       subscription_data: {
         trial_period_days: 90,
+        trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
         metadata: {
           org_id: orgId,
           admin_user_id: adminUserId,
@@ -83,6 +87,40 @@ export default async function handler(req, res) {
     res.status(200).json({ url: session.url })
   } catch (err) {
     console.error('Org checkout error:', err)
+    res.status(500).json({ error: err.message })
+  }
+}
+
+/**
+ * Save a card for autopay: a Checkout session in setup mode for the org's
+ * existing Stripe customer. The webhook makes the card the default for the
+ * subscription and resumes it if the trial ended without one (paused).
+ */
+async function addCard(req, res, caller, orgId) {
+  if (!orgId) return res.status(400).json({ error: 'Missing organization' })
+  if (!(await isOrgAdmin(caller.id, orgId)) && !(await isPlatformAdmin(caller.id))) {
+    return res.status(403).json({ error: 'Only an admin of this organization can manage its billing' })
+  }
+  const [sub] = await serviceSelect(
+    `org_subscriptions?org_id=eq.${encodeURIComponent(orgId)}&select=stripe_customer_id,stripe_subscription_id,status`
+  )
+  if (!sub?.stripe_customer_id || !sub?.stripe_subscription_id || !['trialing', 'paused', 'active', 'past_due'].includes(sub.status)) {
+    return res.status(404).json({ error: 'No current plan for this organization' })
+  }
+  try {
+    const meta = { purpose: 'org_add_card', org_id: orgId, subscription_id: sub.stripe_subscription_id }
+    const session = await stripe.checkout.sessions.create({
+      mode: 'setup',
+      customer: sub.stripe_customer_id,
+      currency: 'usd',
+      metadata: meta,
+      setup_intent_data: { metadata: meta },
+      success_url: returnUrl(req, `/org-admin/${orgId}?tab=billing&card=added`),
+      cancel_url:  returnUrl(req, `/org-admin/${orgId}?tab=billing`),
+    })
+    res.status(200).json({ url: session.url })
+  } catch (err) {
+    console.error('Org add-card error:', err)
     res.status(500).json({ error: err.message })
   }
 }

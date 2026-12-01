@@ -59,12 +59,82 @@ function emailHtml(due: Due, reach: Record<string, unknown>) {
   <p style="font-family:Arial,sans-serif;font-size:15px;color:#333;line-height:1.5;margin-top:16px">
     Add a card to keep announcements and notifications running on autopay. You won't be charged before the trial ends,
     and you can cancel any time. Without a card, your parish's plan pauses when the trial ends.
+    Cards are added from a computer: open the link below on your computer and sign in.
   </p>
   <p style="margin:20px 0">
     <a href="${esc(link)}" style="background:#1b2a4a;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">Add a card</a>
   </p>
   <p style="font-family:Arial,sans-serif;font-size:12px;color:#888">Questions? Just reply to this email.</p>
 </div>`
+}
+
+type OrgDue = {
+  org_id: string
+  org_name: string
+  trial_ends_at: string
+  kind: 'day75' | 'day85'
+  days_left: number
+  admin_ids: string[] | null
+}
+
+function orgEmailHtml(due: OrgDue) {
+  const link = `${APP_URL}/org-admin/${due.org_id}?tab=billing`
+  const when = due.days_left <= 1 ? 'tomorrow' : `in ${due.days_left} days`
+  return `
+<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#1b2a4a">
+  <h2 style="margin:0 0 8px">Your inFold trial for ${esc(due.org_name)} ends ${esc(when)}</h2>
+  <p style="font-family:Arial,sans-serif;font-size:15px;color:#333;line-height:1.5">
+    Add a card to keep your organization's dashboard, announcements and events running on autopay. You won't be
+    charged before the trial ends, and you can cancel any time. Without a card, the plan pauses when the trial ends;
+    nothing is deleted, and adding a card turns it back on.
+    Cards are added from a computer: open the link below on your computer and sign in.
+  </p>
+  <p style="margin:20px 0">
+    <a href="${esc(link)}" style="background:#1b2a4a;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;padding:12px 20px;border-radius:10px;display:inline-block">Add a card</a>
+  </p>
+  <p style="font-family:Arial,sans-serif;font-size:12px;color:#888">Questions? Just reply to this email.</p>
+</div>`
+}
+
+async function emailsFor(ids: string[] | null) {
+  const emails: string[] = []
+  for (const id of ids ?? []) {
+    const { data } = await supabase.auth.admin.getUserById(id)
+    if (data?.user?.email) emails.push(data.user.email)
+  }
+  return emails
+}
+
+// Organizations: same schedule, their own claim table (migration 116)
+async function sendOrgReminders(resendKey: string, results: string[]) {
+  const { data: due, error } = await supabase.rpc('org_trials_due_for_reminder')
+  if (error) { results.push(`org query failed: ${error.message}`); return }
+  for (const d of (due ?? []) as OrgDue[]) {
+    const key = { org_id: d.org_id, kind: d.kind, trial_ends_at: d.trial_ends_at }
+    const { error: claimError } = await supabase.from('org_trial_reminders_sent').insert(key)
+    if (claimError) { results.push(`org ${d.org_id} ${d.kind}: already claimed`); continue }
+    const emails = await emailsFor(d.admin_ids)
+    if (!emails.length) { results.push(`org ${d.org_id} ${d.kind}: no recipients`); continue }
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: 'inFold <noreply@getinfold.app>',
+        to: emails,
+        subject: `${d.org_name}: your inFold trial ends in ${plural(d.days_left, 'day', 'days')}`,
+        html: orgEmailHtml(d),
+      }),
+    })
+    if (res.ok) {
+      await supabase.from('org_trial_reminders_sent').update({ recipients: emails.length })
+        .eq('org_id', d.org_id).eq('kind', d.kind).eq('trial_ends_at', d.trial_ends_at)
+      results.push(`org ${d.org_id} ${d.kind}: sent to ${emails.length}`)
+    } else {
+      await supabase.from('org_trial_reminders_sent').delete()
+        .eq('org_id', d.org_id).eq('kind', d.kind).eq('trial_ends_at', d.trial_ends_at)
+      results.push(`org ${d.org_id} ${d.kind}: email failed ${res.status}`)
+    }
+  }
 }
 
 serve(async () => {
@@ -118,6 +188,8 @@ serve(async () => {
       results.push(`${d.parish_id} ${d.kind}: email failed ${res.status}`)
     }
   }
+
+  await sendOrgReminders(resendKey, results)
 
   console.log(`trial-reminders: ${results.length} due`, results)
   return new Response(JSON.stringify({ due: results.length, results }), {

@@ -86,3 +86,31 @@ describe('stripe-webhook: parish subscriptions', () => {
     expect(row).toMatchObject({ stripe_subscription_id: 'sub_new', trial_ends_at: iso(1800000000), current_period_end: iso(1800000000) })
   })
 })
+
+describe('stripe-webhook: organization subscriptions', () => {
+  it('records a card on file for an org plan', async () => {
+    await send({
+      type: 'customer.subscription.updated',
+      data: { object: {
+        id: 'sub_org', customer: 'cus_org', status: 'active', default_payment_method: 'pm_1',
+        items: { data: [{ current_period_end: 1800000000, price: { recurring: { interval: 'month' } } }] },
+        metadata: { billing_type: 'org_base', org_id: 'o1', tier: 'starter', billing_track: 'standalone' },
+      } },
+    })
+    const w = writes.find((x) => x.table === 'org_subscriptions')
+    expect(w.upsert).toMatchObject({ org_id: 'o1', has_payment_method: true, status: 'active', tier: 'starter' })
+  })
+
+  it('a paused no-card org trial is stored as paused', async () => {
+    await send({
+      type: 'customer.subscription.paused',
+      data: { object: {
+        id: 'sub_org2', customer: 'cus_org', status: 'paused', default_payment_method: 'pm_2',
+        items: { data: [{ current_period_end: 1800000000 }] },
+        metadata: { billing_type: 'org_base', org_id: 'o2' },
+      } },
+    })
+    const w = writes.find((x) => x.table === 'org_subscriptions')
+    expect(w.upsert).toMatchObject({ org_id: 'o2', status: 'paused' })
+  })
+})

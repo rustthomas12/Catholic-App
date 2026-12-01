@@ -181,6 +181,29 @@ async function handleParishCardAdded(session) {
   }).eq('parish_id', parishId)
 }
 
+// Same for an organization (action 'add-card' on create-org-checkout-session)
+async function handleOrgCardAdded(session) {
+  const orgId = session.metadata?.org_id
+  const subId = session.metadata?.subscription_id
+  if (!orgId || !subId || !session.setup_intent) return
+  const setupIntent = await stripe.setupIntents.retrieve(
+    typeof session.setup_intent === 'string' ? session.setup_intent : session.setup_intent.id)
+  const pm = typeof setupIntent.payment_method === 'string' ? setupIntent.payment_method : setupIntent.payment_method?.id
+  if (!pm) return
+
+  await stripe.customers.update(session.customer, { invoice_settings: { default_payment_method: pm } })
+  let sub = await stripe.subscriptions.update(subId, { default_payment_method: pm })
+  if (sub.status === 'paused') {
+    sub = await stripe.subscriptions.resume(subId, { billing_cycle_anchor: 'now', proration_behavior: 'none' })
+  }
+
+  await supabase.from('org_subscriptions').update({
+    ...subscriptionFields(sub),
+    has_payment_method: true,
+    updated_at: new Date().toISOString(),
+  }).eq('org_id', orgId)
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
@@ -225,6 +248,10 @@ export default async function handler(req, res) {
 
         if (session.mode === 'setup' && session.metadata?.purpose === 'parish_add_card') {
           await handleParishCardAdded(session)
+          break
+        }
+        if (session.mode === 'setup' && session.metadata?.purpose === 'org_add_card') {
+          await handleOrgCardAdded(session)
           break
         }
 
@@ -342,11 +369,17 @@ export default async function handler(req, res) {
           const billingTrack = session.metadata?.billing_track || 'standalone'
           const orgTier     = session.metadata?.tier || 'starter'
           if (orgId) {
+            const orgCheckoutSub = await checkoutSubscription(session)
+            // Org trials now start without a card too (payment_method_collection: if_required)
+            const orgCard = orgCheckoutSub.stripe_subscription_id
+              ? await hasCardOnFile(await stripe.subscriptions.retrieve(orgCheckoutSub.stripe_subscription_id)).catch(() => undefined)
+              : undefined
             await supabase.from('org_subscriptions').upsert({
               org_id: orgId,
               stripe_customer_id: customerId,
               status: 'trialing',
-              ...(await checkoutSubscription(session)),
+              ...orgCheckoutSub,
+              ...cardField(orgCard),
               tier: orgTier,
               billing_track: billingTrack,
               updated_at: new Date().toISOString(),
@@ -442,6 +475,7 @@ export default async function handler(req, res) {
               org_id: orgId,
               stripe_customer_id: customerId,
               ...subscriptionFields(sub),
+              ...cardField(await hasCardOnFile(sub)),
               tier: orgTier,
               billing_track: billingTrack,
               updated_at: new Date().toISOString(),

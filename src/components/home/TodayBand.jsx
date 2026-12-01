@@ -16,7 +16,7 @@ const TILE = 'group relative h-[60px] min-w-0 rounded-2xl bg-white/[0.07] ring-1
 
 const ICON = 'w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gold/15 ring-1 ring-gold/30'
 
-const KICKER = 'flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-gold/90 truncate'
+const KICKER = 'flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold truncate'
 
 function Cross() {
   return (

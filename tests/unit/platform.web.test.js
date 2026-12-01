@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  isNative, canPurchaseInApp, apiUrl, publicOrigin, authRedirectUrl, deepLinkToPath, parseAuthTokens, APP_ORIGIN,
+  isNative, canPurchaseInApp, canEnterCard, apiUrl, publicOrigin, authRedirectUrl, deepLinkToPath, parseAuthTokens, APP_ORIGIN,
 } from '../../src/lib/platform'
 
 // In jsdom Capacitor reports the 'web' platform — the web app must behave
@@ -60,5 +60,18 @@ describe('parseAuthTokens', () => {
   it('returns null without both tokens', () => {
     expect(parseAuthTokens('infold://onboarding')).toBeNull()
     expect(parseAuthTokens('infold://onboarding#access_token=AT')).toBeNull()
+  })
+})
+
+describe('canEnterCard', () => {
+  const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
+  it('allows desktop browsers', () => {
+    expect(canEnterCard({ native: false, width: 1280, ua: desktop })).toBe(true)
+  })
+  it('refuses the apps, phones, tablets and narrow windows', () => {
+    expect(canEnterCard({ native: true, width: 1280, ua: desktop })).toBe(false)
+    expect(canEnterCard({ native: false, width: 390, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148' })).toBe(false)
+    expect(canEnterCard({ native: false, width: 1200, ua: 'Mozilla/5.0 (Linux; Android 15; Pixel Tablet) Chrome/130' })).toBe(false)
+    expect(canEnterCard({ native: false, width: 800, ua: desktop })).toBe(false)
   })
 })

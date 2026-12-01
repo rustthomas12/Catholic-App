@@ -4,6 +4,14 @@
  * "St. Joseph Parish", and a leading "Saint" also finds "St." names.
  * Characters that break PostgREST or() syntax are stripped.
  */
+// Vowels (which carry most accents) become ilike's one-character wildcard,
+// so "Therese" finds "Thérèse" and "Maria" finds "María" (and typing the
+// accent still works). Postgres ilike itself is accent-sensitive.
+const ACCENTABLE = /[aeiouAEIOUáéíóúñçàèìòùâêîôûäëïöüÁÉÍÓÚÑÇ]/g
+export function accentTolerant(pattern) {
+  return pattern.replace(ACCENTABLE, '_')
+}
+
 export function fuzzyIlike(input) {
   const words = (input || '')
     .replace(/['.,\-()]/g, ' ')
@@ -11,7 +19,7 @@ export function fuzzyIlike(input) {
     .replace(/^saint\b/i, 'St')
     .split(/\s+/)
     .filter(Boolean)
-  return words.length ? `%${words.join('%')}%` : '%'
+  return words.length ? `%${words.map(accentTolerant).join('%')}%` : '%'
 }
 
 /**
@@ -21,5 +29,5 @@ export function fuzzyIlike(input) {
  */
 export function containsIlike(input) {
   const cleaned = (input || '').replace(/[,()"'%*\:]/g, ' ').replace(/\s+/g, ' ').trim()
-  return `%${cleaned}%`
+  return `%${accentTolerant(cleaned)}%`
 }

@@ -25,7 +25,8 @@ import {
 import { useAuth } from '../hooks/useAuth.jsx'
 import { READ_EVENT } from '../hooks/useNotifications'
 import { supabase, supabaseAuth, authJsonHeaders } from '../lib/supabase'
-import { apiUrl, isNative, openExternal, canPurchaseInApp } from '../lib/platform'
+import { apiUrl, isNative, openExternal, canPurchaseInApp, canEnterCard } from '../lib/platform'
+import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { checkEmail, checkUrl } from '../utils/validate'
 import { toast } from '../components/shared/Toast'
@@ -69,6 +70,8 @@ async function openAddCard(parishId) {
 
 function AddCardButton({ parishId, label, className }) {
   const [busy, setBusy] = useState(false)
+  // Cards are only entered on a computer; trials never need one
+  if (!canEnterCard()) return <CardFromComputer className="mt-2" />
   async function go() {
     setBusy(true)
     try {
@@ -1592,7 +1595,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               Next billing date: {format(parseISO(subscription.current_period_end), 'MMMM d, yyyy')}
             </p>
           )}
-          {subscription.stripe_customer_id && canPurchaseInApp && (
+          {subscription.stripe_customer_id && canPurchaseInApp && (canEnterCard() ? (
             <button
               onClick={handleManage}
               disabled={portalLoading}
@@ -1600,7 +1603,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             >
               {portalLoading ? 'Opening…' : 'Manage subscription →'}
             </button>
-          )}
+          ) : <CardFromComputer action="manage billing or your card" className="mt-3" />)}
         </div>
       )}
 

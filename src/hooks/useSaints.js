@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { format } from 'date-fns'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
+import { containsIlike } from '../utils/search'
 
 // Columns safe to fetch for free users (excludes biography)
 const SAINT_LIST_SELECT =
@@ -94,7 +95,7 @@ export function useSaintLibrary(searchQuery = '', filter = null) {
         .limit(60)
 
       if (searchQuery.trim().length >= 1) {
-        q = q.ilike('name', `%${searchQuery.trim()}%`)
+        q = q.ilike('name', containsIlike(searchQuery))
       }
 
       if (filter?.month) {
