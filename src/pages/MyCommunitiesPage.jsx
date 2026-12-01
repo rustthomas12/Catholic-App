@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BuildingLibraryIcon, BuildingOffice2Icon, ChevronRightIcon, HomeIcon } from '@heroicons/react/24/outline'
+import { BuildingLibraryIcon, BuildingOffice2Icon, ChevronRightIcon, HomeIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import ParishNotOnInfold, { OnInfoldBadge } from '../components/parish/ParishNotOnInfold'
 import TopBar from '../components/shared/TopBar'
 import { useMyCommunities } from '../hooks/useMyCommunities'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -38,6 +39,7 @@ export default function MyCommunitiesPage() {
     name: p.name,
     detail: [p.city, p.state].filter(Boolean).join(', '),
     badges: [p.isAdmin && t('common:communities.admin', 'Admin')].filter(Boolean),
+    parishId: p.id,
     manage: p.isAdmin ? `/parish-admin/${p.id}` : null,
   })
 
@@ -60,6 +62,8 @@ export default function MyCommunitiesPage() {
                 <p className="text-xs text-gray-500 px-4 pb-3 -mt-1">
                   {t('common:communities.home_explainer', 'Shown on your profile, and where your posts go unless you pick another place.')}
                 </p>
+                {/* Not on inFold yet: offer to contact the parish */}
+                <ParishNotOnInfold parish={home} className="mx-3 mb-3" />
               </div>
             ) : (
               <div className="bg-white rounded-2xl border border-gray-100 p-5 text-center">
@@ -93,6 +97,14 @@ export default function MyCommunitiesPage() {
               }))}
               empty={{ text: t('common:communities.you_don_t_follow_any_parishes', "You don't follow any parishes yet."), to: '/directory', action: t('common:communities.find_a_parish', 'Find a parish') }}
             />
+          )}
+
+          {!loading && (
+            <Link to="/directory"
+              className="flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-2xl min-h-[52px] text-sm font-semibold text-navy hover:border-navy/40">
+              <MagnifyingGlassIcon className="w-4 h-4" aria-hidden="true" />
+              {t('common:communities.find_more_parishes', 'Find more parishes')}
+            </Link>
           )}
 
           <Section
@@ -131,6 +143,7 @@ function Row({ item, icon: Icon, highlight = false }) { // eslint-disable-line n
             {item.badges.map(b => (
               <span key={b} className="text-[10px] font-bold uppercase tracking-wide bg-gold/15 text-navy px-1.5 py-0.5 rounded">{b}</span>
             ))}
+            {item.parishId && <OnInfoldBadge parishId={item.parishId} />}
           </div>
         </div>
         <ChevronRightIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />

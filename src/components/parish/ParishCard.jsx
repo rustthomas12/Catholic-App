@@ -8,6 +8,7 @@ import {
 import { CheckBadgeIcon } from '@heroicons/react/24/solid'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../utils/i18n'
+import { OnInfoldBadge } from './ParishNotOnInfold'
 
 /**
  * ParishCard — two variants:
@@ -45,6 +46,7 @@ export default function ParishCard({
             )}
           </p>
         </div>
+        <OnInfoldBadge parishId={parish.id} />
         {parish.is_official && (
           <CheckBadgeIcon className="w-4 h-4 text-gold flex-shrink-0" />
         )}
@@ -95,6 +97,7 @@ export default function ParishCard({
       {/* Body */}
       <Link to={`/parish/${parish.id}`} className="block p-4">
         <div className="flex items-center gap-4 flex-wrap">
+          <OnInfoldBadge parishId={parish.id} />
           {typeof parish.distance === 'number' && (
             <span className="flex items-center gap-1 text-xs text-gray-500">
               <MapPinIcon className="w-3.5 h-3.5 text-gray-500" />
