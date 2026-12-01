@@ -342,14 +342,17 @@ export function usePost(postId, initialPost) {
     const trimmed = content.trim()
     if (!trimmed) return { error: 'Post cannot be empty' }
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('posts')
       .update({ content: trimmed, updated_at: new Date().toISOString() })
       .eq('id', postId)
       .eq('author_id', user.id) // security: own only
+      .select('id, edited_at')
 
-    if (error) return { error: error.message }
-    setPost((p) => ({ ...p, content: trimmed }))
+    // code lets the caller show the word filter's own message (P0001)
+    if (error) return { error: error.message, code: error.code }
+    if (!data?.length) return { error: 'Post not found' }
+    setPost((p) => ({ ...p, content: trimmed, edited_at: data[0].edited_at ?? new Date().toISOString() }))
     return { error: null }
   }, [user, postId])
 

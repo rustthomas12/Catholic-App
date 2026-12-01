@@ -25,7 +25,8 @@ import {
 import { useAuth } from '../hooks/useAuth.jsx'
 import { READ_EVENT } from '../hooks/useNotifications'
 import { supabase, supabaseAuth, authJsonHeaders } from '../lib/supabase'
-import { apiUrl, isNative, openExternal, canPurchaseInApp } from '../lib/platform'
+import { apiUrl, isNative, openExternal, canPurchaseInApp, canEnterCard } from '../lib/platform'
+import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { checkEmail, checkUrl } from '../utils/validate'
 import { toast } from '../components/shared/Toast'
@@ -40,6 +41,7 @@ import { AdorationAdmin } from '../components/parish/Adoration'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import { HeartIcon } from '@heroicons/react/24/outline'
 import { ChatBubbleOvalLeftIcon } from '@heroicons/react/24/outline'
+import SectionTabs from '../components/shared/SectionTabs'
 
 // Tabs a parish admin can use without an active subscription
 // Moderation stays open without a plan too: reports must always be handled
@@ -68,6 +70,8 @@ async function openAddCard(parishId) {
 
 function AddCardButton({ parishId, label, className }) {
   const [busy, setBusy] = useState(false)
+  // Cards are only entered on a computer; trials never need one
+  if (!canEnterCard()) return <CardFromComputer className="mt-2" />
   async function go() {
     setBusy(true)
     try {
@@ -148,6 +152,8 @@ export default function ParishAdminPage() {
     return TABS.some(t => t.id === tab) ? tab : 'dashboard'
   })
   const [parish, setParish] = useState(null)
+  // A draft handed to the Announcements tab (e.g. "announce this adoration schedule")
+  const [annPrefill, setAnnPrefill] = useState(null)
   const [adminRole, setAdminRole] = useState(null)
   const [loading, setLoading] = useState(true)
   const [subscription, setSubscription] = useState(null)
@@ -256,26 +262,14 @@ export default function ParishAdminPage() {
         </div>
       </div>
 
-      {/* ── Tab bar ── */}
-      <div className="bg-white border-b border-gray-100 overflow-x-auto">
-        <div className="max-w-4xl mx-auto flex min-w-max">
-          {TABS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === id
-                  ? 'border-navy text-navy'
-                  : 'border-transparent text-gray-500 hover:text-gray-600'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-              {isPending && !PENDING_TABS.includes(id) && <LockClosedIcon className="w-3.5 h-3.5 text-gray-400" aria-label="Unlocks after verification" />}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* ── Sections ── */}
+      <SectionTabs
+        tabs={TABS}
+        active={activeTab}
+        onChange={setActiveTab}
+        isLocked={(id) => isPending && !PENDING_TABS.includes(id)}
+        label="Parish dashboard sections"
+      />
 
       {/* ── Content ── */}
       <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
@@ -352,6 +346,9 @@ export default function ParishAdminPage() {
             setSubscription={setSubscription}
             setActiveTab={setActiveTab}
             dioceseCover={dioceseCover}
+            announcePrefill={annPrefill}
+            clearAnnouncePrefill={() => setAnnPrefill(null)}
+            onAnnounce={(prefill) => { setAnnPrefill(prefill); setActiveTab('announcements') }}
           />
         )}
       </div>
@@ -388,7 +385,7 @@ function DashboardTab({ parishId, subscription, adminRole }) {
   const [recentPosts, setRecentPosts] = useState([])
   useEffect(() => {
     supabase.from('posts')
-      .select('id, content, created_at, like_count, comment_count')
+      .select('id, content, created_at, like_count, comment_count, is_announcement')
       .eq('parish_id', parishId)
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
@@ -439,7 +436,18 @@ function DashboardTab({ parishId, subscription, adminRole }) {
           <div className="divide-y divide-gray-50">
             {recentPosts.map(post => (
               <div key={post.id} className="px-4 py-3">
-                <p className="text-sm text-navy line-clamp-2">{post.content}</p>
+                {(() => {
+                  // Announcements are stored as "Title\n\nBody"
+                  const i = post.is_announcement ? post.content.indexOf('\n\n') : -1
+                  return i > 0 ? (
+                    <>
+                      <p className="text-sm font-semibold text-navy line-clamp-1">{post.content.slice(0, i)}</p>
+                      <p className="text-sm text-gray-600 line-clamp-2">{post.content.slice(i + 2)}</p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-navy line-clamp-2 whitespace-pre-line">{post.content}</p>
+                  )
+                })()}
                 <div className="flex items-center gap-4 mt-1.5">
                   <span className="text-xs text-gray-500">{format(parseISO(post.created_at), 'MMM d, yyyy')}</span>
                   <span className="text-xs text-gray-500 inline-flex items-center gap-1"><HeartIcon className="w-3.5 h-3.5" />{post.like_count ?? 0}</span>
@@ -455,13 +463,15 @@ function DashboardTab({ parishId, subscription, adminRole }) {
 }
 
 // ── Announcements Tab ───────────────────────────────────────
-function AnnouncementsTab({ parishId }) {
+function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
   const { user } = useAuth()
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
-  const [composing, setComposing] = useState(false)
-  const [title, setTitle] = useState('')
-  const [draft, setDraft] = useState('')
+  const [composing, setComposing] = useState(!!announcePrefill)
+  const [title, setTitle] = useState(announcePrefill?.title ?? '')
+  const [draft, setDraft] = useState(announcePrefill?.body ?? '')
+  // The prefill is used once
+  useEffect(() => { if (announcePrefill) clearAnnouncePrefill?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [scheduleFor, setScheduleFor] = useState('')
   const [showSchedule, setShowSchedule] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -1004,16 +1014,16 @@ function MassTimesTab({ parishId, parish, setParish }) {
                   onChange={e => updateRow(i, 'day', e.target.value)}
                   placeholder="Day"
                   aria-label={`Day, row ${i + 1}`}
-                  className="w-32 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+                  className="w-24 sm:w-32 flex-shrink-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
                 <input
                   value={row.time}
                   onChange={e => updateRow(i, 'time', e.target.value)}
                   placeholder="e.g. 7:00 AM, 10:00 AM, 12:00 PM"
                   aria-label={`Times, row ${i + 1}`}
-                  className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+                  className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
-                <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center">
+                <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
                   <XCircleIcon className="w-5 h-5" />
                 </button>
               </div>
@@ -1240,7 +1250,14 @@ function ParishionersTab({ parishId }) {
 }
 
 // ── Messages Tab ────────────────────────────────────────────
-function MessagesTab({ parishId }) {
+function parishReplyDraft(parishName, msg) {
+  const quoted = (msg.body || '').trim().split('\n').slice(0, 4).join(' ').slice(0, 240)
+  const about = msg.subject ? `about “${msg.subject}”` : ''
+  return `From ${parishName || 'the parish office'}, replying to your message ${about}:\n“${quoted}${(msg.body || '').length > 240 ? '…' : ''}”\n\n`
+    .replace('message :', 'message:')
+}
+
+function MessagesTab({ parishId, parish }) {
   const { user } = useAuth()
   const userId = user?.id
   const [messages, setMessages] = useState([])
@@ -1340,6 +1357,9 @@ function MessagesTab({ parishId }) {
                 {msg.sender?.id && (
                   <Link
                     to={`/messages?to=${msg.sender.id}`}
+                    // Start the reply as the parish, quoting what they asked, so it
+                    // doesn't read like a stranger writing out of the blue
+                    state={{ draft: parishReplyDraft(parish?.name, msg) }}
                     onClick={() => { if (!msg.is_read) markRead(msg.id) }}
                     className="text-xs text-navy font-semibold hover:underline min-h-[24px] inline-flex items-center"
                   >
@@ -1592,7 +1612,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               Next billing date: {format(parseISO(subscription.current_period_end), 'MMMM d, yyyy')}
             </p>
           )}
-          {subscription.stripe_customer_id && canPurchaseInApp && (
+          {subscription.stripe_customer_id && canPurchaseInApp && (canEnterCard() ? (
             <button
               onClick={handleManage}
               disabled={portalLoading}
@@ -1600,7 +1620,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             >
               {portalLoading ? 'Opening…' : 'Manage subscription →'}
             </button>
-          )}
+          ) : <CardFromComputer action="manage billing or your card" className="mt-3" />)}
         </div>
       )}
 

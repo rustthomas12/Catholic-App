@@ -37,6 +37,11 @@ export default function SignupPage() {
   const { signUp, isAuthenticated, loading } = useAuth()
   const navigate = useNavigate()
 
+  // An org invite opened while signed out: say whose (JoinPage stores it;
+  // Home resumes the invite after the email is confirmed)
+  const [inviteOrg] = useState(() => {
+    try { return localStorage.getItem('infold-pending-invite') ? (localStorage.getItem('infold-pending-invite-org') || 'an organization') : null } catch { return null }
+  })
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
   const [usernameStatus, setUsernameStatus] = useState(null) // null | 'checking' | 'available' | 'taken' | 'invalid'
@@ -164,6 +169,16 @@ export default function SignupPage() {
     email && password.length >= 8 &&
     password === confirm && agreed && !submitting
 
+  // What still keeps "Create account" greyed out, in plain words
+  const missing = [
+    fullName.trim().length < 2 && t('signup.missing_name', 'your full name'),
+    usernameStatus !== 'available' && t('signup.missing_username', 'an available username'),
+    !/\S+@\S+\.\S+/.test(email) && t('signup.missing_email', 'your email address'),
+    password.length < 8 && t('signup.missing_password', 'a password of at least 8 characters'),
+    password.length >= 8 && password !== confirm && t('signup.missing_match', 'matching passwords'),
+    !agreed && t('signup.missing_terms', 'agreeing to the Terms'),
+  ].filter(Boolean)
+
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-4 py-12">
       <div className="absolute top-4 right-4">
@@ -179,6 +194,11 @@ export default function SignupPage() {
       {/* Card */}
       <div className="w-full max-w-[420px] bg-white rounded-2xl shadow-md p-6 md:p-8">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {inviteOrg && (
+            <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 text-sm text-navy">
+              You've been invited to join <strong>{inviteOrg}</strong>. Create your account and you'll be taken there next.
+            </div>
+          )}
 
           {/* Name + Username + Email */}
           <Input
@@ -401,6 +421,11 @@ export default function SignupPage() {
             </div>
           )}
 
+          {!canSubmit && !submitting && missing.length > 0 && (
+            <p className="text-xs text-gray-500 -mb-1" aria-live="polite">
+              {t('signup.still_needed', 'Still needed:')} {missing.join(', ')}.
+            </p>
+          )}
           <Button type="submit" loading={submitting} fullWidth disabled={!canSubmit} className="min-h-[48px]">
             {t('signup.submit')}
           </Button>

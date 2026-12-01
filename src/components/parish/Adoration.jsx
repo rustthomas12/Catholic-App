@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../shared/Toast'
 import ConfirmDeleteButton from '../shared/ConfirmDeleteButton'
-import { adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
 
 // Eucharistic adoration with holy hour sign-ups (migration 114).
 // AdorationSignup: parishioners claim slots (parish page, Events tab).
@@ -14,7 +14,7 @@ import { adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
 function when(s) {
-  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}`
+  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}${isOvernight(s) ? ' (next day)' : ''}`
   return s.weekday != null
     ? `Every ${WEEKDAYS[s.weekday]} · ${span}`
     : `${format(parseISO(s.on_date), 'EEEE, MMMM d')} · ${span}`
@@ -139,7 +139,7 @@ export function AdorationSignup({ parishId }) {
 // ── Parish team ─────────────────────────────────────────────
 const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }
 
-export function AdorationAdmin({ parishId }) {
+export function AdorationAdmin({ parishId, onAnnounce }) {
   const { user } = useAuth()
   const { loading, schedules, counts, people, reload, key } = useAdoration(parishId, { withNames: true })
   const [form, setForm] = useState(null)
@@ -148,7 +148,7 @@ export function AdorationAdmin({ parishId }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!validWindow(form.start_time, form.end_time)) { toast.error('The end time must be after the start time.'); return }
+    if (!validWindow(form.start_time, form.end_time)) { toast.error('The start and end times can\'t be the same.'); return }
     if (form.kind === 'once' && (!form.on_date || form.on_date < today())) { toast.error('Pick a date from today on.'); return }
     setSaving(true)
     const { error } = await supabase.from('adoration_schedules').insert({
@@ -283,6 +283,20 @@ export function AdorationAdmin({ parishId }) {
                   {empty ? `${empty} of ${slots.length} slots have nobody yet` : 'Every slot is covered'}
                 </p>
               </div>
+              {onAnnounce && (
+                <button
+                  type="button"
+                  onClick={() => onAnnounce({
+                    title: `Sign up for ${s.title}`,
+                    body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
+                      + `Pick an hour to keep on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
+                      + (s.notes ? `\n\n${s.notes}` : ''),
+                  })}
+                  className="text-xs font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] hover:border-navy/40 flex-shrink-0"
+                >
+                  Announce
+                </button>
+              )}
               <ConfirmDeleteButton
                 title="Delete this schedule?"
                 message="Everyone's sign-ups for it will be removed. This can't be undone."

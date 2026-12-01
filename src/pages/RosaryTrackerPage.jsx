@@ -83,7 +83,7 @@ export default function RosaryTrackerPage() {
             }`}
           >
             {prayedToday && <CheckCircleIcon className="w-5 h-5 text-gold" />}
-            {logging ? t('faith:rosary.saving', 'Saving…') : prayedToday ? t('faith:rosary.prayed_today', '✓ Prayed today') : t('faith:rosary.log_rosary_for_today', 'Log rosary for today')}
+            {logging ? t('faith:rosary.saving', 'Saving…') : prayedToday ? t('faith:rosary.prayed_today', 'Prayed today') : t('faith:rosary.log_rosary_for_today', 'Log rosary for today')}
           </button>
 
           {/* 30-day calendar */}

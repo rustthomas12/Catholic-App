@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
+import { needsOnboarding } from '../../lib/onboarding'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import LoadingSpinner from './LoadingSpinner'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
@@ -42,6 +43,13 @@ export default function ProtectedRoute({ children }) {
         </div>
       </div>
     )
+  }
+
+  // A brand-new account that never went through onboarding (e.g. the email
+  // was confirmed on another device, then they signed in here): start it
+  // from Home. Older accounts are left alone.
+  if (location.pathname === '/' && needsOnboarding(profile)) {
+    return <Navigate to="/onboarding" replace />
   }
 
   return children

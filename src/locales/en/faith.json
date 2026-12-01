@@ -55,6 +55,12 @@
     "mood_okay": "Okay",
     "mood_peaceful": "Peaceful",
     "mood_joyful": "Joyful",
-    "mood_prayerful": "Prayerful"
+    "mood_prayerful": "Prayerful",
+    "export": "Export entries",
+    "import": "Import entries",
+    "importing": "Importing…",
+    "export_hint": "Changing phones? Export here and import on the new one. The exported file is not encrypted, so keep it private.",
+    "imported": "{{count}} entries imported",
+    "import_failed": "That file isn't an inFold journal export."
   }
 }

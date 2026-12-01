@@ -189,7 +189,7 @@ function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
 }
 
 // ── Main PostCard ──────────────────────────────────────────
-const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSource = true }) {
+const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSource = true, openComments = false }) {
   const { t } = useTranslation(['feed', 'common'])
   const { user, profile } = useAuth()
   const navigate = useNavigate()
@@ -214,6 +214,11 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
 
   const [expanded, setExpanded] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  // The single-post page (where notifications land) opens with comments showing
+  const openedRef = useRef(false)
+  useEffect(() => {
+    if (openComments && !openedRef.current) { openedRef.current = true; toggleComments() }
+  }, [openComments]) // eslint-disable-line react-hooks/exhaustive-deps
   const [menuSheet, setMenuSheet] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)
@@ -345,10 +350,11 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
 
   async function handleSaveEdit() {
     setEditSaving(true)
-    const { error } = await editPost(editDraft)
+    const { error, code } = await editPost(editDraft)
     setEditSaving(false)
     if (error) {
-      toast.error(t('common:status.error'))
+      // The word filter explains itself (P0001); anything else is generic
+      toast.error(code === 'P0001' ? error : t('common:status.error'))
     } else {
       setEditing(false)
       toast.success(t('post.edited'))
@@ -479,7 +485,10 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                 </span>
               )}
 
-              <p className="text-xs text-gray-500">{formatRelativeTime(post.created_at)}</p>
+              <p className="text-xs text-gray-500">
+                {formatRelativeTime(post.created_at)}
+                {post.edited_at && <span> · {t('post.edited_label', 'edited')}</span>}
+              </p>
             </div>
 
             {/* Three-dot menu */}
@@ -631,7 +640,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                 className="w-full text-sm text-gray-800 leading-relaxed border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-navy resize-y"
               />
               <div className="flex items-center justify-between mt-2">
-                <span className="text-xs text-gray-500">{editDraft.length}/500</span>
+                <span className="text-xs text-gray-500">{editDraft.length}/5000</span>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setEditing(false)}

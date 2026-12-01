@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { ArrowLeftIcon, PlusIcon, XMarkIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { supabase, authJsonHeaders } from '../lib/supabase'
-import { apiUrl, openExternal, canPurchaseInApp } from '../lib/platform'
+import { apiUrl, openExternal, canPurchaseInApp, canEnterCard } from '../lib/platform'
+import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { containsIlike } from '../utils/search'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
@@ -178,7 +179,10 @@ export default function DioceseAdminPage() {
               </>
             )}
           </div>
-          {running ? (
+          {/* Diocese plans are card-paid from the start: cards only on a computer */}
+          {!canEnterCard() ? (
+            <CardFromComputer action={running ? 'manage billing' : 'start the plan'} className="max-w-xs" />
+          ) : running ? (
             <button onClick={() => go('portal')} disabled={busy === 'portal'}
               className="text-sm font-semibold px-4 py-2 rounded-xl border border-gray-200 text-navy hover:bg-lightbg disabled:opacity-60">
               {busy === 'portal' ? 'Opening…' : 'Manage billing'}

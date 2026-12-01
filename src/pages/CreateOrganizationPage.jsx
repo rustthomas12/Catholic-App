@@ -355,7 +355,7 @@ export default function CreateOrganizationPage() {
           </button>
           {canPurchaseInApp && (
             <p className="text-xs text-gray-500 text-center mt-3">
-              {t('common:createorg.organization_dashboards_include_a_free_90', "Organization dashboards include a free 90-day trial. You'll add a card at checkout and won't be charged until day 91.")}
+              {t('common:createorg.organization_dashboards_include_a_free_90', "Organization dashboards include a free 90-day trial. No card needed.")}
             </p>
           )}
         </form>

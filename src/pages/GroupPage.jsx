@@ -838,6 +838,7 @@ function GroupEventCard({ event }) {
 // ── GroupMembers ───────────────────────────────────────────
 function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserId, groupId, onApprove, onDeny, onRefresh, t }) {
   const [openMenuId, setOpenMenuId] = useState(null)
+  const [removing, setRemoving] = useState(null) // member to confirm removing
 
   async function handlePromote(userId) {
     const { data, error } = await supabase
@@ -848,7 +849,7 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
       .select('user_id')
     // RLS turns a disallowed change into "0 rows" rather than an error
     if (error || !data?.length) { toast.error('Could not promote member.'); return }
-    toast.success('Now a group admin.')
+    toast.success(t('promoted_moderator', 'Now a group moderator.'))
     setOpenMenuId(null)
     onRefresh()
   }
@@ -864,6 +865,7 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
     if (error || !data?.length) { toast.error('Could not remove member.'); return }
     toast.success('Removed from the group.')
     setOpenMenuId(null)
+    setRemoving(null)
     onRefresh()
   }
 
@@ -971,7 +973,7 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
                             </button>
                           )}
                           <button
-                            onClick={() => handleRemove(member.user_id)}
+                            onClick={() => { setOpenMenuId(null); setRemoving(member) }}
                             className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors"
                           >
                             <UserMinusIcon className="w-4 h-4" />
@@ -987,6 +989,20 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
           </div>
         )}
       </section>
+
+      <Modal isOpen={!!removing} onClose={() => setRemoving(null)} title={t('remove_member_title', 'Remove from the group?')}>
+        <p className="text-sm text-gray-600 mb-5">
+          {t('remove_member_body', '{{name}} will lose access to the group\'s posts, chat and events. They can ask to join again later.', { name: removing?.user?.full_name || removing?.profiles?.full_name || 'This member' })}
+        </p>
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={() => setRemoving(null)} className="px-4 min-h-[44px] text-sm font-medium text-gray-600">
+            {t('common:actions.cancel', 'Cancel')}
+          </button>
+          <button type="button" onClick={() => handleRemove(removing.user_id)} className="px-4 min-h-[44px] text-sm font-semibold bg-red-600 text-white rounded-xl">
+            {t('remove_member')}
+          </button>
+        </div>
+      </Modal>
     </div>
   )
 }

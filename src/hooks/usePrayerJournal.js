@@ -40,13 +40,15 @@ export function usePrayerJournal() {
 
   useEffect(() => { fetchEntries() }, [fetchEntries])
 
-  const createEntry = useCallback(async ({ title, content, mood }) => {
+  // createdAt: keeps the original date when importing an exported journal
+  const createEntry = useCallback(async ({ title, content, mood, createdAt }) => {
     if (!user || !content?.trim()) return null
     try {
       const sealed = await encryptEntry(user.id, { title, content, mood })
+      const when = createdAt && !Number.isNaN(Date.parse(createdAt)) ? { created_at: new Date(createdAt).toISOString() } : {}
       const { data, error } = await supabase
         .from('prayer_journal')
-        .insert({ user_id: user.id, ...sealed })
+        .insert({ user_id: user.id, ...sealed, ...when })
         .select(COLUMNS)
         .single()
       if (error) return null

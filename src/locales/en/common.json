@@ -130,6 +130,8 @@
   "me": {
     "you_manage": "You manage",
     "manage_parish": "Parish dashboard",
+    "pending_verification": "Waiting for verification · set up Mass times now",
+    "moderate_parish": "You moderate this parish",
     "manage_org": "Organization dashboard",
     "platform_admin_hint": "Moderation and management",
     "shortcuts": "Shortcuts",
@@ -148,6 +150,12 @@
   },
   "home": {
     "my_parishes": "My parishes",
-    "get_connected": "Get connected"
+    "get_connected": "Get connected",
+    "go_to_my_parish": "Go to my parish",
+    "pick_username": "Pick a username",
+    "pick_username_body": "so people in your parish can find and mention you."
+  },
+  "settings": {
+    "delete_body_v2": "Your profile, posts and comments are hidden right away, and everything is permanently deleted after 90 days."
   }
 }

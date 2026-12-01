@@ -83,7 +83,8 @@ const desktopTabs = [
 ]
 
 // ── Mobile bottom tabs ─────────────────────────────────────
-// Home · Groups · Faith · Notifications · More
+// Home · Groups · Faith · Messages · Alerts · Me
+// (Messages used to be reachable only from Home's top bar and the Me menu)
 const mobileTabs = [
   {
     label: 'nav.home',
@@ -106,6 +107,14 @@ const mobileTabs = [
     active: (p) => p.startsWith('/faith') || p.startsWith('/saints'),
     to: '/faith',
     isFaith: true,
+  },
+  {
+    label: 'nav.messages',
+    Icon: ChatBubbleLeftRightIcon,
+    IconSolid: ChatBubbleLeftRightIconSolid,
+    active: (p) => p.startsWith('/messages'),
+    to: '/messages',
+    isMessages: true,
   },
   {
     label: 'nav.alerts',
@@ -178,7 +187,6 @@ function Navigation() {
     location.pathname === '/profile' ||
     (user && location.pathname === `/profile/${user.id}`) ||
     location.pathname.startsWith('/settings') ||
-    location.pathname === '/messages' ||
     location.pathname.startsWith('/directory') ||
     location.pathname.startsWith('/parish/') ||
     location.pathname.startsWith('/organizations') ||
@@ -200,7 +208,8 @@ function Navigation() {
         <div className="flex items-center justify-around h-[64px]">
           {mobileTabs.map((tab) => {
             const active = tab.active(location.pathname)
-            const { Icon, IconSolid, label, to, isFaith, isBell } = tab
+            const { Icon, IconSolid, label, to, isFaith, isBell, isMessages } = tab
+            const badge = isBell ? unreadCount : isMessages ? unreadDMs : 0
 
             return (
               <Link
@@ -223,9 +232,9 @@ function Navigation() {
                     />
                   )}
 
-                  {isBell && unreadCount > 0 && (
+                  {badge > 0 && (
                     <span aria-hidden="true" className="absolute -top-1 -right-2 min-w-[18px] h-[18px] px-1 bg-red-600 rounded-full flex items-center justify-center text-white text-[10px] font-bold leading-none">
-                      {unreadCount > 9 ? '9+' : unreadCount}
+                      {badge > 9 ? '9+' : badge}
                     </span>
                   )}
                 </div>
@@ -233,6 +242,7 @@ function Navigation() {
                   {t(label)}
                 </span>
                 {isBell && unreadCount > 0 && <span className="sr-only">, {t('a11y.unread', { count: unreadCount })}</span>}
+                {isMessages && unreadDMs > 0 && <span className="sr-only">, {t('a11y.unread_messages', { count: unreadDMs })}</span>}
               </Link>
             )
           })}
@@ -250,14 +260,10 @@ function Navigation() {
                 size="xs"
                 isVerifiedClergy={profile?.is_verified_clergy}
               />
-              {unreadDMs > 0 && (
-                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-red-600 rounded-full border border-navy" />
-              )}
             </div>
             <span className={`text-[11px] font-medium ${meActive ? 'text-gold' : 'text-gray-300'}`}>
               {t('nav.me')}
             </span>
-            {unreadDMs > 0 && <span className="sr-only">, {t('a11y.unread_messages', { count: unreadDMs })}</span>}
           </Link>
         </div>
       </nav>

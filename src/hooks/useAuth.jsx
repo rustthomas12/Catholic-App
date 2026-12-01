@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, supabaseAuth } from '../lib/supabase'
 import { authRedirectUrl } from '../lib/platform'
+import { markSuspended, AUTH_NOTICES } from '../lib/authNotice'
 import i18n, { setLanguage } from '../utils/i18n'
 import { clearParishCaches } from './useParish.js'
 import { clearFeedCaches } from './useFeed.js'
@@ -82,15 +83,37 @@ export function AuthProvider({ children }) {
     // Apply pending signup data stored before email verification.
     // signUp() runs before any session exists so DB writes fail RLS — we defer
     // them to here, which runs with a valid JWT after email confirmation.
+    // The same data also travels with the account (user_metadata.signup), so
+    // it survives confirming the email in another browser or on another device.
     const pendingKey = `infold-pending-${userId}`
-    const pendingRaw = localStorage.getItem(pendingKey)
+    let pendingRaw = null
+    try { pendingRaw = localStorage.getItem(pendingKey) } catch { /* storage unavailable */ }
+    let fromMetadata = false
+    if (!pendingRaw) {
+      const meta = (await supabaseAuth.auth.getSession()).data.session?.user?.user_metadata?.signup
+      if (meta && typeof meta === 'object') {
+        // Only fill what the person hasn't set since
+        const fill = {}
+        if (meta.username && !profileData.username) fill.username = meta.username
+        if (meta.parish_id && !profileData.parish_id) fill.parish_id = meta.parish_id
+        if (meta.vocation_state && !profileData.vocation_state) fill.vocation_state = meta.vocation_state
+        pendingRaw = JSON.stringify(fill)
+        fromMetadata = true
+      }
+    }
     if (pendingRaw) {
       try {
         const pending = JSON.parse(pendingRaw)
-        const { error: pendingErr } = await supabase
-          .from('profiles')
-          .update(pending)
-          .eq('id', userId)
+        let { error: pendingErr } = Object.keys(pending).length
+          ? await supabase.from('profiles').update(pending).eq('id', userId)
+          : { error: null }
+        // Username taken in the meantime: keep the rest
+        if (pendingErr && pending.username) {
+          delete pending.username
+          ;({ error: pendingErr } = Object.keys(pending).length
+            ? await supabase.from('profiles').update(pending).eq('id', userId)
+            : { error: null })
+        }
         if (!pendingErr) {
           const { data: updated } = await supabase.rpc('get_my_profile')
           if (updated?.id === userId) profileData = updated
@@ -102,11 +125,15 @@ export function AuthProvider({ children }) {
           ).then(() => {})
         }
       } catch {}
-      localStorage.removeItem(pendingKey)
+      try { localStorage.removeItem(pendingKey) } catch { /* storage unavailable */ }
+      if (fromMetadata) supabaseAuth.auth.updateUser({ data: { signup: null } }).catch(() => {})
     }
 
-    // If account is suspended, force sign-out immediately
+    // If account is suspended, force sign-out immediately. The login page
+    // reads the flag and says why (the sign-in call's own error is lost when
+    // the auth listener signs out first and the page reloads).
     if (profileData?.suspended_at) {
+      markSuspended()
       await supabaseAuth.auth.signOut()
       return null
     }
@@ -233,8 +260,9 @@ export function AuthProvider({ children }) {
           .eq('id', data.user.id)
           .single()
         if (profile?.suspended_at) {
+          markSuspended()
           await supabaseAuth.auth.signOut()
-          return { error: 'Your account has been suspended. Please contact support.' }
+          return { error: AUTH_NOTICES.suspended }
         }
         supabase.from('profiles')
           .update({ last_active_at: new Date().toISOString() })
@@ -253,7 +281,14 @@ export function AuthProvider({ children }) {
         email,
         password,
         options: {
-          data: { full_name: fullName },
+          data: {
+            full_name: fullName,
+            signup: {
+              username: username || null,
+              parish_id: parishId || null,
+              vocation_state: vocationState || null,
+            },
+          },
           emailRedirectTo: authRedirectUrl('/onboarding'),
         },
       })

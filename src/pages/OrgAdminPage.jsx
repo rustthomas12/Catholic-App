@@ -26,7 +26,8 @@ import {
 import { format, parseISO } from 'date-fns'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { supabase, supabaseAuth, authJsonHeaders } from '../lib/supabase'
-import { apiUrl, openExternal, publicOrigin, canPurchaseInApp } from '../lib/platform'
+import { apiUrl, openExternal, publicOrigin, canPurchaseInApp, canEnterCard, isNative } from '../lib/platform'
+import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { toast } from '../components/shared/Toast'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
@@ -34,6 +35,8 @@ import LoadingSpinner from '../components/shared/LoadingSpinner'
 import EventRsvpButtons from '../components/shared/EventRsvpButtons'
 import { checkEmail, checkUrl, safeImageUrl } from '../utils/validate'
 import { MapPinIcon } from '@heroicons/react/24/outline'
+import SectionTabs from '../components/shared/SectionTabs'
+import { uploadGroupPhoto } from '../utils/storage'
 
 // ── Tier helpers ───────────────────────────────────────────
 const STANDALONE_TIERS = [
@@ -116,14 +119,90 @@ function LoadFailed({ onRetry }) {
 }
 
 // ── Subscription prompt ────────────────────────────────────
-function SubscriptionPrompt({ onBilling }) {
+// Days until a no-card trial ends; null when the reminder doesn't apply
+function orgTrialDaysLeft(sub) {
+  if (sub?.status !== 'trialing' || sub.has_payment_method || !sub.trial_ends_at || !sub.stripe_subscription_id) return null
+  return Math.max(0, Math.ceil((parseISO(sub.trial_ends_at) - Date.now()) / 86400000))
+}
+
+// Opens Stripe to save a card for autopay (computers only); the webhook
+// resumes a plan that paused because the trial ended without a card
+function OrgAddCardButton({ orgId, label = 'Add a card', className = '' }) {
+  const [busy, setBusy] = useState(false)
+  if (!canEnterCard()) return <CardFromComputer className="mt-2" />
+  async function go() {
+    setBusy(true)
+    try {
+      const res = await fetch(apiUrl('/api/create-org-checkout-session'), {
+        method: 'POST',
+        headers: await authJsonHeaders(),
+        body: JSON.stringify({ orgId, action: 'add-card' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.url) throw new Error(data.error || 'Could not open Stripe')
+      await openExternal(data.url)
+      if (isNative) setBusy(false)
+    } catch (err) {
+      toast.error(err.message || 'Something went wrong.')
+      setBusy(false)
+    }
+  }
+  return (
+    <button onClick={go} disabled={busy} className={className || 'bg-navy text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-navy/90 disabled:opacity-60'}>
+      {busy ? 'Opening…' : label}
+    </button>
+  )
+}
+
+// Upload a logo image (resized, safety-checked) instead of finding a URL
+function LogoUpload({ userId, onUploaded }) {
+  const [busy, setBusy] = useState(false)
+  async function pick(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !userId) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      toast.error('Please choose a JPEG, PNG, WebP or GIF image')
+      return
+    }
+    setBusy(true)
+    const { url, error } = await uploadGroupPhoto(userId, file)
+    setBusy(false)
+    if (error) { toast.error(error); return }
+    onUploaded(url)
+    toast.success('Logo uploaded. Save changes to keep it.')
+  }
+  return (
+    <label className={`inline-flex items-center gap-2 border border-gray-200 rounded-xl px-3 min-h-[40px] text-sm font-semibold text-navy cursor-pointer hover:border-navy/40 ${busy ? 'opacity-60 pointer-events-none' : ''}`}>
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={pick} />
+      {busy ? 'Uploading…' : 'Upload logo'}
+    </label>
+  )
+}
+
+function SubscriptionPrompt({ onBilling, subscription }) {
   if (!canPurchaseInApp) return <IosPlanNotice kind="organization" />
+  if (subscription?.status === 'paused') {
+    return (
+      <div className="text-center py-16 px-6">
+        <BuildingOffice2Icon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+        <h3 className="text-lg font-semibold text-navy mb-2">Your plan is paused</h3>
+        <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
+          The free trial ended without a card. Nothing has been deleted: add a card to turn your dashboard back on.
+        </p>
+        <button onClick={onBilling}
+          className="bg-navy text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-navy/90 transition-colors">
+          Go to Billing →
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="text-center py-16 px-6">
       <BuildingOffice2Icon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
       <h3 className="text-lg font-semibold text-navy mb-2">Activate your organization dashboard</h3>
       <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-        Start your free 90-day trial to access member management, events, announcements, and more.
+        Start your free 90-day trial to access member management, events, announcements, and more. No card needed.
       </p>
       <button onClick={onBilling}
         className="bg-navy text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-navy/90 transition-colors">
@@ -209,6 +288,18 @@ export default function OrgAdminPage() {
       .then(({ data }) => { setSubscription(data); setSubLoading(false) })
   }, [orgId])
 
+  // Back from Stripe after saving a card: the webhook may land a few seconds later
+  const cardAdded = searchParams.get('card') === 'added'
+  useEffect(() => {
+    if (!cardAdded || !orgId) return
+    toast.success('Card saved. Your plan is on monthly autopay.')
+    const timer = setTimeout(() => {
+      supabase.from('org_subscriptions').select('*').eq('org_id', orgId).maybeSingle()
+        .then(({ data }) => { if (data) setSubscription(data) })
+    }, 4000)
+    return () => clearTimeout(timer)
+  }, [cardAdded, orgId])
+
   // Chapters of national orgs are always free — no subscription required
   const hasActiveSub = isChapter || ['trialing', 'active'].includes(subscription?.status)
   const goToBilling = () => setActiveTab('billing')
@@ -282,30 +373,27 @@ export default function OrgAdminPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="bg-white border-b border-gray-100 overflow-x-auto sticky sticky-top z-10">
-        <div className="max-w-3xl mx-auto flex min-w-max">
-          {TABS.map(({ id, label, Icon }) => (
-            <button key={id} onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === id ? 'border-navy text-navy' : 'border-transparent text-gray-500 hover:text-gray-600'
-              }`}>
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SectionTabs tabs={TABS} active={activeTab} onChange={setActiveTab} label="Organization dashboard sections" />
 
       {/* Content */}
       <div className="max-w-3xl mx-auto px-4 pt-4 pb-24 md:pb-8">
         {activeTab !== 'billing' && !subLoading && !hasActiveSub
           ? <>
-              <SubscriptionPrompt onBilling={goToBilling} />
+              <SubscriptionPrompt onBilling={goToBilling} subscription={subscription} />
               {/* An organization made by mistake can be deleted without starting a trial */}
               {activeTab === 'settings' && org && <DeleteOrganization org={org} orgId={orgId} />}
             </>
           : (
             <>
+              {activeTab !== 'billing' && !subLoading && canPurchaseInApp && orgTrialDaysLeft(subscription) !== null && orgTrialDaysLeft(subscription) <= 15 && (
+                <div className="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center gap-3">
+                  <p className="flex-1 min-w-[12rem] text-sm text-amber-900">
+                    <span className="font-bold">Your free trial ends {(() => { const d = orgTrialDaysLeft(subscription); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days` })()}.</span>{' '}
+                    Add a card to keep your dashboard running on autopay. You won't be charged before the trial ends.
+                  </p>
+                  <OrgAddCardButton orgId={orgId} />
+                </div>
+              )}
               {activeTab !== 'billing' && !subLoading && (
                 <TierUpgradeBanner orgId={orgId} subscription={subscription} memberCount={memberCount} chapterCount={chapterCount} />
               )}
@@ -1199,15 +1287,15 @@ function HoursEditor({ value, onChange }) {
             value={row.day}
             onChange={e => updateRow(i, 'day', e.target.value)}
             placeholder="Day / Period"
-            className="w-36 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+            className="w-28 sm:w-36 flex-shrink-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
           />
           <input
             value={row.time}
             onChange={e => updateRow(i, 'time', e.target.value)}
             placeholder="e.g. 9:00 AM – 5:00 PM"
-            className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+            className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
           />
-          <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center">
+          <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
             <XCircleIcon className="w-5 h-5" />
           </button>
         </div>
@@ -1221,6 +1309,7 @@ function HoursEditor({ value, onChange }) {
 
 // ── SettingsTab ────────────────────────────────────────────
 function SettingsTab({ org, setOrg, orgId }) {
+  const { user } = useAuth()
   const [form, setForm] = useState({
     name:        org.name || '',
     description: org.description || '',
@@ -1336,8 +1425,10 @@ function SettingsTab({ org, setOrg, orgId }) {
             rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy" />
         </div>
         <div>
-          <label className="text-xs font-semibold text-gray-500 mb-1 block">Logo URL</label>
-          <input value={form.logo_url} onChange={e => setForm(p => ({ ...p, logo_url: e.target.value }))} type="url"
+          <span className="text-xs font-semibold text-gray-500 mb-1 block">Logo</span>
+          <LogoUpload userId={user?.id} onUploaded={(url) => setForm(p => ({ ...p, logo_url: url }))} />
+          <label htmlFor="org-logo-url" className="text-xs text-gray-500 mt-3 mb-1 block">…or paste a link to an image</label>
+          <input id="org-logo-url" value={form.logo_url} onChange={e => setForm(p => ({ ...p, logo_url: e.target.value }))} type="url"
             placeholder="https://example.org/logo.png"
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy" />
           {safeImageUrl(checkUrl(form.logo_url).value) && (
@@ -1534,7 +1625,7 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="text-center mb-5">
             <p className="font-bold text-navy text-base mb-1">Start your free 90-day trial</p>
-            <p className="text-gray-500 text-sm">A card is required at checkout; you won't be charged until day 91. Cancel anytime.</p>
+            <p className="text-gray-500 text-sm">No card needed. Add one any time before the trial ends to keep it running on autopay; without one the plan simply pauses.</p>
           </div>
 
           <div className="flex gap-2 mb-5">
@@ -1611,7 +1702,23 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
             </span>
           </div>
           {subscription.status === 'trialing' && subscription.trial_ends_at && (
-            <p className="text-xs text-gray-500 mb-3">Trial ends {format(parseISO(subscription.trial_ends_at), 'MMMM d, yyyy')}</p>
+            <p className="text-xs text-gray-500 mb-3">
+              Trial ends {format(parseISO(subscription.trial_ends_at), 'MMMM d, yyyy')}
+              {subscription.has_payment_method ? ' · Card on file for autopay' : ''}
+            </p>
+          )}
+          {subscription.status === 'paused' && (
+            <p className="text-sm text-gray-600 mb-3">Your free trial ended without a card, so the plan is paused. Nothing has been deleted.</p>
+          )}
+          {canPurchaseInApp && subscription.stripe_subscription_id && (subscription.status === 'paused' || (subscription.status === 'trialing' && !subscription.has_payment_method)) && (
+            <div className="mb-3">
+              <p className="text-xs text-gray-500 mb-2">
+                {subscription.status === 'paused'
+                  ? 'Add a card to resume. Billing starts today on monthly autopay.'
+                  : "Add a card now for autopay. You won't be charged until the trial ends."}
+              </p>
+              <OrgAddCardButton orgId={orgId} label={subscription.status === 'paused' ? 'Add a card to resume →' : 'Add a card for autopay →'} />
+            </div>
           )}
           {subscription.status === 'active' && subscription.current_period_end && (
             <p className="text-xs text-gray-500 mb-3">Next billing: {format(parseISO(subscription.current_period_end), 'MMMM d, yyyy')}</p>
@@ -1621,10 +1728,10 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
               Your usage has grown past this tier. Upgrade in the portal to stay covered.
             </p>
           )}
-          {canPurchaseInApp && <button onClick={handleManage} disabled={portalLoading}
+          {canPurchaseInApp && (canEnterCard() ? <button onClick={handleManage} disabled={portalLoading}
             className="w-full border border-gray-200 text-navy text-sm font-semibold py-2.5 rounded-xl hover:border-navy transition-colors disabled:opacity-60">
             {portalLoading ? 'Opening…' : 'Manage subscription →'}
-          </button>}
+          </button> : <CardFromComputer action="manage billing or your card" />)}
         </div>
       )}
 

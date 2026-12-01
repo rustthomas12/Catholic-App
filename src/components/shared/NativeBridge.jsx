@@ -5,6 +5,7 @@ import { FirebaseMessaging } from '@capacitor-firebase/messaging'
 import { supabaseAuth } from '../../lib/supabase'
 import { APP_ORIGIN, isAndroid, closeExternal, deepLinkToPath, openExternal, parseAuthTokens } from '../../lib/platform'
 import { toast } from './Toast'
+import { isAuthLinkError, setAuthNotice } from '../../lib/authNotice'
 
 // ── Native app glue (iOS / Android only) ──────────────────
 // Rendered only when running inside Capacitor. Handles what the browser
@@ -55,6 +56,13 @@ export default function NativeBridge() {
           return
         }
         navigate(tokens.type === 'recovery' ? '/reset-password' : stripHash(path), { replace: true })
+        return
+      }
+      // Expired / already-used email link
+      const hashIndex = path.indexOf('#')
+      if (hashIndex !== -1 && isAuthLinkError(path.slice(hashIndex))) {
+        setAuthNotice('link_expired')
+        navigate('/login', { replace: true })
         return
       }
       const code = new URLSearchParams(path.split('?')[1]?.split('#')[0] || '').get('code')

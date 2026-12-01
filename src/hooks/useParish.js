@@ -385,6 +385,9 @@ export function useParish(parishId) {
         invalidateFollowedParishesCache()
 
         // Parish admins are notified by a database trigger (migration 034)
+      } else if (err.code === '42501') {
+        // Refused by the database (e.g. blocked by the parish): retrying won't help
+        toast.error("You can't follow this parish.")
       } else {
         toast.error('Could not follow this parish. Please try again.')
       }

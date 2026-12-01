@@ -5,6 +5,7 @@ import { PencilIcon, TrashIcon, ShieldCheckIcon } from '@heroicons/react/24/outl
 import { format, parseISO } from 'date-fns'
 import { usePrayerJournal } from '../hooks/usePrayerJournal'
 import { toast } from '../components/shared/Toast'
+import { saveTextFile } from '../lib/saveFile'
 import { useTranslation } from 'react-i18next'
 
 // Words, not emoji faces. Older entries saved a face; `old` maps it.
@@ -30,6 +31,37 @@ export default function PrayerJournalPage() {
   const [mood, setMood] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [importing, setImporting] = useState(false)
+
+  async function exportJournal() {
+    const data = {
+      app: 'inFold', kind: 'prayer-journal', version: 1, exported_at: new Date().toISOString(),
+      entries: entries.map(e => ({ title: e.title || '', content: e.content, mood: e.mood ?? null, created_at: e.created_at })),
+    }
+    await saveTextFile(`infold-prayer-journal-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2))
+  }
+
+  async function importJournal(ev) {
+    const file = ev.target.files?.[0]
+    ev.target.value = ''
+    if (!file) return
+    setImporting(true)
+    try {
+      const data = JSON.parse(await file.text())
+      if (data?.kind !== 'prayer-journal' || !Array.isArray(data.entries)) throw new Error('bad file')
+      // Skip entries already here (same date and text), so importing twice is harmless
+      const have = new Set(entries.map(e => `${e.created_at}|${e.content}`))
+      let added = 0
+      for (const e of data.entries) {
+        if (!e?.content || have.has(`${e.created_at}|${e.content}`)) continue
+        if (await createEntry({ title: e.title, content: String(e.content).slice(0, 10000), mood: e.mood, createdAt: e.created_at })) added++
+      }
+      toast.success(t('faith:journal.imported', '{{count}} entries imported', { count: added }))
+    } catch {
+      toast.error(t('faith:journal.import_failed', "That file isn't an inFold journal export."))
+    }
+    setImporting(false)
+  }
 
   function openNew() {
     setEditingId(null)
@@ -82,8 +114,21 @@ export default function PrayerJournalPage() {
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 flex items-start gap-3">
             <ShieldCheckIcon className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
             <p className="text-xs text-gray-500 leading-relaxed">
-              {t('faith:journal.encryption_note', "Your journal is encrypted on this device before it's saved. Only this device can read it — not other members, not our team, not anyone with access to our servers. Entries can't be opened on your other devices, and if this device is lost or the app is removed, they can't be recovered.")}
+              {t('faith:journal.encryption_note', "Your journal is encrypted on this device before it's saved. Only this device can read it — not other members, not our team, not anyone with access to our servers. Entries can't be opened on your other devices, and if this device is lost or the app is removed they can't be recovered, unless you've exported them (below).")}
             </p>
+          </div>
+
+          {/* Moving to a new device: export here, import there */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onClick={exportJournal} disabled={!entries.length}
+              className="font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] disabled:opacity-40">
+              {t('faith:journal.export', 'Export entries')}
+            </button>
+            <label className="font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] inline-flex items-center cursor-pointer">
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={importJournal} />
+              {importing ? t('faith:journal.importing', 'Importing…') : t('faith:journal.import', 'Import entries')}
+            </label>
+            <span className="text-gray-500">{t('faith:journal.export_hint', 'Changing phones? Export here and import on the new one. The exported file is not encrypted, so keep it private.')}</span>
           </div>
 
           {/* New entry button */}

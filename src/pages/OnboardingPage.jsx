@@ -13,6 +13,7 @@ import { useReadings } from '../hooks/useReadings'
 import { toast } from '../components/shared/Toast'
 import { LogoMark } from '../components/shared/Logo'
 import { canPurchaseInApp } from '../lib/platform'
+import { greetingName } from '../utils/text'
 
 const PARISH_COLS = 'id, name, city, state'
 
@@ -36,7 +37,7 @@ export default function OnboardingPage() {
   // The parish-setup step leads to a paid plan, so the store apps skip it
   const isClergy = canPurchaseInApp && ['ordained', 'religious'].includes(profile?.vocation_state)
   const totalSteps = isClergy ? 4 : 3
-  const firstName = profile?.full_name?.split(' ')[0] || 'Friend'
+  const firstName = greetingName(profile?.full_name) || 'Friend'
   const season = getLiturgicalSeason()
   // Real references for today (this preview used to show fixed Advent ones)
   const { readings } = useReadings()
@@ -285,17 +286,23 @@ export default function OnboardingPage() {
                     </button>
                   </div>
                 )) : (
-                  ['Men\'s Group','Young Adults','Parish Community'].map(name => (
-                    <div key={name} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-3 opacity-50">
-                      <div className="w-10 h-10 bg-lightbg rounded-lg flex items-center justify-center">
-                        <UserGroupIcon className="w-5 h-5 text-navy" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-navy text-sm">{name}</p>
-                        <p className="text-xs text-gray-500">{t('auth:onb.groups_will_appear_as_your_community', 'Groups will appear as your community grows')}</p>
-                      </div>
+                  // No groups in their parishes yet: say so plainly and offer to start one
+                  <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
+                    <div className="w-12 h-12 bg-lightbg rounded-xl flex items-center justify-center mx-auto mb-3">
+                      <UserGroupIcon className="w-6 h-6 text-navy" />
                     </div>
-                  ))
+                    <p className="font-semibold text-navy text-sm">{t('auth:onb.no_groups_yet', 'No groups here yet')}</p>
+                    <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+                      {t('auth:onb.no_groups_yet_body', 'Be the first: start a Bible study, a rosary group or a young adults group, and people in your parish can join it.')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={async () => { await updateProfile({ onboarding_completed: true }); navigate('/groups/new') }}
+                      className="mt-3 text-sm font-semibold text-navy underline underline-offset-2 min-h-[44px]"
+                    >
+                      {t('auth:onb.start_a_group', 'Start a group')}
+                    </button>
+                  </div>
                 )}
               </div>
               <Button variant="gold" fullWidth className="min-h-[52px] text-base font-semibold" onClick={() => setStep(3)}>

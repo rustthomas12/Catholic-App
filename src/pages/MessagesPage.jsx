@@ -1,5 +1,5 @@
 import { friendlyError } from '../utils/errors'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import TopBar, { TopBarAction } from '../components/shared/TopBar'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useRef, useCallback } from 'react'
@@ -320,10 +320,10 @@ function NewConversationModal({ userId, onSelect, onClose }) {
 }
 
 // ── ConversationView ───────────────────────────────────────
-function ConversationView({ userId, partner, onBack, onRead, onSent }) {
+function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraft = '' }) {
   const { t } = useTranslation()
   const { messages, loading, send } = useMessages(userId, partner.id, onRead)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(initialDraft)
   const bottomRef = useRef(null)
   const { block } = useBlockedUsers()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -485,6 +485,9 @@ export default function MessagesPage() {
   // /messages switches conversations)
   const [searchParams] = useSearchParams()
   const toId = searchParams.get('to')
+  // A reply started elsewhere (e.g. the parish inbox) arrives with a draft
+  const location = useLocation()
+  const startDraft = typeof location.state?.draft === 'string' ? location.state.draft : ''
   useEffect(() => {
     if (!toId || !user || toId === user.id) return
     supabase.from('profiles').select('id, full_name, avatar_url')
@@ -562,8 +565,10 @@ export default function MessagesPage() {
         <div className={`flex-1 flex flex-col ${activePartner ? 'flex' : 'hidden md:flex'}`}>
           {activePartner ? (
             <ConversationView
+              key={activePartner.id}
               userId={user.id}
               partner={activePartner}
+              initialDraft={activePartner.id === toId ? startDraft : ''}
               onBack={() => { setActivePartner(null); reload() }}
               onRead={() => { markRead(activePartner.id); reload() }}
               onSent={reload}

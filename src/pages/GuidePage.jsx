@@ -74,7 +74,7 @@ export default function GuidePage() {
         {myParishAdmin && (
           <Section accent
             title={isPastor ? t('guide.pastor_title', "For you as pastor") : t('guide.team_title', "For your parish team")}
-            sub={t('guide.team_sub', "Open your dashboard from Me → Manage → {{parish}}.", { parish: parishName })}>
+            sub={t('guide.team_sub', "Open your dashboard from Me → You manage → {{parish}}. Its sections are listed at the top.", { parish: parishName })}>
             {pending && (
               <Item Icon={ShieldCheckIcon} title={t('guide.pending_t', "Verification first")}>
                 {t('guide.pending_b', "We're confirming your role at the parish. Until then you can set up Mass times and settings; announcements, events and the rest open once you're verified.")}
@@ -87,7 +87,7 @@ export default function GuidePage() {
               {t('guide.events_b', "Add events people can RSVP to, and keep the Mass times on the parish page up to date.")}
             </Item>
             <Item Icon={SunIcon} to={adminPath} title={t('guide.ador_t', "Adoration")}>
-              {t('guide.ador_b', "Set up weekly or one-time adoration. Parishioners sign up for holy hours on the parish page, and you can see which hours still need someone.")}
+              {t('guide.ador_b', "Set up weekly, one-time or overnight adoration. Parishioners sign up for holy hours on the parish page, and you can see which hours still need someone. Tap Announce to tell the parish.")}
             </Item>
             <Item Icon={UsersIcon} to={adminPath} title={t('guide.people_t', "Parishioners")}>
               {t('guide.people_b', "See who follows the parish. If someone isn't actually part of the parish, tap Block: they're removed and can't post there.")}
@@ -104,14 +104,14 @@ export default function GuidePage() {
         {moderatorParishIds.length > 0 && !myParishAdmin && (
           <Section accent title={t('guide.mod_title', "For you as a moderator")}>
             <Item Icon={ShieldCheckIcon} title={t('guide.mod_t', "Keeping the feed healthy")}>
-              {t('guide.mod_b', "When a post in your parish is flagged, you'll get a notification. Open it to keep or hide the post. You can also hide a post or comment from its menu.")}
+              {t('guide.mod_b', "When a post in your parish is flagged, you'll get a notification. Open it to keep or hide the post. You can also hide a post or comment from its menu. Your moderation page is on your Me tab.")}
             </Item>
           </Section>
         )}
 
         {orgAdminRecords.length > 0 && (
           <Section accent title={t('guide.org_title', "For your organization")}
-            sub={t('guide.org_sub', "Open it from Me → Manage.")}>
+            sub={t('guide.org_sub', "Open it from Me → You manage.")}>
             <Item Icon={BuildingOffice2Icon} to={`/org-admin/${orgAdminRecords[0].org_id}`} title={orgAdminRecords[0].organizations?.name || t('guide.org_t', "Organization dashboard")}>
               {t('guide.org_b', "Post announcements and events to your members, invite people, and manage your chapters and plan.")}
             </Item>
@@ -143,10 +143,10 @@ export default function GuidePage() {
             {t('guide.alerts_b', "Announcements, replies and reminders. Choose what you get in Settings → Notifications.")}
           </Item>
           <Item Icon={ChatBubbleLeftRightIcon} to="/messages" title={t('nav.messages', 'Messages')}>
-            {t('guide.msg_b', "Private messages with people from your parishes and groups, under Me → Messages.")}
+            {t('guide.msg_b', "Private messages with people from your parishes and groups. Tap Messages in the bottom bar (on a computer, in the menu on the left).")}
           </Item>
           <Item Icon={UserCircleIcon} to="/profile" title={t('nav.me', 'Me')}>
-            {t('guide.me_b', "Your profile, messages, the parish directory, organizations and settings. Anything you manage is listed at the top under Manage.")}
+            {t('guide.me_b', "Your profile, the parish directory, organizations and settings. Anything you manage or moderate is listed at the top.")}
           </Item>
           <Item Icon={Cog6ToothIcon} to="/settings" title={t('nav.settings', 'Settings')}>
             {t('guide.settings_b', "Notifications, language, blocked accounts, and deleting your account.")}

@@ -8,6 +8,7 @@ import {
   ChevronRightIcon,
   Cog6ToothIcon,
   MapIcon,
+  ShieldCheckIcon,
   ShieldExclamationIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline'
 import { useAdminAccess } from '../../hooks/useAdminAccess'
 import { useUnreadDMCount } from '../../lib/dmBadge'
@@ -17,7 +18,7 @@ import { useUnreadDMCount } from '../../lib/dmBadge'
 // live in the More sheet.
 export default function MeShortcuts() {
   const { t } = useTranslation('common')
-  const { isPlatformAdmin, parishAdminRecords, orgAdminRecords, dioceseAdminRecords } = useAdminAccess()
+  const { isPlatformAdmin, parishAdminRecords, orgAdminRecords, dioceseAdminRecords, moderatorRecords } = useAdminAccess()
   const unreadDMs = useUnreadDMCount()
   const [showAll, setShowAll] = useState(false)
 
@@ -35,7 +36,13 @@ export default function MeShortcuts() {
       to: `/parish-admin/${r.parish_id}`,
       Icon: BuildingLibraryIcon,
       label: r.parishes?.name || t('nav.my_parish'),
-      hint: t('me.manage_parish'),
+      hint: r.role === 'pending' ? t('me.pending_verification', 'Waiting for verification · set up Mass times now') : t('me.manage_parish'),
+    })),
+    ...moderatorRecords.map((r) => ({
+      to: `/parish/${r.parish_id}/moderation`,
+      Icon: ShieldCheckIcon,
+      label: r.parishes?.name || t('nav.my_parish'),
+      hint: t('me.moderate_parish', 'You moderate this parish'),
     })),
     ...orgAdminRecords.map((r) => ({
       to: `/org-admin/${r.org_id}`,

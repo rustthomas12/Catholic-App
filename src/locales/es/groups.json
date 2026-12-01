@@ -130,5 +130,11 @@
     "private": "Privado",
     "linked_to": "Vinculado a",
     "parish_organization": "Parroquia / organización"
-  }
+  },
+  "empty_search": "Ningún grupo de tus parroquias u organizaciones coincide con esa búsqueda.",
+  "empty_start": "Todavía no hay grupos en tus parroquias. Empieza uno: un estudio bíblico, un grupo de rosario, un grupo de jóvenes…",
+  "start_first_group": "Empezar el primer grupo",
+  "promoted_moderator": "Ahora es moderador del grupo.",
+  "remove_member_title": "¿Quitar del grupo?",
+  "remove_member_body": "{{name}} perderá el acceso a las publicaciones, el chat y los eventos del grupo. Podrá pedir unirse de nuevo más adelante."
 }

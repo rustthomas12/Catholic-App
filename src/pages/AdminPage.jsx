@@ -941,7 +941,9 @@ export default function AdminPage() {
                   )}
                   {(user.suspended_at || (user.id !== profile?.id && !user.is_admin)) && (
                   <button
-                    onClick={() => toggleSuspend(user)}
+                    // Suspending asks first (type BAN); reinstating is one tap
+                    onClick={() => (user.suspended_at ? toggleSuspend(user) : openBanModal(null, user))}
+                    aria-label={`${user.suspended_at ? 'Unsuspend' : 'Suspend'} ${user.full_name}`}
                     className={
                       'text-xs px-3 py-1.5 rounded-lg border transition-colors flex-shrink-0 ' +
                       (user.suspended_at ? 'border-green-200 text-green-700 hover:bg-green-50' : 'border-red-200 text-red-700 hover:bg-red-50')
@@ -1269,14 +1271,13 @@ function SignupFunnel() {
         </select>
       </div>
       <p className='text-xs text-gray-500 mb-3'>
-        First time each parish reached each step (the first step counts people). Tracking started Nov 21, 2026.
+        How many parishes reached each step for the first time (the first step counts people). Steps aren't
+        strictly in order — editing the parish page is optional — so read each count on its own. Tracking started Nov 21, 2026.
       </p>
       {!data ? <LoadingSpinner /> : (
         <>
           <div className='space-y-1.5'>
-            {steps.map((st, i) => {
-              const prev = i > 0 ? steps[i - 1].count : null
-              const drop = prev ? Math.round(100 - (st.count / prev) * 100) : null
+            {steps.map((st) => {
               return (
                 <div key={st.step} className='flex items-center gap-2 text-xs'>
                   <span className='w-36 flex-shrink-0 text-gray-600 truncate'>{FUNNEL_LABELS[st.step] || st.step}</span>
@@ -1284,7 +1285,6 @@ function SignupFunnel() {
                     <div className='h-4 bg-navy/80 rounded' style={{ width: `${(st.count / max) * 100}%` }} />
                   </div>
                   <span className='w-8 text-right font-semibold text-navy tabular-nums'>{st.count}</span>
-                  <span className='w-12 text-right text-gray-400 tabular-nums'>{drop !== null && drop > 0 ? `-${drop}%` : ''}</span>
                 </div>
               )
             })}
@@ -1299,7 +1299,9 @@ function SignupFunnel() {
                       {r.name}<span className='text-gray-400'> · {[r.city, r.state].filter(Boolean).join(', ')}</span>
                     </Link>
                     <span className='text-gray-600'>{FUNNEL_LABELS[r.furthest] || r.furthest}</span>
-                    <span className='w-20 text-right text-gray-400'>{new Date(r.last_at).toLocaleDateString()}</span>
+                    <span className='w-20 text-right text-gray-400' title='When the parish reached this step'>
+                      {new Date(r.furthest_at || r.last_at).toLocaleDateString()}
+                    </span>
                   </div>
                 ))}
               </div>

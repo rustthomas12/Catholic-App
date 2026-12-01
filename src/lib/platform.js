@@ -20,6 +20,21 @@ export const isAndroid = platform === 'android'
 // subscribe keep full use of their dashboards.
 export const canPurchaseInApp = !isNative
 
+/**
+ * Cards (autopay, the billing portal) are only entered from a computer:
+ * a desktop browser, not the apps and not a phone or tablet browser.
+ * Trials start without a card everywhere; this only gates adding one.
+ */
+export function canEnterCard({ native = isNative, width, ua } = {}) {
+  if (native) return false
+  const w = width ?? (typeof window !== 'undefined' ? window.innerWidth : 0)
+  const agent = ua ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '')
+  const touchDevice = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(agent)
+    // iPadOS reports itself as a Mac; it has touch points, real Macs don't
+    || (/Macintosh/.test(agent) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1)
+  return !touchDevice && w >= 1024
+}
+
 // Public origin of the hosted web app. Used for API calls from native
 // builds and for any URL that leaves the device (emails, share links).
 export const APP_ORIGIN = (
@@ -133,6 +148,11 @@ export function deepLinkToPath(url) {
 
   const appHost = new URL(APP_ORIGIN).host
   if (parsed.host !== appHost) return null
+  // The bounce page for email links: go where it would have sent us
+  if (parsed.pathname === '/api/native-return') {
+    const to = parsed.searchParams.get('to') || '/'
+    return (to.startsWith('/') && !to.startsWith('//') ? to : '/') + parsed.hash
+  }
   // /api/* is server-only — never route it inside the app
   if (parsed.pathname.startsWith('/api/')) return null
   return `${parsed.pathname}${parsed.search}${parsed.hash}`

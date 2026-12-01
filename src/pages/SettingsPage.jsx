@@ -185,7 +185,7 @@ export default function SettingsPage() {
       <Modal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} title={t('settings.delete_q', 'Delete your account?')}>
         <div className="flex flex-col gap-4">
           <p className="text-gray-500 text-sm">
-            {t('settings.delete_body', 'This will permanently delete your profile and all your posts.')} <strong>{t('settings.cannot_undo', 'This action cannot be undone.')}</strong>
+            {t('settings.delete_body_v2', 'Your profile, posts and comments are hidden right away, and everything is permanently deleted after 90 days.')} <strong>{t('settings.cannot_undo', 'This action cannot be undone.')}</strong>
           </p>
           <div>
             <label className="block text-sm font-semibold text-navy mb-1.5">
