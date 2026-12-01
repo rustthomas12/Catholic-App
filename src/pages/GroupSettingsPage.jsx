@@ -1,12 +1,12 @@
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import TopBar from '../components/shared/TopBar'
 import { TrashIcon, CameraIcon } from '@heroicons/react/24/outline'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { useGroup, invalidateGroupMemberships } from '../hooks/useGroups'
+import { useGroup, useGroupMemberships, invalidateGroupMemberships } from '../hooks/useGroups'
 import { GroupPageSkeleton } from '../components/shared/skeletons'
 import { toast } from '../components/shared/Toast'
 import Modal from '../components/shared/Modal'
@@ -20,6 +20,9 @@ export default function GroupSettingsPage() {
   const { user } = useAuth()
 
   const { group, loading } = useGroup(id)
+  // Only group admins (and platform admins) edit settings; moderators don't
+  const { adminGroupIds, loading: membershipsLoading } = useGroupMemberships()
+  const { isAdmin: isPlatformAdmin } = useAuth()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
@@ -43,7 +46,8 @@ export default function GroupSettingsPage() {
 
   useEffect(() => { document.title = `${t('settings')} | inFold` }, [t])
 
-  if (loading) return <GroupPageSkeleton />
+  if (loading || membershipsLoading) return <GroupPageSkeleton />
+  if (group && !adminGroupIds.has(id) && !isPlatformAdmin) return <Navigate to={`/group/${id}`} replace />
 
   function handlePhotoPick(e) {
     const file = e.target.files?.[0]
@@ -86,9 +90,10 @@ export default function GroupSettingsPage() {
       updates.avatar_url = url
     }
 
-    const { error } = await supabase.from('groups').update(updates).eq('id', id)
+    const { data: saved, error } = await supabase.from('groups').update(updates).eq('id', id).select('id')
 
-    if (error) {
+    // A refused update returns no rows rather than an error
+    if (error || !saved?.length) {
       toast.error(friendlyError(error, t('groups:settings_page.could_not_save_changes', 'Could not save changes.')))
     } else {
       setPhotoFile(undefined)

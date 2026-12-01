@@ -200,9 +200,18 @@ export default function GroupsPage() {
               <p className="font-semibold text-navy text-sm">{t('empty')}</p>
               <p className="text-gray-500 text-xs mt-1 max-w-xs mx-auto">
                 {isSearching
-                  ? 'No groups in your parishes or organizations match that search.'
-                  : 'No groups found. Follow a parish or join an organization to discover groups.'}
+                  ? t('empty_search', 'No groups in your parishes or organizations match that search.')
+                  : t('empty_start', 'There are no groups in your parishes yet. Start one: a Bible study, a rosary group, a young adults group…')}
               </p>
+              {!isSearching && (
+                <button
+                  onClick={() => navigate('/groups/new')}
+                  className="mt-4 inline-flex items-center gap-1.5 bg-navy text-white text-sm font-semibold rounded-xl px-4 min-h-[44px]"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                  {t('start_first_group', 'Start the first group')}
+                </button>
+              )}
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}

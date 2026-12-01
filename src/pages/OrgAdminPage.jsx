@@ -34,6 +34,7 @@ import LoadingSpinner from '../components/shared/LoadingSpinner'
 import EventRsvpButtons from '../components/shared/EventRsvpButtons'
 import { checkEmail, checkUrl, safeImageUrl } from '../utils/validate'
 import { MapPinIcon } from '@heroicons/react/24/outline'
+import SectionTabs from '../components/shared/SectionTabs'
 
 // ── Tier helpers ───────────────────────────────────────────
 const STANDALONE_TIERS = [
@@ -282,19 +283,7 @@ export default function OrgAdminPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="bg-white border-b border-gray-100 overflow-x-auto sticky sticky-top z-10">
-        <div className="max-w-3xl mx-auto flex min-w-max">
-          {TABS.map(({ id, label, Icon }) => (
-            <button key={id} onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === id ? 'border-navy text-navy' : 'border-transparent text-gray-500 hover:text-gray-600'
-              }`}>
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SectionTabs tabs={TABS} active={activeTab} onChange={setActiveTab} label="Organization dashboard sections" />
 
       {/* Content */}
       <div className="max-w-3xl mx-auto px-4 pt-4 pb-24 md:pb-8">
@@ -1199,15 +1188,15 @@ function HoursEditor({ value, onChange }) {
             value={row.day}
             onChange={e => updateRow(i, 'day', e.target.value)}
             placeholder="Day / Period"
-            className="w-36 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+            className="w-28 sm:w-36 flex-shrink-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
           />
           <input
             value={row.time}
             onChange={e => updateRow(i, 'time', e.target.value)}
             placeholder="e.g. 9:00 AM – 5:00 PM"
-            className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
+            className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
           />
-          <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors min-w-[24px] min-h-[24px] flex items-center justify-center">
+          <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
             <XCircleIcon className="w-5 h-5" />
           </button>
         </div>

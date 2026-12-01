@@ -18,7 +18,7 @@ export function useRsvp(eventId) {
       .select('response')
       .eq('event_id', eventId)
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
       .then(({ data }) => setMyRsvp(data?.response ?? null))
 
     // Fetch current rsvp_count

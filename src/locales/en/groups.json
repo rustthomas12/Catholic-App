@@ -85,5 +85,11 @@
   "cancel_request": "Cancel request",
   "cancel_request_title": "Cancel your request?",
   "cancel_request_body": "Your request to join {{name}} will be withdrawn. You can ask again later.",
-  "keep_request": "Keep request"
+  "keep_request": "Keep request",
+  "empty_search": "No groups in your parishes or organizations match that search.",
+  "empty_start": "There are no groups in your parishes yet. Start one: a Bible study, a rosary group, a young adults group…",
+  "start_first_group": "Start the first group",
+  "promoted_moderator": "Now a group moderator.",
+  "remove_member_title": "Remove from the group?",
+  "remove_member_body": "{{name}} will lose access to the group's posts, chat and events. They can ask to join again later."
 }
