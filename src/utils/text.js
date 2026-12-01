@@ -31,3 +31,19 @@ export function formatDistance(meters) {
   return `${miles.toFixed(1)} miles`
 }
 
+
+// Titles people put before their name ("Fr. Michael Smith")
+const TITLES = new Set(['fr', 'father', 'sr', 'sister', 'br', 'brother', 'deacon', 'dcn', 'msgr', 'monsignor',
+  'rev', 'reverend', 'bishop', 'bp', 'mother', 'dr', 'mr', 'mrs', 'ms', 'padre', 'hna', 'hno'])
+
+/**
+ * The name to greet someone by: "Fr. Michael Smith" -> "Fr. Michael",
+ * "Maria Garcia" -> "Maria". Returns '' when there is no name.
+ */
+export function greetingName(fullName) {
+  const words = String(fullName || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return ''
+  const isTitle = (w) => TITLES.has(w.toLowerCase().replace(/\.$/, ''))
+  if (isTitle(words[0]) && words.length > 1) return `${words[0]} ${words[1]}`
+  return words[0]
+}

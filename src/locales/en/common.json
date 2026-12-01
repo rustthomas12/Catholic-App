@@ -130,6 +130,8 @@
   "me": {
     "you_manage": "You manage",
     "manage_parish": "Parish dashboard",
+    "pending_verification": "Waiting for verification · set up Mass times now",
+    "moderate_parish": "You moderate this parish",
     "manage_org": "Organization dashboard",
     "platform_admin_hint": "Moderation and management",
     "shortcuts": "Shortcuts",

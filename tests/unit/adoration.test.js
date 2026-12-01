@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { adorationSlots, formatClock, normalizeEnd, validWindow } from '../../src/utils/adoration'
+import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow } from '../../src/utils/adoration'
 
 describe('adorationSlots', () => {
   it('splits a window into hourly slots', () => {
@@ -18,6 +18,19 @@ describe('adorationSlots', () => {
   })
 })
 
+describe('overnight windows', () => {
+  it('runs past midnight into the next morning', () => {
+    const w = { start_time: '22:00:00', end_time: '02:00:00', slot_minutes: 60 }
+    expect(isOvernight(w)).toBe(true)
+    expect(adorationSlots(w).map(x => [x.start, x.end])).toEqual([['22:00', '23:00'], ['23:00', '24:00'], ['24:00', '01:00'], ['01:00', '02:00']])
+    expect(adorationSlots(w).map(x => formatClock(x.start))).toEqual(['10:00 PM', '11:00 PM', '12:00 AM', '1:00 AM'])
+  })
+  it('keeps same-day windows as before', () => {
+    expect(isOvernight({ start_time: '09:00', end_time: '17:00' })).toBe(false)
+    expect(isOvernight({ start_time: '00:00', end_time: '24:00' })).toBe(false)
+  })
+})
+
 describe('formatClock', () => {
   it('formats 12-hour times', () => {
     expect(formatClock('00:00')).toBe('12:00 AM')
@@ -32,7 +45,9 @@ describe('window helpers', () => {
   it('treats an end of midnight as the end of the day', () => {
     expect(normalizeEnd('00:00')).toBe('24:00')
     expect(validWindow('21:00', '00:00')).toBe(true)
-    expect(validWindow('10:00', '09:00')).toBe(false)
+    expect(validWindow('10:00', '09:00')).toBe(true) // overnight, ends 9 AM next day
+    expect(validWindow('10:00', '10:00')).toBe(false)
+    expect(validWindow('00:00', '00:00')).toBe(true) // all day
     expect(validWindow('10:00', '')).toBe(false)
   })
 })

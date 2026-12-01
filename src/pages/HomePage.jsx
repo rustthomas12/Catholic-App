@@ -18,6 +18,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { LogoLockup } from '../components/shared/Logo'
 import TodayBand from '../components/home/TodayBand'
 import GuideStrip from '../components/home/GuideStrip'
+import { greetingName } from '../utils/text'
 
 const WELCOME_DISMISSED_KEY = 'parish_welcome_dismissed'
 
@@ -66,7 +67,7 @@ export default function HomePage() {
 
   const { readings: homeReadings, loading: readingsLoading, error: readingsError,
           liturgicalInfo, feastInfo, todayFormatted } = useReadings(i18n.language)
-  const firstName = profile?.full_name?.split(' ')[0] || 'Friend'
+  const firstName = greetingName(profile?.full_name) || 'Friend'
   const isNewUser = profile?.created_at &&
     differenceInDays(new Date(), new Date(profile.created_at)) <= 7
 

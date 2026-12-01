@@ -1,17 +1,30 @@
 // Adoration schedules (migration 114). Times are the parish's local
 // wall-clock times as 'HH:MM' or 'HH:MM:SS' strings; '24:00' means midnight
-// at the end of the day.
+// at the end of the day. An end at or before the start means the window
+// runs overnight into the next morning (migration 116).
 
 const toMin = (t) => {
   const [h, m] = String(t).split(':').map(Number)
   return h * 60 + (m || 0)
 }
-const toHHMM = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+const DAY = 24 * 60
+// Past midnight of the next day wraps around ('25:30' -> '01:30'); exactly
+// midnight stays '24:00' so a same-day window still ends at the day's end
+const toHHMM = (min) => {
+  const m = min > DAY ? min - DAY : min
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+/** True when the window ends the next morning (e.g. 22:00 – 02:00). */
+export function isOvernight({ start_time, end_time }) {
+  return toMin(end_time) <= toMin(start_time)
+}
 
 /** The slots a schedule is split into: [{ index, start, end }] ('HH:MM'). */
 export function adorationSlots({ start_time, end_time, slot_minutes }) {
   const start = toMin(start_time)
-  const end = toMin(end_time)
+  let end = toMin(end_time)
+  if (end <= start) end += DAY
   const step = Number(slot_minutes) || 60
   const out = []
   for (let s = start, i = 0; s < end; s += step, i++) {
@@ -39,5 +52,9 @@ export function normalizeEnd(end) {
 /** True when the time window is valid for a schedule. */
 export function validWindow(start, end) {
   if (!start || !end) return false
-  return toMin(normalizeEnd(end)) > toMin(start)
+  const e = normalizeEnd(end)
+  // Midnight to midnight is the whole day; otherwise the times must differ
+  // (an end before the start runs overnight)
+  if (e === '24:00' && toMin(start) === 0) return true
+  return toMin(e) % DAY !== toMin(start) % DAY
 }

@@ -177,6 +177,8 @@
   "me": {
     "you_manage": "Administras",
     "manage_parish": "Panel de la parroquia",
+    "pending_verification": "Pendiente de verificación · ya puede configurar los horarios de Misa",
+    "moderate_parish": "Usted modera esta parroquia",
     "manage_org": "Panel de la organización",
     "platform_admin_hint": "Moderación y gestión",
     "shortcuts": "Accesos directos",

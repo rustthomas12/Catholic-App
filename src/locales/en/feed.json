@@ -30,6 +30,7 @@
     "deleted": "Post deleted",
     "removed": "[This post was removed]",
     "edited": "Post updated",
+    "edited_label": "edited",
     "edit": "Edit post",
     "delete": "Delete post",
     "delete_confirm": "Delete this post? This cannot be undone.",

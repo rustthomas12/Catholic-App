@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../shared/Toast'
 import ConfirmDeleteButton from '../shared/ConfirmDeleteButton'
-import { adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
 
 // Eucharistic adoration with holy hour sign-ups (migration 114).
 // AdorationSignup: parishioners claim slots (parish page, Events tab).
@@ -14,7 +14,7 @@ import { adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
 function when(s) {
-  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}`
+  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}${isOvernight(s) ? ' (next day)' : ''}`
   return s.weekday != null
     ? `Every ${WEEKDAYS[s.weekday]} · ${span}`
     : `${format(parseISO(s.on_date), 'EEEE, MMMM d')} · ${span}`
@@ -148,7 +148,7 @@ export function AdorationAdmin({ parishId }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!validWindow(form.start_time, form.end_time)) { toast.error('The end time must be after the start time.'); return }
+    if (!validWindow(form.start_time, form.end_time)) { toast.error('The start and end times can\'t be the same.'); return }
     if (form.kind === 'once' && (!form.on_date || form.on_date < today())) { toast.error('Pick a date from today on.'); return }
     setSaving(true)
     const { error } = await supabase.from('adoration_schedules').insert({

@@ -21,6 +21,7 @@ import { format } from 'date-fns'
 import useGoBack from '../hooks/useGoBack'
 import { es as esLocale } from 'date-fns/locale'
 import i18n from '../utils/i18n'
+import { greetingName } from '../utils/text'
 
 
 function ProfileSkeleton() {
@@ -307,7 +308,7 @@ export default function ProfilePage() {
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
               <p className="text-sm font-semibold text-navy mb-1">This profile is private</p>
               <p className="text-xs text-gray-500 leading-relaxed">
-                {profile.full_name?.split(' ')[0] || 'This member'} shares their profile with people
+                {greetingName(profile.full_name) || 'This member'} shares their profile with people
                 in the same parish, group or organization.
               </p>
             </div>

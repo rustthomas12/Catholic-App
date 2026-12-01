@@ -39,7 +39,8 @@ function fetchAdminAccess(userId, { force = false } = {}) {
     const m = await getMyMemberships(userId, { force })
     const parishRows = m.parishAdmins
     const orgRows = m.orgs.filter((o) => o.role === 'admin')
-    const parishIds = parishRows.map((r) => r.parish_id)
+    const modIds = m.parishModerators ?? EMPTY
+    const parishIds = [...new Set([...parishRows.map((r) => r.parish_id), ...modIds])]
     const orgIds = orgRows.map((r) => r.org_id)
 
     const [{ data: parishData }, { data: orgData }] = await Promise.all([
@@ -59,7 +60,11 @@ function fetchAdminAccess(userId, { force = false } = {}) {
       userId,
       parishAdminRecords: parishRows.map((r) => ({ ...r, parishes: parishMap[r.parish_id] ?? null })),
       orgAdminRecords: orgRows.map((r) => ({ ...r, organizations: orgMap[r.org_id] ?? null })),
-      moderatorParishIds: m.parishModerators ?? EMPTY,
+      moderatorParishIds: modIds,
+      // Parishes moderated without being on the team (Me tab "You moderate")
+      moderatorRecords: modIds
+        .filter((id) => !parishRows.some((r) => r.parish_id === id))
+        .map((id) => ({ parish_id: id, parishes: parishMap[id] ?? null })),
       dioceseAdminRecords: m.dioceseAdmins ?? EMPTY,
       loaded: true,
     })
@@ -109,6 +114,7 @@ export function useAdminAccess() {
   const parishAdminRecords = mine ? snap.parishAdminRecords : EMPTY // [{ parish_id, role, parishes: { id, name, diocese } }]
   const orgAdminRecords = mine ? snap.orgAdminRecords : EMPTY       // [{ org_id, role, organizations: { id, name } }]
   const moderatorParishIds = mine ? snap.moderatorParishIds : EMPTY
+  const moderatorRecords = mine ? (snap.moderatorRecords ?? EMPTY) : EMPTY
   const dioceseAdminRecords = mine ? snap.dioceseAdminRecords : EMPTY
   // Mirrors can_moderate_parish() (migration 099); the database decides
   const canModerateParish = (parishId) => !!parishId && (
@@ -126,6 +132,7 @@ export function useAdminAccess() {
     isOrgAdmin: orgAdminRecords.length > 0,
     orgAdminRecords,
     moderatorParishIds,
+    moderatorRecords,
     dioceseAdminRecords,
     canModerateParish,
     canFeatureInParish,

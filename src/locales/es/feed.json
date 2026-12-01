@@ -30,6 +30,7 @@
     "deleted": "Publicación eliminada",
     "removed": "[Esta publicación fue eliminada]",
     "edited": "Publicación actualizada",
+    "edited_label": "editado",
     "edit": "Editar publicación",
     "delete": "Eliminar publicación",
     "delete_confirm": "¿Eliminar esta publicación? Esta acción no se puede deshacer.",

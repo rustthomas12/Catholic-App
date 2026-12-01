@@ -48,6 +48,7 @@ function notificationPath(type: string, ref: string | null): string {
     case 'community_highlight':
       return ref ? `/highlight/${ref}` : '/'
     case 'parish_post_flagged':
+    case 'parish_moderator':
       return ref ? `/parish/${ref}/moderation` : '/notifications'
     case 'prayer_response':
       return '/faith/prayer'
@@ -92,6 +93,7 @@ function formatNotification(type: string, message: string | null, actorName: str
     post_flagged:             { title: 'New report',             body: body || `Something was reported for review` },
     community_highlight:      { title: 'Today in your parish',   body: body || 'New posts in your parish community' },
     parish_post_flagged:      { title: 'Post reported',          body: body || `A post in your parish was reported` },
+    parish_moderator:         { title: 'You\'re a parish moderator', body: body || 'You can now hide posts that break the community guidelines' },
     new_parish_member:        { title: 'New parish follower',     body: `${actor} is following your parish` },
     parish_message:           { title: 'New parish message',      body: body || `${actor} sent your parish a message` },
     pastor_verified:          { title: "You're verified",          body: body || 'Your parish dashboard is ready' },

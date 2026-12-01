@@ -97,6 +97,7 @@ export function notificationPath(type, referenceId) {
     case 'community_highlight':
       return ref ? `/highlight/${ref}` : '/'
     case 'parish_post_flagged':
+    case 'parish_moderator':
       return ref ? `/parish/${ref}/moderation` : '/notifications'
     case 'prayer_response':
       return '/faith/prayer'

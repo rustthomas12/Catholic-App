@@ -13,6 +13,7 @@ import { useReadings } from '../hooks/useReadings'
 import { toast } from '../components/shared/Toast'
 import { LogoMark } from '../components/shared/Logo'
 import { canPurchaseInApp } from '../lib/platform'
+import { greetingName } from '../utils/text'
 
 const PARISH_COLS = 'id, name, city, state'
 
@@ -36,7 +37,7 @@ export default function OnboardingPage() {
   // The parish-setup step leads to a paid plan, so the store apps skip it
   const isClergy = canPurchaseInApp && ['ordained', 'religious'].includes(profile?.vocation_state)
   const totalSteps = isClergy ? 4 : 3
-  const firstName = profile?.full_name?.split(' ')[0] || 'Friend'
+  const firstName = greetingName(profile?.full_name) || 'Friend'
   const season = getLiturgicalSeason()
   // Real references for today (this preview used to show fixed Advent ones)
   const { readings } = useReadings()
