@@ -19,6 +19,7 @@ import { LogoLockup } from '../components/shared/Logo'
 import TodayBand from '../components/home/TodayBand'
 import GuideStrip from '../components/home/GuideStrip'
 import { greetingName } from '../utils/text'
+import { HomeParishWelcome } from '../components/parish/ParishWelcome'
 
 const WELCOME_DISMISSED_KEY = 'parish_welcome_dismissed'
 
@@ -127,6 +128,13 @@ export default function HomePage() {
           </div>
         )}
 
+        {/* Today's Gospel and your parishes: one slim band, so the feed
+            starts on the first screen */}
+        <TodayBand
+          readingsProps={{ readings: homeReadings, loading: readingsLoading, error: readingsError, liturgicalInfo, feastInfo }}
+          communities={{ loading: communitiesLoading, parishes: myParishes, orgs: myOrgs }}
+        />
+
         {/* No username yet (e.g. lost before the signup fix): ask once */}
         {profile && !profile.username && (
           <Link to="/settings/profile"
@@ -136,14 +144,8 @@ export default function HomePage() {
             <span aria-hidden="true">→</span>
           </Link>
         )}
-
-        {/* Today's Gospel and your parishes: one slim band, so the feed
-            starts on the first screen */}
-        <TodayBand
-          readingsProps={{ readings: homeReadings, loading: readingsLoading, error: readingsError, liturgicalInfo, feastInfo }}
-          communities={{ loading: communitiesLoading, parishes: myParishes, orgs: myOrgs }}
-        />
         <GuideStrip />
+        <HomeParishWelcome parishIds={myParishes.map(p => p.id)} />
 
         {/* Feed section */}
         {groupsLoaded && !hasAnyMembership ? (
@@ -192,6 +194,7 @@ export default function HomePage() {
       {isDesktop && <div className="hidden md:flex gap-6 max-w-5xl mx-auto px-6 pt-6 pb-12">
         {/* Left: feed */}
         <div className="flex-1 min-w-0">
+          <HomeParishWelcome parishIds={myParishes.map(p => p.id)} />
           {groupsLoaded && !hasAnyMembership ? (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center text-center gap-4">
               <div className="flex gap-3 mb-1">

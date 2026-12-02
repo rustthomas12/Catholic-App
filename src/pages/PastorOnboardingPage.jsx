@@ -9,10 +9,11 @@ import {
 } from '@heroicons/react/24/outline'
 import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { supabase, authJsonHeaders } from '../lib/supabase'
-import { apiUrl, isNative, openExternal, canPurchaseInApp } from '../lib/platform'
+import { supabase } from '../lib/supabase'
+import { isNative, openExternal, canPurchaseInApp } from '../lib/platform'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { toast } from '../components/shared/Toast'
+import { billingFetch } from '../lib/billingFetch'
 
 const TIERS = [
   {
@@ -50,55 +51,6 @@ const TIERS = [
 // admin. Fire-and-forget; never blocks signup.
 function recordStep(step, parishId) {
   supabase.rpc('record_signup_step', { p_step: step, p_parish_id: parishId ?? null }).then(() => {}, () => {})
-}
-
-function tierForCount(count) {
-  if (count < 200) return 'small'
-  if (count < 500) return 'medium'
-  if (count < 1500) return 'large'
-  return 'cathedral'
-}
-
-// ── Step 1: What's your role? ───────────────────────────────
-const ROLES = [
-  { key: 'pastor', label: "I'm the pastor", desc: 'Pastor or parish administrator (priest)' },
-  { key: 'staff',  label: "I'm on the parish staff", desc: 'Secretary, business manager, communications. You can invite your pastor.' },
-  { key: 'clergy', label: "I'm other clergy", desc: 'Parochial vicar, deacon, or religious serving the parish' },
-]
-
-function StepRole({ onSelect, onSkip }) {
-  return (
-    <div className="text-center">
-      <div className="w-16 h-16 bg-navy rounded-2xl flex items-center justify-center mx-auto mb-6">
-        <BuildingLibraryIcon className="w-8 h-8 text-gold" />
-      </div>
-      <h1 className="text-2xl font-black text-navy mb-2">Set up your parish on inFold</h1>
-      <p className="text-gray-500 text-sm mb-6 max-w-xs mx-auto">
-        Give your parishioners a home between Masses. What's your role at the parish?
-      </p>
-      <div className="space-y-2.5 text-left">
-        {ROLES.map(r => (
-          <button
-            key={r.key}
-            onClick={() => onSelect(r.key)}
-            className="w-full flex items-center gap-3 border-2 border-gray-100 hover:border-gold rounded-2xl px-4 py-3.5 transition-colors"
-          >
-            <div className="flex-1 min-w-0">
-              <p className="font-bold text-navy text-sm">{r.label}</p>
-              <p className="text-gray-500 text-xs mt-0.5">{r.desc}</p>
-            </div>
-            <ChevronRightIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
-          </button>
-        ))}
-      </div>
-      <button
-        onClick={onSkip}
-        className="w-full text-gray-500 text-sm py-3 mt-3 hover:text-navy transition-colors"
-      >
-        Not right now
-      </button>
-    </div>
-  )
 }
 
 // ── Step 2: Parish search ───────────────────────────────────
@@ -140,12 +92,12 @@ function StepParish({ onSelect }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-black text-navy mb-2">Find your parish</h1>
-      <p className="text-gray-500 text-sm mb-6">Search by parish name or city.</p>
+      <label htmlFor="pastor-parish-search" className="block text-sm font-bold text-navy mb-2">Find your parish by name or city</label>
 
       <div className="relative mb-4">
         <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
         <input
+          id="pastor-parish-search"
           autoFocus
           type="text"
           value={query}
@@ -208,190 +160,100 @@ function StepParish({ onSelect }) {
   )
 }
 
-// ── Step 3: Parishioner count → tier ───────────────────────
-function StepSize({ parish, onSelect }) {
-  const [count, setCount] = useState('')
-  const [selectedTier, setSelectedTier] = useState(null)
+// ── Step 2: one screen to start the trial ───────────────────
+// Role, parish size (= plan) and the trial button together, so setting up a
+// parish is two simple steps: find it, then start.
+const ROLES = [
+  { key: 'pastor', label: 'Pastor', desc: 'Pastor or parish administrator (priest)' },
+  { key: 'staff',  label: 'Parish staff', desc: 'Secretary, business manager, communications' },
+  { key: 'clergy', label: 'Other clergy', desc: 'Parochial vicar, deacon, or religious' },
+]
 
-  const SIZE_OPTIONS = [
-    { label: 'Under 200', value: 100 },
-    { label: '200–500', value: 300 },
-    { label: '500–1,500', value: 800 },
-    { label: 'Over 1,500', value: 2000 },
-  ]
+const SIZES = [
+  { tier: 'small',     label: 'Under 200' },
+  { tier: 'medium',    label: '200–500' },
+  { tier: 'large',     label: '500–1,500' },
+  { tier: 'cathedral', label: 'Over 1,500' },
+]
 
-  function pickCount(value) {
-    setCount(value)
-    setSelectedTier(tierForCount(value))
-  }
-
-  const tier = TIERS.find(t => t.key === selectedTier)
-
-  return (
-    <div>
-      <h1 className="text-2xl font-black text-navy mb-1">How large is your parish?</h1>
-      <p className="text-gray-500 text-sm mb-6">
-        We'll recommend the right plan for <span className="font-semibold text-navy">{parish.name}</span>.
-      </p>
-
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        {SIZE_OPTIONS.map(opt => (
-          <button
-            key={opt.value}
-            onClick={() => pickCount(opt.value)}
-            className={`py-3 px-4 rounded-2xl border text-sm font-semibold transition-all ${
-              count === opt.value
-                ? 'bg-navy text-white border-navy'
-                : 'bg-white border-gray-200 text-navy hover:bg-lightbg'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-
-      {tier && (
-        <div className={`rounded-2xl border p-5 mb-6 ${tier.featured ? 'border-gold bg-gold/5' : 'border-gray-200 bg-white'}`}>
-          <div className="flex items-start justify-between mb-2">
-            <div>
-              <p className="font-bold text-navy text-base">{tier.label}</p>
-              <p className="text-gray-500 text-xs">{tier.range}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-black text-navy">{tier.price}</p>
-              <p className="text-gray-500 text-xs">/month</p>
-            </div>
-          </div>
-          <p className="text-gray-500 text-sm">{tier.desc}</p>
-          {tier.featured && (
-            <span className="inline-block mt-2 text-xs bg-gold text-navy font-bold px-2 py-0.5 rounded-full">
-              Most Popular
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Show all tiers collapsed */}
-      <details className="mb-6">
-        <summary className="text-xs text-gray-500 cursor-pointer hover:text-navy transition-colors select-none">
-          View all plans
-        </summary>
-        <div className="mt-3 space-y-2">
-          {TIERS.map(t => (
-            <button
-              key={t.key}
-              onClick={() => setSelectedTier(t.key)}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border text-sm transition-all ${
-                selectedTier === t.key ? 'border-navy bg-navy/5' : 'border-gray-100 bg-white hover:bg-lightbg'
-              }`}
-            >
-              <div className="text-left">
-                <span className="font-semibold text-navy">{t.label}</span>
-                <span className="text-gray-500 text-xs ml-2">{t.range}</span>
-              </div>
-              <span className="font-bold text-navy">{t.price}/mo</span>
-            </button>
-          ))}
-        </div>
-      </details>
-
-      <button
-        onClick={() => tier && onSelect(tier)}
-        disabled={!tier}
-        className="w-full bg-navy text-white font-bold py-4 rounded-2xl disabled:opacity-40 hover:bg-navy/90 transition-colors"
-      >
-        {tier ? `Continue with ${tier.label}` : 'Select a size to continue'}
-      </button>
-    </div>
-  )
-}
-
-// ── Step 4: Trial + checkout ────────────────────────────────
-function StepTrial({ parish, tier, role, onBack }) {
+function StepStart({ parish, onChangeParish }) {
+  const [role, setRole] = useState('pastor')
+  const [tierKey, setTierKey] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
   const [staffTitle, setStaffTitle] = useState('')
   const [pastorName, setPastorName] = useState('')
   const [pastorEmail, setPastorEmail] = useState('')
   const isStaff = role === 'staff'
+  const tier = TIERS.find(t => t.key === tierKey)
+
+  function pickSize(key) {
+    setTierKey(key)
+    setErrorMsg('')
+    recordStep('plan_chosen', parish.id)
+  }
 
   async function startTrial() {
-    if (isStaff && !pastorName.trim()) {
-      toast.error("Please enter your pastor's name")
-      return
-    }
+    setErrorMsg('')
+    if (!tier) { setErrorMsg('Choose the size of your parish first.'); return }
+    if (isStaff && !pastorName.trim()) { setErrorMsg("Please enter your pastor's name."); return }
     if (isStaff && pastorEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pastorEmail.trim())) {
-      toast.error("Please check your pastor's email address")
-      return
+      setErrorMsg("Please check your pastor's email address."); return
     }
     setLoading(true)
     try {
-      const res = await fetch(apiUrl('/api/create-parish-checkout-session'), {
-        method: 'POST',
-        headers: await authJsonHeaders(),
-        body: JSON.stringify({
-          parishId: parish.id, tierKey: tier.key, applicantRole: role,
-          ...(isStaff ? { staffTitle, pastorName, pastorEmail } : {}),
-        }),
+      const url = await billingFetch('/api/create-parish-checkout-session', {
+        parishId: parish.id, tierKey: tier.key, applicantRole: role,
+        ...(isStaff ? { staffTitle, pastorName, pastorEmail } : {}),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Checkout failed')
-      await openExternal(data.url)
+      await openExternal(url)
       if (isNative) setLoading(false)
     } catch (err) {
-      toast.error(err.message || 'Something went wrong. Please try again.')
+      // Shown under the button (a toast alone was easy to miss)
+      setErrorMsg(err.message)
       setLoading(false)
     }
   }
 
+  const chip = (on) => `rounded-xl border px-3 min-h-[44px] text-sm font-semibold transition-colors ${
+    on ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-gray-200 hover:border-navy/40'}`
+
   return (
     <div>
-      <h1 className="text-2xl font-black text-navy mb-2">Start your free trial</h1>
-      <p className="text-gray-500 text-sm mb-6">
-        <span className="font-semibold text-navy">No card needed</span> to start your 90 days free.
-        Add one any time before the trial ends to keep things running on monthly autopay.
+      <h1 className="text-2xl font-black text-navy mb-1">Start your free trial</h1>
+      <p className="text-gray-500 text-sm mb-5">
+        90 days free. <span className="font-semibold text-navy">No card needed.</span>
       </p>
 
-      {/* Parish + plan summary */}
-      <div className="bg-lightbg rounded-2xl p-5 mb-5 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-navy/10 rounded-xl flex items-center justify-center flex-shrink-0">
-            <BuildingLibraryIcon className="w-5 h-5 text-navy" />
-          </div>
-          <div>
-            <p className="font-bold text-navy text-sm">{parish.name}</p>
-            <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
-          </div>
+      {/* Parish */}
+      <div className="bg-lightbg rounded-2xl p-4 mb-5 flex items-center gap-3">
+        <div className="w-9 h-9 bg-navy/10 rounded-xl flex items-center justify-center flex-shrink-0">
+          <BuildingLibraryIcon className="w-5 h-5 text-navy" />
         </div>
-        <div className="border-t border-gray-200 pt-3 flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-navy text-sm">{tier.label} Plan</p>
-            <p className="text-gray-500 text-xs">{tier.range}</p>
-          </div>
-          <div className="text-right">
-            <p className="font-black text-navy text-lg">{tier.price}<span className="text-sm font-normal text-gray-500">/mo</span></p>
-            <p className="text-xs text-gold font-semibold">after 90-day trial</p>
-          </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-navy text-sm truncate">{parish.name}</p>
+          <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
         </div>
+        <button type="button" onClick={onChangeParish} className="text-xs font-semibold text-navy underline underline-offset-2 min-h-[44px] px-1">
+          Change
+        </button>
       </div>
 
-      {/* Trial callout */}
-      <div className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-6 flex items-start gap-3">
-        <CheckCircleSolid className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="font-bold text-green-800 text-sm">3 months free, no card required</p>
-          <p className="text-green-700 text-xs mt-0.5 leading-relaxed">
-            If no card is added by day 91, the plan simply pauses. Your parish page and
-            everything parishioners posted stay put, and adding a card turns it back on.
-          </p>
-        </div>
+      {/* Role */}
+      <p className="text-sm font-bold text-navy mb-2">1. Your role at the parish</p>
+      <div className="grid grid-cols-3 gap-2 mb-1" role="radiogroup" aria-label="Your role">
+        {ROLES.map(r => (
+          <button key={r.key} type="button" role="radio" aria-checked={role === r.key} onClick={() => setRole(r.key)} className={chip(role === r.key)}>
+            {r.label}
+          </button>
+        ))}
       </div>
+      <p className="text-xs text-gray-500 mb-5">{ROLES.find(r => r.key === role)?.desc}</p>
 
       {isStaff && (
-        <div className="mb-6 space-y-3">
-          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Your pastor</p>
+        <div className="mb-5 space-y-2.5">
           <p className="text-xs text-gray-500 leading-relaxed">
-            We'll email your pastor an invite to manage the parish with you. If you leave the email
-            blank, our team confirms your role with the parish office instead.
+            We'll email your pastor an invite to manage the parish with you. Leave the email blank and our team confirms your role with the parish office instead.
           </p>
           <input value={staffTitle} onChange={e => setStaffTitle(e.target.value)} maxLength={80}
             placeholder="Your title (e.g. Parish secretary)" aria-label="Your title"
@@ -405,44 +267,33 @@ function StepTrial({ parish, tier, role, onBack }) {
         </div>
       )}
 
-      {/* What's included */}
-      <div className="mb-6">
-        <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Included in your trial</p>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            'Parish admin dashboard',
-            'Announcements & events',
-            'Mass times editor',
-            'Parishioner directory',
-            'Push notifications',
-            'Community groups',
-            '90-day free trial',
-          ].map((f, i) => (
-            <div key={i} className="flex items-center gap-2 text-xs text-gray-600">
-              <CheckCircleIcon className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
-              {f}
-            </div>
-          ))}
-        </div>
+      {/* Size = plan */}
+      <p className="text-sm font-bold text-navy mb-2">2. About how many parishioners?</p>
+      <div className="grid grid-cols-2 gap-2 mb-3" role="radiogroup" aria-label="Parish size">
+        {SIZES.map(s => (
+          <button key={s.tier} type="button" role="radio" aria-checked={tierKey === s.tier} onClick={() => pickSize(s.tier)} className={chip(tierKey === s.tier)}>
+            {s.label}
+          </button>
+        ))}
       </div>
+      <p className="text-sm text-gray-600 mb-5 min-h-[20px]">
+        {tier
+          ? <>Free for 90 days, then <span className="font-bold text-navy">{tier.price}/month</span>. If you don't add a card, the plan just pauses; nothing is deleted.</>
+          : 'Your price depends on the size of your parish.'}
+      </p>
 
       <button
         onClick={startTrial}
         disabled={loading}
-        className="w-full bg-navy text-white font-bold py-4 rounded-2xl hover:bg-navy/90 disabled:opacity-60 transition-colors mb-3"
+        className="w-full bg-navy text-white font-bold py-4 rounded-2xl hover:bg-navy/90 disabled:opacity-60 transition-colors"
       >
-        {loading ? 'Preparing…' : 'Start Free Trial →'}
+        {loading ? 'Opening Stripe…' : 'Start my free trial →'}
       </button>
-
-      <button
-        onClick={onBack}
-        className="w-full text-gray-500 text-sm py-2 hover:text-navy transition-colors"
-      >
-        ← Change plan
-      </button>
-
+      {errorMsg && (
+        <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{errorMsg}</p>
+      )}
       <p className="text-center text-gray-500 text-xs mt-3">
-        Secured by Stripe · No card needed · Cancel anytime
+        Next you'll confirm on Stripe (no card needed). We then verify your role, usually within 1–2 business days.
       </p>
     </div>
   )
@@ -458,13 +309,11 @@ export default function PastorOnboardingPage() {
   // Support pre-selecting a parish via ?parish_id= (from ParishPage "Apply" button)
   const preselectedParishId = new URLSearchParams(window.location.search).get('parish_id')
 
-  // Step 1 (role) always comes first; a pre-selected parish skips the search
+  // Two steps: 1 find your parish, 2 start the trial
   const [step, setStep] = useState(1)
+  const [selectedParish, setSelectedParish] = useState(null)
 
   useEffect(() => { recordStep('started') }, [])
-  const [selectedParish, setSelectedParish] = useState(null)
-  const [selectedTier, setSelectedTier] = useState(null)
-  const [role, setRole] = useState('pastor')
 
   // Load pre-selected parish if coming from ParishPage
   useEffect(() => {
@@ -474,20 +323,13 @@ export default function PastorOnboardingPage() {
       supabase.rpc('parish_is_managed', { p_parish_id: preselectedParishId }),
     ]).then(([{ data }, { data: managed }]) => {
       if (managed) {
-        // Already has an admin: send them to the picker, which explains why
+        // Already has an admin: stay on the picker, which explains why
         toast.error(`${data?.name || 'This parish'} is already managed on inFold.`)
-        setStep(2)
         return
       }
-      if (data) { setSelectedParish(data); recordStep('parish_chosen', data.id) }
-      else setStep(2) // unknown id: pick from the list instead of a blank card
+      if (data) { setSelectedParish(data); recordStep('parish_chosen', data.id); setStep(2) }
     })
   }, [preselectedParishId])
-
-  // Open to lay parish staff too (step 1 asks the role); verification decides
-  function handleSkip() {
-    navigate('/', { replace: true })
-  }
 
   if (!profile) return null
 
@@ -498,7 +340,7 @@ export default function PastorOnboardingPage() {
       <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <IosPlanNotice kind="parish" />
-          <button onClick={handleSkip} className="w-full bg-navy text-white font-bold py-3 rounded-2xl hover:bg-navy/90 transition-colors">
+          <button onClick={() => navigate('/', { replace: true })} className="w-full bg-navy text-white font-bold py-3 rounded-2xl hover:bg-navy/90 transition-colors">
             Back to home
           </button>
         </div>
@@ -508,62 +350,37 @@ export default function PastorOnboardingPage() {
 
   return (
     <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-4 py-12">
-      {/* Progress bar */}
-      {step > 1 && (
-        <div className="w-full max-w-sm mb-6">
-          <div className="flex items-center gap-2 mb-1.5">
-            {[1, 2, 3, 4].map(n => (
-              <div key={n} className={`h-1 flex-1 rounded-full transition-all duration-300 ${n <= step ? 'bg-navy' : 'bg-gray-200'}`} />
-            ))}
-          </div>
-          <p className="text-xs text-gray-500 text-right">Step {step} of 4</p>
+      <div className="w-full max-w-sm mb-6">
+        <div className="flex items-center gap-2 mb-1.5">
+          {[1, 2].map(n => (
+            <div key={n} className={`h-1 flex-1 rounded-full transition-all duration-300 ${n <= step ? 'bg-navy' : 'bg-gray-200'}`} />
+          ))}
         </div>
-      )}
+        <p className="text-xs text-gray-500 text-right">Step {step} of 2</p>
+      </div>
 
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         {step === 1 && (
-          <StepRole
-            onSelect={r => { setRole(r); setStep(selectedParish ? 3 : 2) }}
-            onSkip={handleSkip}
-          />
-        )}
-        {step === 2 && (
           <>
+            <div className="text-center mb-5">
+              <div className="w-14 h-14 bg-navy rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <BuildingLibraryIcon className="w-7 h-7 text-gold" />
+              </div>
+              <h1 className="text-2xl font-black text-navy mb-1">Set up your parish on inFold</h1>
+              <p className="text-gray-500 text-sm">Announcements, events and Mass times for your parishioners, in one app.</p>
+            </div>
             <StepParish
-              onSelect={parish => { setSelectedParish(parish); recordStep('parish_chosen', parish.id); setStep(3) }}
+              onSelect={parish => { setSelectedParish(parish); recordStep('parish_chosen', parish.id); setStep(2) }}
             />
-            <button onClick={() => setStep(1)} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-1">
-              ← Back
+            <button onClick={() => navigate('/', { replace: true })} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-2 min-h-[44px]">
+              Not right now
             </button>
           </>
         )}
-        {step === 3 && selectedParish && (
-          <StepSize
-            parish={selectedParish}
-            onSelect={tier => { setSelectedTier(tier); recordStep('plan_chosen', selectedParish.id); setStep(4) }}
-          />
-        )}
-        {step === 3 && selectedParish && (
-          <button onClick={() => setStep(2)} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-1">
-            ← Change parish
-          </button>
-        )}
-        {step === 4 && selectedParish && selectedTier && (
-          <StepTrial
-            parish={selectedParish}
-            tier={selectedTier}
-            role={role}
-            onBack={() => setStep(3)}
-          />
+        {step === 2 && selectedParish && (
+          <StepStart parish={selectedParish} onChangeParish={() => setStep(1)} />
         )}
       </div>
-
-      {/* Skip link */}
-      {step === 1 && (
-        <p className="text-xs text-gray-500 mt-6">
-          You can set up your parish later from its page in the Directory.
-        </p>
-      )}
     </div>
   )
 }

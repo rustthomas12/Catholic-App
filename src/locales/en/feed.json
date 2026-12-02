@@ -105,5 +105,10 @@
     "title_prayer_request": "Report this prayer request",
     "title_profile": "Report this person",
     "title_group": "Report this group"
+  },
+  "profile_empty": {
+    "nowhere_title": "Join a parish or group to post",
+    "nowhere_body": "Posts go to a parish, group or organization, so you'll need to follow your parish or join a group first.",
+    "find_parish": "Find my parish"
   }
 }

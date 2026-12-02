@@ -229,5 +229,11 @@
     "error": "No se pudo enviar. Inténtalo de nuevo.",
     "badge_on": "En inFold",
     "badge_off": "Todavía no está en inFold"
+  },
+  "welcome": {
+    "label": "Bienvenida de {{parish}}",
+    "kicker": "Bienvenida de {{parish}}",
+    "close": "Cerrar el mensaje de bienvenida",
+    "visit": "Ir a la página de la parroquia"
   }
 }

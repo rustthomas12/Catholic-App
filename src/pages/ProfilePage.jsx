@@ -22,6 +22,7 @@ import useGoBack from '../hooks/useGoBack'
 import { es as esLocale } from 'date-fns/locale'
 import i18n from '../utils/i18n'
 import { greetingName } from '../utils/text'
+import { useCanPost } from '../hooks/useCanPost'
 
 
 function ProfileSkeleton() {
@@ -141,6 +142,7 @@ export default function ProfilePage() {
   }, [targetId, authLoading]) // eslint-disable-line react-hooks/exhaustive-deps -- user/currentProfile are read once per profile
 
   const isOwnProfile = user?.id === targetId
+  const canPost = useCanPost()
   // /profile with no id is the Me tab
   const isMeTab = !id
   const { t } = useTranslation(['feed', 'common'])
@@ -358,19 +360,25 @@ export default function ProfilePage() {
               userId={targetId}
               showCreatePost={false}
               emptyMessage={
-                isOwnProfile
+                isOwnProfile && canPost === false
+                  ? t('feed:profile_empty.nowhere_title', 'Join a parish or group to post')
+                  : isOwnProfile
                   ? t('feed:profile_empty.own_title', 'Share your first post')
                   : profile.full_name
                     ? t('feed:profile_empty.other_title', '{{name}} hasn\'t posted yet', { name: profile.full_name })
                     : t('feed:profile_empty.other_title_anon', 'No posts yet')
               }
               emptySubtext={
-                isOwnProfile
+                isOwnProfile && canPost === false
+                  ? t('feed:profile_empty.nowhere_body', "Posts go to a parish, group or organization, so you'll need to follow your parish or join a group first.")
+                  : isOwnProfile
                   ? t('feed:profile_empty.own_body', 'Share a thought, reflection, or prayer with your community')
                   : ''
               }
               emptyAction={
-                isOwnProfile
+                isOwnProfile && canPost === false
+                  ? { label: t('feed:profile_empty.find_parish', 'Find my parish'), onClick: () => navigate('/directory') }
+                  : isOwnProfile
                   ? { label: t('feed:profile_empty.own_action', 'Create a post'), onClick: () => navigate('/') }
                   : null
               }

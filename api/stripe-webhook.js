@@ -37,6 +37,11 @@ function subscriptionFields(sub) {
     status: sub.status,
     trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
     current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+    // Cancelled in the billing page: it keeps running until this date
+    cancels_at: sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString()
+      : sub.cancel_at_period_end && (sub.trial_end || periodEnd)
+        ? new Date(((sub.status === 'trialing' && sub.trial_end) || periodEnd) * 1000).toISOString()
+        : null,
   }
 }
 

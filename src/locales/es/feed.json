@@ -161,6 +161,9 @@
     "own_body": "Comparte una idea, una reflexión o una oración con tu comunidad",
     "own_action": "Crear una publicación",
     "other_title": "{{name}} aún no ha publicado",
-    "other_title_anon": "Aún no hay publicaciones"
+    "other_title_anon": "Aún no hay publicaciones",
+    "nowhere_title": "Únete a una parroquia o un grupo para publicar",
+    "nowhere_body": "Las publicaciones van a una parroquia, un grupo o una organización, así que primero sigue a tu parroquia o únete a un grupo.",
+    "find_parish": "Buscar mi parroquia"
   }
 }

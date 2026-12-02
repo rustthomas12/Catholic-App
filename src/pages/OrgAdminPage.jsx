@@ -25,7 +25,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { format, parseISO } from 'date-fns'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { supabase, supabaseAuth, authJsonHeaders } from '../lib/supabase'
+import { supabase, authJsonHeaders } from '../lib/supabase'
 import { apiUrl, openExternal, publicOrigin, canPurchaseInApp, canEnterCard, isNative } from '../lib/platform'
 import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
@@ -37,6 +37,7 @@ import { checkEmail, checkUrl, safeImageUrl } from '../utils/validate'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import SectionTabs from '../components/shared/SectionTabs'
 import { uploadGroupPhoto } from '../utils/storage'
+import { billingFetch } from '../lib/billingFetch'
 
 // ── Tier helpers ───────────────────────────────────────────
 const STANDALONE_TIERS = [
@@ -121,7 +122,7 @@ function LoadFailed({ onRetry }) {
 // ── Subscription prompt ────────────────────────────────────
 // Days until a no-card trial ends; null when the reminder doesn't apply
 function orgTrialDaysLeft(sub) {
-  if (sub?.status !== 'trialing' || sub.has_payment_method || !sub.trial_ends_at || !sub.stripe_subscription_id) return null
+  if (sub?.status !== 'trialing' || sub.has_payment_method || sub.cancels_at || !sub.trial_ends_at || !sub.stripe_subscription_id) return null
   return Math.max(0, Math.ceil((parseISO(sub.trial_ends_at) - Date.now()) / 86400000))
 }
 
@@ -1541,6 +1542,7 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
   })
   const [checkoutLoading, setCheckoutLoading] = useState(false)
   const [portalLoading, setPortalLoading] = useState(false)
+  const [billingError, setBillingError] = useState('')
   const [billingEvents, setBillingEvents] = useState([])
 
   // Canceled / expired plans can't be restarted from Stripe's portal — offer checkout again
@@ -1569,36 +1571,27 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
       return
     }
     setCheckoutLoading(true)
+    setBillingError('')
     try {
-      const res = await fetch(apiUrl('/api/create-org-checkout-session'), {
-        method: 'POST',
-        headers: await authJsonHeaders(),
-        body: JSON.stringify({ orgId, billingTrack, tier: selectedTier }),
-      })
-      const data = await res.json()
-      if (data.url) await openExternal(data.url)
-      else toast.error(data.error || 'Something went wrong.')
-    } catch { toast.error('Something went wrong.') }
+      await openExternal(await billingFetch('/api/create-org-checkout-session', { orgId, billingTrack, tier: selectedTier }))
+    } catch (err) {
+      setBillingError(err.message)
+    }
     setCheckoutLoading(false)
   }
 
   async function handleManage() {
-    if (!subscription?.stripe_customer_id) return
+    setBillingError('')
+    if (!subscription?.stripe_customer_id) {
+      setBillingError("This plan isn't connected to Stripe yet, so there's nothing to manage. Contact us at info@getinfold.app.")
+      return
+    }
     setPortalLoading(true)
     try {
-      const { data: { session } } = await supabaseAuth.auth.getSession()
-      const res = await fetch(apiUrl('/api/create-portal-session'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token ?? ''}`,
-        },
-        body: JSON.stringify({ orgId }),
-      })
-      const data = await res.json()
-      if (data.url) await openExternal(data.url)
-      else toast.error('Something went wrong.')
-    } catch { toast.error('Something went wrong.') }
+      await openExternal(await billingFetch('/api/create-portal-session', { orgId }))
+    } catch (err) {
+      setBillingError(err.message)
+    }
     setPortalLoading(false)
   }
 
@@ -1609,6 +1602,9 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
 
   return (
     <div className="space-y-5">
+      {billingError && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{billingError}</p>
+      )}
       {isLegacy && canPurchaseInApp && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
           <p className="text-sm text-blue-800">You're on our legacy pricing. Switch to the new member-count based pricing when you're ready.</p>
@@ -1710,7 +1706,13 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
           {subscription.status === 'paused' && (
             <p className="text-sm text-gray-600 mb-3">Your free trial ended without a card, so the plan is paused. Nothing has been deleted.</p>
           )}
-          {canPurchaseInApp && subscription.stripe_subscription_id && (subscription.status === 'paused' || (subscription.status === 'trialing' && !subscription.has_payment_method)) && (
+          {subscription.cancels_at && ['trialing', 'active', 'past_due'].includes(subscription.status) && (
+            <p className="mb-3 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              Cancelled. Your plan ends on {format(parseISO(subscription.cancels_at), 'MMMM d, yyyy')} and won't renew.
+              {canPurchaseInApp ? ' Changed your mind? Use Manage subscription to renew it.' : ''}
+            </p>
+          )}
+          {canPurchaseInApp && subscription.stripe_subscription_id && !subscription.cancels_at && (subscription.status === 'paused' || (subscription.status === 'trialing' && !subscription.has_payment_method)) && (
             <div className="mb-3">
               <p className="text-xs text-gray-500 mb-2">
                 {subscription.status === 'paused'
