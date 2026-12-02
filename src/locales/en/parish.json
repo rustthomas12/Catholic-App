@@ -59,5 +59,15 @@
     "kicker": "Welcome from {{parish}}",
     "close": "Close welcome message",
     "visit": "Visit the parish page"
+  },
+  "bulletin": {
+    "title": "Bulletin",
+    "week_of": "Week of {{date}}",
+    "read": "Read"
+  },
+  "page": {
+    "confession_times": "Confession",
+    "prepare_confession": "Prepare: examination of conscience",
+    "give": "Give"
   }
 }

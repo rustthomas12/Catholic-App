@@ -43,6 +43,8 @@ import { HeartIcon } from '@heroicons/react/24/outline'
 import { ChatBubbleOvalLeftIcon } from '@heroicons/react/24/outline'
 import SectionTabs from '../components/shared/SectionTabs'
 import { billingFetch } from '../lib/billingFetch'
+import BulletinAdmin from '../components/parish/BulletinAdmin'
+import { DocumentTextIcon } from '@heroicons/react/24/outline'
 
 // Tabs a parish admin can use without an active subscription
 // Moderation stays open without a plan too: reports must always be handled
@@ -102,7 +104,8 @@ const ALL_TABS = [
   { id: 'announcements', label: 'Announcements', Icon: MegaphoneIcon },
   { id: 'events',        label: 'Events',        Icon: CalendarDaysIcon },
   { id: 'adoration',     label: 'Adoration',     Icon: SunIcon },
-  { id: 'masstimes',     label: 'Mass Times',    Icon: ClockIcon },
+  { id: 'masstimes',     label: 'Mass & Confession', Icon: ClockIcon },
+  { id: 'bulletin',      label: 'Bulletin',      Icon: DocumentTextIcon },
   { id: 'parishioners',  label: 'Parishioners',  Icon: UsersIcon },
   { id: 'messages',      label: 'Messages',      Icon: EnvelopeIcon },
   { id: 'moderation',    label: 'Community',     Icon: ShieldCheckIcon },
@@ -238,7 +241,8 @@ export default function ParishAdminPage() {
     announcements: AnnouncementsTab,
     events:        EventsTab,
     adoration:     AdorationAdmin,
-    masstimes:     MassTimesTab,
+    masstimes:     MassAndConfessionTab,
+    bulletin:      BulletinAdmin,
     parishioners:  ParishionersTab,
     messages:      MessagesTab,
     settings:      SettingsTab,
@@ -913,6 +917,48 @@ function EventsTab({ parishId }) {
 }
 
 // ── Mass Times Tab ──────────────────────────────────────────
+// Mass times and Confession times share one dashboard section
+function MassAndConfessionTab(props) {
+  return (
+    <div className="space-y-6">
+      <MassTimesTab {...props} />
+      <ConfessionTimesCard {...props} />
+    </div>
+  )
+}
+
+function ConfessionTimesCard({ parishId, parish, setParish }) {
+  const [text, setText] = useState(parish?.confession_times ?? '')
+  const [saving, setSaving] = useState(false)
+  async function save() {
+    setSaving(true)
+    const { data, error } = await supabase.from('parishes')
+      .update({ confession_times: text.trim() || null }).eq('id', parishId).select().single()
+    setSaving(false)
+    if (error) { toast.error('Could not save Confession times.'); return }
+    setParish(data)
+    toast.success('Confession times updated.')
+  }
+  return (
+    <div>
+      <h2 className="font-bold text-navy mb-2">Confession Times</h2>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-2">
+        <label htmlFor="confession-times" className="text-xs font-semibold text-gray-500 block">When can people go to Confession?</label>
+        <textarea id="confession-times" rows={3} value={text} onChange={e => setText(e.target.value.slice(0, 500))}
+          placeholder="e.g. Saturdays 3:00–3:45 PM, or by appointment (call the parish office)"
+          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy" />
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-gray-500">Shown on the parish page under Mass times. {text.length}/500</span>
+          <button type="button" onClick={save} disabled={saving || (text.trim() || null) === (parish?.confession_times ?? null)}
+            className="px-5 min-h-[40px] bg-gold text-navy text-sm font-bold rounded-xl disabled:opacity-50">
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function MassTimesTab({ parishId, parish, setParish }) {
   // mass_times stored as JSON object { day: times } or plain text
   const [editMode, setEditMode] = useState(false)
@@ -1672,6 +1718,7 @@ function SettingsTab({ parishId, parish, setParish }) {
     website: parish?.website ?? '',
     description: parish?.description ?? '',
     welcome_message: parish?.welcome_message ?? '',
+    giving_url: parish?.giving_url ?? '',
   })
   const [saving, setSaving] = useState(false)
 
@@ -1682,11 +1729,13 @@ function SettingsTab({ parishId, parish, setParish }) {
   async function handleSave() {
     const email = checkEmail(form.email)
     const website = checkUrl(form.website, 'website')
-    if (email.error || website.error) { toast.error(email.error || website.error); return }
+    const giving = checkUrl(form.giving_url, 'giving link')
+    const givingValue = giving.value ? giving.value.replace(/^http:\/\//i, 'https://') : null
+    if (email.error || website.error || giving.error) { toast.error(email.error || website.error || giving.error); return }
     setSaving(true)
     const { data, error } = await supabase
       .from('parishes')
-      .update({ ...form, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null })
+      .update({ ...form, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null, giving_url: givingValue })
       .eq('id', parishId)
       .select()
       .single()
@@ -1736,6 +1785,13 @@ function SettingsTab({ parishId, parish, setParish }) {
             rows={4}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
           />
+        </div>
+        <div>
+          <label htmlFor="parish-giving" className="text-xs font-semibold text-gray-500 mb-1 block">Online giving link</label>
+          <input id="parish-giving" type="url" value={form.giving_url} onChange={e => handleChange('giving_url', e.target.value)}
+            placeholder="https://… (your WeShare, Pushpay, OSV or other giving page)"
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy" />
+          <p className="text-xs text-gray-500 mt-1">Adds a Give button to your parish page that opens this link. inFold never handles the money.</p>
         </div>
         <div>
           <label htmlFor="parish-welcome" className="text-xs font-semibold text-gray-500 mb-1 block">Welcome message for newcomers</label>

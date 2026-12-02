@@ -115,7 +115,10 @@
     "contact": "Contactar",
     "provisional_verifying": "La página de tu parroquia ya está publicada. Puedes configurar los horarios de misa y los datos de la parroquia; los anuncios y las notificaciones se activan cuando verifiquemos tu función, normalmente en 1 o 2 días hábiles.",
     "work_here_set_up": "¿Trabajas en esta parroquia? Configúrala",
-    "moderation": "Moderación"
+    "moderation": "Moderación",
+    "confession_times": "Confesión",
+    "prepare_confession": "Prepárate: examen de conciencia",
+    "give": "Donar"
   },
   "tabs": {
     "feed": "Publicaciones",
@@ -235,5 +238,10 @@
     "kicker": "Bienvenida de {{parish}}",
     "close": "Cerrar el mensaje de bienvenida",
     "visit": "Ir a la página de la parroquia"
+  },
+  "bulletin": {
+    "title": "Boletín",
+    "week_of": "Semana del {{date}}",
+    "read": "Leer"
   }
 }

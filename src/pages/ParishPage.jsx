@@ -8,6 +8,7 @@ import {
   PhoneIcon,
   GlobeAltIcon,
   EnvelopeIcon,
+  HeartIcon,
   XMarkIcon,
   Cog6ToothIcon,
   ShieldCheckIcon,
@@ -29,6 +30,8 @@ import { canPurchaseInApp } from '../lib/platform'
 import { useTranslation } from 'react-i18next'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import { ParishWelcomeCard } from '../components/parish/ParishWelcome'
+import ParishBulletins from '../components/parish/ParishBulletins'
+import { openExternal } from '../lib/platform'
 
 const TABS = [
   { id: 'feed', label: 'Feed' },
@@ -221,6 +224,17 @@ export default function ParishPage() {
               <EnvelopeIcon className="w-4 h-4" />
               {t('parish:page.contact', 'Contact')}
             </button>
+
+            {/* Online giving: opens the parish's own giving page (migration 118) */}
+            {parish.giving_url && (
+              <button
+                onClick={() => openExternal(parish.giving_url)}
+                className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+              >
+                <HeartIcon className="w-4 h-4" aria-hidden="true" />
+                {t('parish:page.give', 'Give')}
+              </button>
+            )}
 
             {/* Unmanaged parish: its pastor, clergy or staff can set it up
                 (signup asks the role; the team verifies) */}
@@ -442,6 +456,9 @@ function ParishAbout({ parish, cluster, isManaged }) {
         </div>
       )}
 
+      {/* This week's bulletin */}
+      <ParishBulletins parishId={parish.id} />
+
       {/* Mass Times */}
       {parish.mass_times && Object.keys(parish.mass_times).length ? (
         <MassTimes massTimes={parish.mass_times} />
@@ -458,6 +475,21 @@ function ParishAbout({ parish, cluster, isManaged }) {
               {t('parish:page.visit_parish_website', 'Visit parish website →')}
             </a>
           )}
+        </div>
+      )}
+
+      {/* Confession times (migration 118) */}
+      {parish.confession_times && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="bg-navy px-4 py-3">
+            <h2 className="text-white font-bold text-sm">{t('parish:page.confession_times', 'Confession')}</h2>
+          </div>
+          <div className="px-4 py-3 space-y-2">
+            <p className="text-sm text-navy whitespace-pre-line">{parish.confession_times}</p>
+            <Link to="/faith/examination" className="inline-block text-sm font-semibold text-navy underline underline-offset-2">
+              {t('parish:page.prepare_confession', 'Prepare: examination of conscience')}
+            </Link>
+          </div>
         </div>
       )}
 
