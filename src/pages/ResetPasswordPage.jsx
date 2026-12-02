@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LockClosedIcon, EyeIcon, EyeSlashIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import { useTranslation } from '../utils/i18n'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -18,6 +18,11 @@ export default function ResetPasswordPage() {
   const { t } = useTranslation('auth')
   const { updatePassword } = useAuth()
   const navigate = useNavigate()
+  // Invited parish admins (admin-parish-invite) land here to choose their
+  // first password, then go straight to their parish dashboard
+  const [searchParams] = useSearchParams()
+  const welcomeParish = /^[0-9a-f-]{36}$/i.test(searchParams.get('welcome') || '') ? searchParams.get('welcome') : null
+  const next = welcomeParish ? `/parish-admin/${welcomeParish}` : '/login'
 
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -33,12 +38,12 @@ export default function ResetPasswordPage() {
     if (!success) return
     const interval = setInterval(() => {
       setCountdown(n => {
-        if (n <= 1) { clearInterval(interval); navigate('/login', { replace: true }); return 0 }
+        if (n <= 1) { clearInterval(interval); navigate(next, { replace: true }); return 0 }
         return n - 1
       })
     }, 1000)
     return () => clearInterval(interval)
-  }, [success, navigate])
+  }, [success, navigate, next])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -70,7 +75,10 @@ export default function ResetPasswordPage() {
         <div className="w-16 h-16 bg-navy rounded-2xl flex items-center justify-center mb-4 shadow-md">
           <LockClosedIcon className="w-8 h-8 text-gold" />
         </div>
-        <h1 className="text-2xl font-bold text-navy">{t('reset.title')}</h1>
+        <h1 className="text-2xl font-bold text-navy">{welcomeParish ? t('auth:x.rp_welcome_title', 'Welcome to inFold') : t('reset.title')}</h1>
+        {welcomeParish && (
+          <p className="text-sm text-gray-600 mt-1 text-center max-w-xs">{t('auth:x.rp_welcome_body', 'Choose a password for your account. Your parish dashboard opens right after.')}</p>
+        )}
       </div>
 
       <div className="w-full max-w-[420px] bg-white rounded-2xl shadow-md p-8">
@@ -78,11 +86,11 @@ export default function ResetPasswordPage() {
           <div className="flex flex-col items-center text-center gap-4">
             <CheckCircleIcon className="w-14 h-14 text-green-500" />
             <div>
-              <p className="font-semibold text-navy text-lg">{t('reset.success')}</p>
+              <p className="font-semibold text-navy text-lg">{welcomeParish ? t('auth:x.rp_welcome_done', 'Password saved. Opening your parish dashboard…') : t('reset.success')}</p>
               <p className="text-gray-500 text-sm mt-2">Redirecting in {countdown}...</p>
             </div>
-            <Link to="/login" className="text-navy font-semibold text-sm hover:underline">
-              {t('auth:x.rp_sign_in_now', 'Sign in now')}
+            <Link to={next} className="text-navy font-semibold text-sm hover:underline">
+              {welcomeParish ? t('auth:x.rp_open_dashboard', 'Open my dashboard') : t('auth:x.rp_sign_in_now', 'Sign in now')}
             </Link>
           </div>
         ) : (

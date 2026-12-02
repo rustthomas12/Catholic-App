@@ -478,19 +478,13 @@ function ParishAbout({ parish, cluster, isManaged }) {
         </div>
       )}
 
-      {/* Confession times (migration 118) */}
-      {parish.confession_times && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="bg-navy px-4 py-3">
-            <h2 className="text-white font-bold text-sm">{t('parish:page.confession_times', 'Confession')}</h2>
-          </div>
-          <div className="px-4 py-3 space-y-2">
-            <p className="text-sm text-navy whitespace-pre-line">{parish.confession_times}</p>
-            <Link to="/faith/examination" className="inline-block text-sm font-semibold text-navy underline underline-offset-2">
-              {t('parish:page.prepare_confession', 'Prepare: examination of conscience')}
-            </Link>
-          </div>
-        </div>
+      {/* Confession times: same day/time rows as Mass times (migration 122) */}
+      {parish.confession_times && Object.keys(parish.confession_times).length > 0 && (
+        <MassTimes massTimes={parish.confession_times} title={t('parish:page.confession_times', 'Confession')}>
+          <Link to="/faith/examination" className="inline-block mt-3 text-sm font-semibold text-navy underline underline-offset-2">
+            {t('parish:page.prepare_confession', 'Prepare: examination of conscience')}
+          </Link>
+        </MassTimes>
       )}
 
       {/* Parish cluster — sibling parishes */}
@@ -538,7 +532,7 @@ function ParishAbout({ parish, cluster, isManaged }) {
   )
 }
 
-function MassTimes({ massTimes }) {
+function MassTimes({ massTimes, title, children }) {
   const { t } = useTranslation()
   // massTimes can be a string, an array, or an object
   const renderContent = () => {
@@ -577,9 +571,9 @@ function MassTimes({ massTimes }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="bg-navy px-4 py-3">
-        <h2 className="text-white font-bold text-sm">{t('parish:page.mass_times', 'Mass Times')}</h2>
+        <h2 className="text-white font-bold text-sm">{title ?? t('parish:page.mass_times', 'Mass Times')}</h2>
       </div>
-      <div className="p-4">{renderContent()}</div>
+      <div className="p-4">{renderContent()}{children}</div>
     </div>
   )
 }

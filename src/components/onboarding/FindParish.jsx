@@ -87,7 +87,7 @@ export default function FindParish({ onSelect }) {
           </label>
           <div className="relative">
             <input id={codeId} value={code} onChange={e => setCode(cleanCode(e.target.value))}
-              placeholder="e.g. 7KQ4MD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              placeholder="7KQ4MD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
               className={`${input} font-mono tracking-[0.3em] uppercase text-center text-base`} />
             {searching && <div className="absolute right-3 top-1/2 -translate-y-1/2"><LoadingSpinner size="sm" /></div>}
           </div>

@@ -205,9 +205,13 @@ export function useNearbyParishes(userLocation, radiusMiles = 50) {
 // ── useFollowedParishes — module-level cache ───────────────
 let _followedCache = null    // { parishes, userId }
 let _followedPromise = null  // in-flight fetch
+const _followedListeners = new Set() // mounted hooks refetch on invalidate
 
 export function invalidateFollowedParishesCache() {
   _followedCache = null
+  _followedPromise = null
+  // Screens already showing the list (Home's banner and parish chips) refresh
+  for (const refresh of _followedListeners) refresh()
   invalidateMyMemberships()
   // The feed caches which parishes you follow for 10 minutes; without this
   // a parish you just followed stayed out of My Feed until then
@@ -228,6 +232,12 @@ export function useFollowedParishes() {
 
   const [parishes, setParishes] = useState(() => (cachedForUser ? _followedCache.parishes : []))
   const [loading, setLoading] = useState(() => !!user && !cachedForUser)
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    const refresh = () => setVersion(v => v + 1)
+    _followedListeners.add(refresh)
+    return () => { _followedListeners.delete(refresh) }
+  }, [])
 
   useEffect(() => {
     if (!user) {
@@ -262,7 +272,7 @@ export function useFollowedParishes() {
       setParishes(result)
       setLoading(false)
     })
-  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { parishes, loading }
 }

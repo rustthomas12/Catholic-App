@@ -2,13 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import {
-  MagnifyingGlassIcon, PlusIcon, ArrowTopRightOnSquareIcon, BuildingLibraryIcon, EnvelopeIcon,
+  MagnifyingGlassIcon, PlusIcon, ArrowTopRightOnSquareIcon, BuildingLibraryIcon,
   CheckCircleIcon, XMarkIcon, UserPlusIcon,
 } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../hooks/useAuth.jsx'
 import { containsIlike } from '../../utils/search'
-import { publicOrigin } from '../../lib/platform'
+import { checkUrl } from '../../utils/validate'
 import { toast } from '../shared/Toast'
 import Modal from '../shared/Modal'
 import { Field } from './Customers'
@@ -145,6 +144,7 @@ function AppRow({ a, onSetUp, onDismiss }) {
 }
 
 function ParishFinder({ highlightId }) {
+  const [inviting, setInviting] = useState(null)
   const [q, setQ] = useState('')
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(false)
@@ -191,6 +191,9 @@ function ParishFinder({ highlightId }) {
                 </p>
               </div>
               <Link to={`/parish/${p.id}`} target="_blank" className="text-xs text-gray-600 underline flex-shrink-0">Page</Link>
+              <button type="button" onClick={() => setInviting(p)} className="text-xs px-3 min-h-[34px] rounded-lg border border-navy text-navy font-bold flex-shrink-0">
+                Invite admin
+              </button>
               <Link to={`/parish-admin/${p.id}`} className="text-xs px-3 min-h-[34px] inline-flex items-center rounded-lg bg-navy text-white font-bold flex-shrink-0">
                 Edit dashboard
               </Link>
@@ -198,6 +201,7 @@ function ParishFinder({ highlightId }) {
           ))}
         </ul>
       )}
+      {inviting && <Handover parish={inviting} justCreated={false} onClose={() => setInviting(null)} />}
     </section>
   )
 }
@@ -226,13 +230,15 @@ function ParishForm({ initial, application, onClose, onCreated }) {
   async function save(e) {
     e.preventDefault()
     if (!f.name.trim()) return
-    if (f.website.trim() && !/^https?:\/\//i.test(f.website.trim())) { toast.error('The website should start with https://'); return }
+    // "testparish.org" is fine: https:// is added (checkUrl)
+    const site = checkUrl(f.website, 'website')
+    if (site.error) { toast.error(site.error); return }
     setSaving(true)
     const clean = (v) => v.trim() || null
     const row = {
       name: f.name.trim(), diocese: clean(f.diocese), address: clean(f.address), city: clean(f.city),
       state: clean(f.state)?.toUpperCase() ?? null, zip: clean(f.zip), phone: clean(f.phone), email: clean(f.email),
-      website: clean(f.website), description: clean(f.description), is_official: f.is_official, data_source: 'admin',
+      website: site.value, description: clean(f.description), is_official: f.is_official, data_source: 'admin',
     }
     // Map pin (non-blocking)
     const where = [row.address, row.city, row.state, row.zip].filter(Boolean)
@@ -286,7 +292,7 @@ function ParishForm({ initial, application, onClose, onCreated }) {
           <Field label="Parish office phone"><input type="tel" value={f.phone} onChange={set('phone')} maxLength={40} className={input} /></Field>
           <Field label="Parish office email"><input type="email" value={f.email} onChange={set('email')} maxLength={320} className={input} /></Field>
         </div>
-        <Field label="Website"><input type="url" value={f.website} onChange={set('website')} placeholder="https://" maxLength={500} className={input} /></Field>
+        <Field label="Website"><input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" value={f.website} onChange={set('website')} placeholder="stmaryparish.org" maxLength={500} className={input} /></Field>
         <Field label="About the parish"><textarea rows={3} value={f.description} onChange={set('description')} maxLength={2000} className={input} /></Field>
         <label className="flex items-center gap-2 text-sm text-navy">
           <input type="checkbox" checked={f.is_official} onChange={set('is_official')} className="w-4 h-4" />
@@ -306,60 +312,52 @@ function ParishForm({ initial, application, onClose, onCreated }) {
 
 // After creating: hand the parish to its contact (if they have an account,
 // make them its admin now; otherwise email them how to claim it)
-function Handover({ parish, application, onClose }) {
-  const { user: me } = useAuth()
+function Handover({ parish, application, onClose, justCreated = true }) {
   // A parishioner's request: their email isn't the parish's, so start blank
   const [email, setEmail] = useState(application?.requested_by ? '' : (application?.contact_email || ''))
+  const [name, setName] = useState(application?.requested_by ? '' : (application?.contact_name || ''))
   const [found, setFound] = useState(undefined) // undefined = not looked up, null = no account
-  const [granted, setGranted] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(null) // { email, isNew, emailed }
 
   const lookup = useCallback(async (addr) => {
-    if (!addr.trim()) { setFound(undefined); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr.trim())) { setFound(undefined); return }
     const { data, error } = await supabase.rpc('admin_find_user_by_email', { p_email: addr })
-    if (error) { toast.error('Could not look up that email.'); return }
-    setFound(data?.[0] ?? null)
+    if (!error) setFound(data?.[0] ?? null)
   }, [])
-  useEffect(() => { if (application?.contact_email) lookup(application.contact_email) }, [application, lookup])
+  useEffect(() => { if (email) lookup(email) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function grant() {
+  // Server side (admin-parish-invite): makes them admin and emails one link.
+  // New account: the link sets their password. Existing: it signs them in.
+  async function invite(e) {
+    e.preventDefault()
     setBusy(true)
-    const { error } = await supabase.from('parish_admins')
-      .upsert({ parish_id: parish.id, user_id: found.id, role: 'admin' }, { onConflict: 'parish_id,user_id' })
-    if (!error) {
-      await supabase.from('profiles').update({ pending_pastor_parish_id: null }).eq('id', found.id)
-      supabase.from('parish_follows').upsert({ parish_id: parish.id, user_id: found.id }, { onConflict: 'parish_id,user_id' }).then(() => {})
-      await supabase.from('notifications').insert({
-        user_id: found.id, type: 'pastor_verified', reference_id: parish.id, actor_id: me?.id ?? null, is_read: false,
-        message: `You can now manage ${parish.name} on inFold. Open the parish dashboard to add Mass times, announcements and more.`,
-      })
-    }
+    const { data, error } = await supabase.functions.invoke('admin-parish-invite', {
+      body: { parish_id: parish.id, email: email.trim(), full_name: name.trim() },
+    })
     setBusy(false)
-    if (error) { toast.error('Could not give access: ' + error.message); return }
-    setGranted(true)
-    toast.success(`${found.full_name} now manages ${parish.name}.`)
+    if (error || !data?.ok) {
+      let msg = data?.error
+      try { msg = msg || (await error?.context?.json())?.error } catch { /* not json */ }
+      toast.error('Could not invite: ' + (msg || error?.message || 'unknown error'))
+      return
+    }
+    setDone({ email: email.trim(), isNew: data.isNew, emailed: data.emailed })
   }
 
-  const origin = publicOrigin()
-  const greeting = application?.contact_name ? `Hi ${application.contact_name},` : 'Hello,'
-  const body = found
-    ? `${greeting}\n\n${parish.name} is now set up on inFold, and your account manages it. Open your parish dashboard here to add Mass times, announcements and more:\n${origin}/parish-admin/${parish.id}\n\nGod bless,\ninFold`
-    : `${greeting}\n\n${parish.name} is now set up on inFold. To manage it:\n\n1. Create your free account: ${origin}/signup\n2. Then go to ${origin}/pastor-setup and choose ${parish.name}.\n\nWe'll confirm your role and your dashboard opens right away. Your parish page: ${origin}/parish/${parish.id}\n\nGod bless,\ninFold`
-  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`${parish.name} is on inFold`)}&body=${encodeURIComponent(body)}`
-
   return (
-    <Modal isOpen onClose={onClose} title={`${parish.name} is created`}>
+    <Modal isOpen onClose={onClose} title={justCreated ? `${parish.name} is created` : `Invite an admin for ${parish.name}`}>
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 items-center">
           <Link to={`/parish-admin/${parish.id}`} className="inline-flex items-center gap-1 text-sm px-4 min-h-[40px] rounded-xl bg-navy text-white font-bold">
             Open its dashboard
           </Link>
           <Link to={`/parish/${parish.id}`} target="_blank" className="inline-flex items-center gap-1 text-sm px-3 min-h-[40px] rounded-xl border border-gray-200 text-navy font-semibold">
             Public page <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
+          <ParishJoinCode parishId={parish.id} parishName={parish.name} compact />
         </div>
 
-        <ParishJoinCode parishId={parish.id} parishName={parish.name} compact />
         {application?.requested_by && (
           <p className="text-sm text-gray-700 bg-sky-50 rounded-xl px-3 py-2">
             {application.contact_name || 'The parishioner'} asked for this parish. They now follow it and were notified.
@@ -367,29 +365,38 @@ function Handover({ parish, application, onClose }) {
         )}
 
         <section className="bg-gray-50 rounded-2xl p-3 space-y-2">
-          <h3 className="text-sm font-bold text-navy">Hand it to the parish</h3>
-          <Field label="Pastor or parish contact email">
-            <input type="email" value={email} onChange={e => { setEmail(e.target.value); setFound(undefined); setGranted(false) }}
-              onBlur={() => lookup(email)} className={input} />
-          </Field>
-          {found === undefined ? null : found ? (
-            granted ? (
-              <p className="text-sm text-green-700 flex items-center gap-1"><CheckCircleIcon className="w-4 h-4" aria-hidden="true" /> {found.full_name} is the parish admin and was notified.</p>
-            ) : (
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-sm text-gray-700 flex-1">{found.full_name} has an inFold account.</p>
-                <button type="button" onClick={grant} disabled={busy} className="inline-flex items-center gap-1 text-sm px-3 min-h-[36px] rounded-lg bg-gold text-navy font-bold disabled:opacity-50">
-                  <UserPlusIcon className="w-4 h-4" aria-hidden="true" /> Make them parish admin
-                </button>
-              </div>
-            )
+          <h3 className="text-sm font-bold text-navy">Invite the pastor or parish admin</h3>
+          {done ? (
+            <div className="text-sm text-green-800 bg-green-50 border border-green-200 rounded-xl px-3 py-2 space-y-1" role="status">
+              <p className="flex items-center gap-1 font-semibold"><CheckCircleIcon className="w-4 h-4" aria-hidden="true" /> {done.email} now manages {parish.name}.</p>
+              <p>{done.emailed
+                ? (done.isNew
+                  ? 'We emailed them a link to choose their password. Their dashboard opens right after.'
+                  : 'They already had an account. We emailed them a link that opens their dashboard.')
+                : 'The email did not send. They can sign in at app.getinfold.app (new accounts: "Forgot password").'}</p>
+            </div>
           ) : (
-            <p className="text-sm text-gray-700">No inFold account uses this email yet. Send them the steps to sign up and claim the parish.</p>
-          )}
-          {email.trim() && (
-            <a href={mailto} className="inline-flex items-center gap-1 text-sm px-3 min-h-[36px] rounded-lg border border-gray-200 bg-white text-navy font-semibold">
-              <EnvelopeIcon className="w-4 h-4" aria-hidden="true" /> Email them {found ? 'the dashboard link' : 'how to claim it'}
-            </a>
+            <form onSubmit={invite} className="space-y-2">
+              <p className="text-xs text-gray-600">
+                They get one email with a link. New to inFold? The link creates their account and asks them to choose a password. No default passwords, nothing to search for.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <Field label="Their name">
+                  <input value={name} onChange={e => setName(e.target.value)} maxLength={120} placeholder="Fr. John Smith" className={input} />
+                </Field>
+                <Field label="Their email *">
+                  <input type="email" required value={email} onChange={e => { setEmail(e.target.value); setFound(undefined) }}
+                    onBlur={() => lookup(email)} className={input} />
+                </Field>
+              </div>
+              {found !== undefined && (
+                <p className="text-xs text-gray-600">{found ? `${found.full_name || 'This person'} already has an inFold account: they'll get a sign-in link.` : 'No inFold account yet: the link creates one.'}</p>
+              )}
+              <button type="submit" disabled={busy || !email.trim()}
+                className="inline-flex items-center gap-1 text-sm px-4 min-h-[40px] rounded-xl bg-gold text-navy font-bold disabled:opacity-50">
+                <UserPlusIcon className="w-4 h-4" aria-hidden="true" /> {busy ? 'Inviting…' : 'Invite and make parish admin'}
+              </button>
+            </form>
           )}
         </section>
         <div className="flex justify-end">

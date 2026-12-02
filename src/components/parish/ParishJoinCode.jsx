@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { toast } from '../shared/Toast'
+import { publicOrigin } from '../../lib/platform'
 
 // The code parishioners enter when they join inFold (migration 121).
 // Shown on the parish dashboard and in Admin → Parishes.
@@ -16,7 +17,7 @@ export default function ParishJoinCode({ parishId, parishName, compact = false }
 
   if (!code) return null
 
-  const invite = `Join ${parishName || 'our parish'} on inFold: download the app at getinfold.app and enter parish code ${code}.`
+  const invite = `Join ${parishName || 'our parish'} on inFold! Sign up here and you'll land right in our parish: ${publicOrigin()}/signup?code=${code}\n\nUsing the app? Enter parish code ${code} when you sign up.`
 
   async function copy(text, what) {
     try {

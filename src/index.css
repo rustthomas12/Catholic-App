@@ -268,6 +268,8 @@ html.cap-native .fixed.inset-0 > .absolute.top-4 {
 [class*="bg-navy"].text-gray-500 { color: #d1d5db; }
 [class*="bg-navy"] .text-red-400 { color: #fca5a5; }
 [class*="bg-navy"] .bg-white.text-gray-500 { color: #596170; }
+/* A white card inside a navy band (e.g. Home's parish finder) keeps dark text */
+[class*="bg-navy"] .bg-white .text-gray-500 { color: #596170; }
 [class*="bg-navy"] .text-gold[class*="bg-gold/"] { color: #e3c97f; }
 
 /* Honor the OS "Reduce Motion" setting */

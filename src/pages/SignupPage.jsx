@@ -1,6 +1,6 @@
-import { containsIlike } from '../utils/search'
+import { cleanCode } from '../components/onboarding/FindParish'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   EnvelopeIcon, LockClosedIcon, UserIcon, EyeIcon, EyeSlashIcon,
   ExclamationCircleIcon, CheckIcon, XMarkIcon, BuildingLibraryIcon,
@@ -55,52 +55,34 @@ export default function SignupPage() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
 
-  // Parish search
-  const [parishQuery, setParishQuery] = useState('')
-  const [parishResults, setParishResults] = useState([])
+  // Parish code (migration 121): a valid code makes it their home parish.
+  // Invite links can carry it: /signup?code=7KQ4MD
+  const [searchParams] = useSearchParams()
+  const [parishCode, setParishCode] = useState(() => cleanCode(searchParams.get('code') || ''))
   const [parishSearching, setParishSearching] = useState(false)
   const [selectedParish, setSelectedParish] = useState(null)
-  const [showDropdown, setShowDropdown] = useState(false)
-  const parishDebounce = useRef(null)
+  const [codeNotFound, setCodeNotFound] = useState(false)
   const usernameDebounce = useRef(null)
-  const dropdownRef = useRef(null)
 
   useEffect(() => {
     if (!loading && isAuthenticated) navigate('/', { replace: true })
   }, [isAuthenticated, loading, navigate])
 
-  // Parish search debounce
+  // Look the code up once all 6 characters are in
   useEffect(() => {
-    if (!parishQuery || parishQuery.length < 2) {
-      setParishResults([])
-      setShowDropdown(false)
-      return
-    }
-    clearTimeout(parishDebounce.current)
-    parishDebounce.current = setTimeout(async () => {
-      setParishSearching(true)
-      const { data } = await supabase
-        .from('parishes')
-        .select('id, name, city, state, diocese')
-        .or(`name.ilike.${containsIlike(parishQuery)},city.ilike.${containsIlike(parishQuery)},zip.eq.${parishQuery.replace(/[^0-9-]/g, '') || '00000'}`)
-        .limit(8)
-      setParishResults(data || [])
-      setShowDropdown(true)
-      setParishSearching(false)
-    }, 400)
-    return () => clearTimeout(parishDebounce.current)
-  }, [parishQuery])
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    function handleClick(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setShowDropdown(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [])
+    setCodeNotFound(false)
+    if (parishCode.length < 6) { setSelectedParish(null); return }
+    let live = true
+    setParishSearching(true)
+    supabase.from('parishes').select('id, name, city, state').eq('join_code', parishCode).maybeSingle()
+      .then(({ data }) => {
+        if (!live) return
+        setSelectedParish(data ?? null)
+        setCodeNotFound(!data)
+        setParishSearching(false)
+      })
+    return () => { live = false }
+  }, [parishCode])
 
   // Username availability check
   useEffect(() => {
@@ -320,63 +302,35 @@ export default function SignupPage() {
             )}
           </div>
 
-          {/* Parish search */}
-          <div ref={dropdownRef} className="relative">
-            <label className="block text-sm font-semibold text-navy mb-1">
-              {t('signup.parish')} <span className="text-gray-500 font-normal">({t('signup.optional', 'optional')})</span>
+          {/* Parish code */}
+          <div>
+            <label htmlFor="signup-parish-code" className="block text-sm font-semibold text-navy mb-1">
+              {t('auth:x.su_parish_code', 'Parish code')} <span className="text-gray-500 font-normal">({t('signup.optional', 'optional')})</span>
             </label>
-
-            {selectedParish ? (
-              <div className="flex items-center gap-3 bg-lightbg border border-gray-200 rounded-lg px-3 py-2.5">
-                <BuildingLibraryIcon className="w-5 h-5 text-navy flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-navy truncate">{selectedParish.name}</p>
-                  <p className="text-xs text-gray-500">{selectedParish.city}, {selectedParish.state}</p>
-                </div>
-                <button aria-label={t('auth:x.su_clear_parish', 'Clear parish')} type="button" onClick={() => { setSelectedParish(null); setParishQuery('') }}
-                  className="text-gray-500 hover:text-navy p-1">
-                  <XMarkIcon className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="relative">
-                  <BuildingLibraryIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={parishQuery}
-                    onChange={e => setParishQuery(e.target.value)}
-                    onFocus={() => parishResults.length > 0 && setShowDropdown(true)}
-                    placeholder={t('signup.parish_placeholder')}
-                    className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-3 py-2.5 text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold text-sm"
-                  />
-                  {parishSearching && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <LoadingSpinner size="sm" />
-                    </div>
-                  )}
-                </div>
-
-                {showDropdown && parishResults.length > 0 && (
-                  <div className="mt-1 bg-white border border-gray-200 rounded-xl shadow-md max-h-40 overflow-y-auto">
-                    {parishResults.map(p => (
-                      <button key={p.id} type="button"
-                        className="w-full text-left px-3 py-3 hover:bg-lightbg transition-colors border-b border-gray-50 last:border-0 min-h-[48px]"
-                        onClick={() => { setSelectedParish(p); setParishQuery(''); setShowDropdown(false) }}>
-                        <p className="text-sm font-semibold text-navy">{p.name}</p>
-                        <p className="text-xs text-gray-500">{p.city}, {p.state}</p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {showDropdown && parishResults.length === 0 && parishQuery.length >= 2 && !parishSearching && (
-                  <div className="mt-1 bg-white border border-gray-200 rounded-xl px-3 py-3 text-sm text-gray-500">
-                    {t('auth:x.su_no_parishes', 'No parishes found. Try a different search.')}
-                  </div>
-                )}
-              </>
-            )}
+            <div className="relative">
+              <BuildingLibraryIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
+              <input id="signup-parish-code" type="text" value={parishCode}
+                onChange={e => setParishCode(cleanCode(e.target.value))}
+                placeholder="7KQ4MD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                aria-describedby="signup-parish-code-help"
+                className="w-full rounded-lg border border-gray-300 bg-white pl-10 pr-10 py-2.5 text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold text-sm font-mono tracking-[0.2em] uppercase"
+              />
+              {parishSearching && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2"><LoadingSpinner size="sm" /></div>
+              )}
+            </div>
+            <div id="signup-parish-code-help" aria-live="polite">
+              {selectedParish ? (
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm text-green-800">
+                  <CheckCircleIcon className="w-4 h-4 flex-shrink-0" />
+                  <span><span className="font-semibold">{selectedParish.name}</span>{selectedParish.city ? `, ${selectedParish.city}` : ''} {t('auth:x.su_home_parish', 'will be your home parish')}</span>
+                </p>
+              ) : codeNotFound ? (
+                <p className="mt-1.5 text-xs text-red-600">{t('auth:x.su_code_not_found', 'No parish has that code. Check it, or leave it blank and find your parish after signing up.')}</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-gray-500">{t('auth:x.su_code_help', "From your parish's bulletin or website. No code? You can find your parish after signing up.")}</p>
+              )}
+            </div>
           </div>
 
           {/* Vocation */}
