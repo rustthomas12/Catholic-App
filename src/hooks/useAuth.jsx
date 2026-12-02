@@ -70,7 +70,7 @@ export function AuthProvider({ children }) {
 
   const userIdRef = useRef(storedUser?.id ?? null)
 
-  const fetchProfile = useCallback(async (userId) => {
+  const fetchProfile = useCallback(async (userId, authUser = null) => {
     // Own full row via RPC: other users' private columns aren't readable
     // through the table (migrations 053/054). The row is created at sign-up
     // by a database trigger.
@@ -90,7 +90,9 @@ export function AuthProvider({ children }) {
     try { pendingRaw = localStorage.getItem(pendingKey) } catch { /* storage unavailable */ }
     let fromMetadata = false
     if (!pendingRaw) {
-      const meta = (await supabaseAuth.auth.getSession()).data.session?.user?.user_metadata?.signup
+      // Prefer the user handed in by the auth event: calling the auth client
+      // from inside its own onAuthStateChange callback can deadlock it
+      const meta = (authUser ?? (await supabaseAuth.auth.getSession()).data.session?.user)?.user_metadata?.signup
       if (meta && typeof meta === 'object') {
         // Only fill what the person hasn't set since
         const fill = {}
@@ -185,7 +187,12 @@ export function AuthProvider({ children }) {
             if (!cancelled && p) setProfile(p)
           })
         } else {
-          const p = await fetchProfile(session.user.id)
+          let p = await fetchProfile(session.user.id, session.user)
+          // One retry for a flaky first request, so admin links etc. appear
+          if (!p && !cancelled) {
+            await new Promise(r => setTimeout(r, 1500))
+            if (!cancelled) p = await fetchProfile(session.user.id, session.user)
+          }
           if (!cancelled) {
             setProfile(p)
             setLoading(false)
@@ -231,8 +238,20 @@ export function AuthProvider({ children }) {
           // Hourly TOKEN_REFRESHED used to swap in an identical user object,
           // which made every hook keyed on `user` reload all its data
           setUser(prev => sameUser(prev, session.user))
-          const p = await fetchProfile(session.user.id)
-          if (!cancelled && p) setProfile(p)
+          // Load the profile outside the callback (Supabase holds its auth
+          // lock while callbacks run; awaiting work here could stall sign-in),
+          // and retry: one failed request used to leave the profile empty —
+          // no admin links — until a reload
+          const authUser = session.user
+          setTimeout(async () => {
+            for (const wait of [0, 1000, 3000, 8000]) {
+              if (wait) await new Promise(r => setTimeout(r, wait))
+              if (cancelled || userIdRef.current !== authUser.id) return
+              const p = await fetchProfile(authUser.id, authUser)
+              if (cancelled || userIdRef.current !== authUser.id) return
+              if (p) { setProfile(p); return }
+            }
+          }, 0)
         }
       }
     )

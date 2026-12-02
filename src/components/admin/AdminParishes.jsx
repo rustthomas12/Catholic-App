@@ -1,0 +1,398 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { format } from 'date-fns'
+import {
+  MagnifyingGlassIcon, PlusIcon, ArrowTopRightOnSquareIcon, BuildingLibraryIcon, EnvelopeIcon,
+  CheckCircleIcon, XMarkIcon, UserPlusIcon,
+} from '@heroicons/react/24/outline'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../hooks/useAuth.jsx'
+import { containsIlike } from '../../utils/search'
+import { publicOrigin } from '../../lib/platform'
+import { toast } from '../shared/Toast'
+import Modal from '../shared/Modal'
+import { Field } from './Customers'
+
+const input = 'w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy bg-white'
+const EMPTY = { name: '', diocese: '', address: '', city: '', state: '', zip: '', phone: '', email: '', website: '', description: '', is_official: true }
+
+// Admin → Parishes: create parish profiles (from scratch or from a parish's
+// "add us" application), find any parish and open its dashboard to edit it.
+// Links from the application email land here with ?application=<id>.
+export default function AdminParishes() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [apps, setApps] = useState(null)
+  const [form, setForm] = useState(null) // { values, application }
+  const [created, setCreated] = useState(null) // { parish, application }
+
+  const loadApps = useCallback(async () => {
+    const { data, error } = await supabase.from('parish_applications')
+      .select('id, parish_name, diocese, city, state, contact_name, contact_email, contact_phone, parishioner_count, notes, status, created_at, created_parish_id')
+      .order('created_at', { ascending: false }).limit(100)
+    if (error) toast.error('Could not load parish requests.')
+    setApps(data ?? [])
+    return data ?? []
+  }, [])
+
+  // Open the prefilled form when arriving from the application email
+  useEffect(() => {
+    const appId = searchParams.get('application')
+    loadApps().then(list => {
+      if (!appId) return
+      const app = list.find(a => a.id === appId)
+      if (!app) { toast.error('That parish request was not found.'); return }
+      if (app.created_parish_id) { toast.success('This request already has a parish. Opening it below.'); return }
+      setForm(fromApplication(app))
+    })
+  }, [searchParams, loadApps])
+
+  function closeForm() {
+    setForm(null)
+    if (searchParams.get('application')) {
+      const next = new URLSearchParams(searchParams); next.delete('application'); setSearchParams(next, { replace: true })
+    }
+  }
+
+  async function dismiss(app) {
+    const { error } = await supabase.from('parish_applications').update({ status: app.status === 'dismissed' ? 'new' : 'dismissed' }).eq('id', app.id)
+    if (error) { toast.error('Could not update the request.'); return }
+    loadApps()
+  }
+
+  const open = (apps ?? []).filter(a => !a.created_parish_id && a.status !== 'dismissed')
+  const done = (apps ?? []).filter(a => a.created_parish_id || a.status === 'dismissed')
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold text-navy">Parishes</h2>
+          <p className="text-sm text-gray-500">Create a parish, or open any parish's dashboard to edit it.</p>
+        </div>
+        <button type="button" onClick={() => setForm({ values: EMPTY, application: null })}
+          className="inline-flex items-center gap-1 text-sm px-4 min-h-[40px] rounded-xl bg-gold text-navy font-bold flex-shrink-0">
+          <PlusIcon className="w-4 h-4" aria-hidden="true" /> Create parish
+        </button>
+      </div>
+
+      {/* Requests from the "Add your parish" form */}
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+        <h3 className="px-4 py-3 border-b border-gray-50 text-sm font-bold text-navy">
+          Requests to add a parish {open.length > 0 && <span className="ml-1 text-xs bg-gold/20 px-2 py-0.5 rounded-full">{open.length}</span>}
+        </h3>
+        {apps === null ? <p className="px-4 py-3 text-sm text-gray-500">Loading…</p>
+          : open.length === 0 ? <p className="px-4 py-3 text-sm text-gray-500">No new requests.</p>
+          : (
+            <ul className="divide-y divide-gray-50">
+              {open.map(a => <AppRow key={a.id} a={a} onSetUp={() => setForm(fromApplication(a))} onDismiss={() => dismiss(a)} />)}
+            </ul>
+          )}
+        {done.length > 0 && (
+          <details className="border-t border-gray-50">
+            <summary className="px-4 py-2.5 text-xs font-semibold text-gray-500 cursor-pointer">Handled ({done.length})</summary>
+            <ul className="divide-y divide-gray-50">
+              {done.map(a => <AppRow key={a.id} a={a} onDismiss={() => dismiss(a)} />)}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <ParishFinder highlightId={searchParams.get('parish')} />
+
+      {form && (
+        <ParishForm initial={form.values} application={form.application} onClose={closeForm}
+          onCreated={(parish) => { setCreated({ parish, application: form.application }); closeForm(); loadApps() }} />
+      )}
+      {created && <Handover parish={created.parish} application={created.application} onClose={() => setCreated(null)} />}
+    </div>
+  )
+}
+
+function AppRow({ a, onSetUp, onDismiss }) {
+  return (
+    <li className="px-4 py-3 flex items-start gap-3">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-navy">{a.parish_name}</p>
+        <p className="text-xs text-gray-600">
+          {[a.city && `${a.city}${a.state ? `, ${a.state}` : ''}`, a.diocese && `Diocese: ${a.diocese}`, a.parishioner_count && `${a.parishioner_count} parishioners`].filter(Boolean).join(' · ')}
+        </p>
+        <p className="text-xs text-gray-600">
+          {a.contact_name}{a.contact_email && <> · <a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a></>}{a.contact_phone && ` · ${a.contact_phone}`}
+        </p>
+        {a.notes && <p className="text-xs text-gray-500 italic mt-1 line-clamp-2">{a.notes}</p>}
+        <p className="text-[11px] text-gray-400 mt-0.5">{format(new Date(a.created_at), 'MMM d, yyyy')}</p>
+      </div>
+      <div className="flex flex-col gap-1.5 items-end flex-shrink-0">
+        {a.created_parish_id ? (
+          <Link to={`/parish-admin/${a.created_parish_id}`} className="inline-flex items-center gap-1 text-xs text-green-700 font-semibold">
+            <CheckCircleIcon className="w-4 h-4" aria-hidden="true" /> Created · open
+          </Link>
+        ) : onSetUp && (
+          <button type="button" onClick={onSetUp} className="text-xs px-3 min-h-[36px] rounded-lg bg-navy text-white font-bold">Set up parish</button>
+        )}
+        {!a.created_parish_id && (
+          <button type="button" onClick={onDismiss} className="text-xs px-2 min-h-[28px] text-gray-500">
+            {a.status === 'dismissed' ? 'Restore' : 'Dismiss'}
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+function ParishFinder({ highlightId }) {
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState([])
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    const term = q.trim()
+    if (!term && !highlightId) { setRows([]); return }
+    setBusy(true)
+    const t = setTimeout(async () => {
+      let query = supabase.from('parishes').select('id, name, city, state, diocese, is_official').limit(15)
+      query = term ? query.or(`name.ilike.${containsIlike(term)},city.ilike.${containsIlike(term)},zip.ilike.${containsIlike(term)}`).order('name') : query.eq('id', highlightId)
+      const { data } = await query
+      if (!live) return
+      const ids = (data ?? []).map(p => p.id)
+      const { data: teams } = ids.length ? await supabase.from('parish_admins').select('parish_id').in('parish_id', ids) : { data: [] }
+      if (!live) return
+      const managed = new Set((teams ?? []).map(t => t.parish_id))
+      setRows((data ?? []).map(p => ({ ...p, managed: managed.has(p.id) })))
+      setBusy(false)
+    }, 300)
+    return () => { live = false; clearTimeout(t) }
+  }, [q, highlightId])
+
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <h3 className="px-4 pt-3 text-sm font-bold text-navy">Find any parish</h3>
+      <div className="p-4 pt-2">
+        <div className="relative">
+          <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, city or ZIP…" aria-label="Search parishes"
+            className="w-full pl-9 pr-3 min-h-[40px] text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-navy" />
+        </div>
+      </div>
+      {busy && rows.length === 0 ? <p className="px-4 pb-3 text-sm text-gray-500">Searching…</p> : rows.length > 0 && (
+        <ul className="divide-y divide-gray-50 border-t border-gray-50">
+          {rows.map(p => (
+            <li key={p.id} className={`px-4 py-2.5 flex items-center gap-3 ${p.id === highlightId ? 'bg-gold/10' : ''}`}>
+              <BuildingLibraryIcon className="w-5 h-5 text-navy flex-shrink-0" aria-hidden="true" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-navy truncate">{p.name}</p>
+                <p className="text-[11px] text-gray-500 truncate">
+                  {[p.city && `${p.city}${p.state ? `, ${p.state}` : ''}`, p.diocese, p.managed ? 'has a team' : 'no team yet'].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <Link to={`/parish/${p.id}`} target="_blank" className="text-xs text-gray-600 underline flex-shrink-0">Page</Link>
+              <Link to={`/parish-admin/${p.id}`} className="text-xs px-3 min-h-[34px] inline-flex items-center rounded-lg bg-navy text-white font-bold flex-shrink-0">
+                Edit dashboard
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function ParishForm({ initial, application, onClose, onCreated }) {
+  const [f, setF] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  const [matches, setMatches] = useState([])
+  const set = (k) => (e) => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+
+  // Possible duplicates: same name (or close) nearby
+  useEffect(() => {
+    const name = f.name.trim()
+    if (name.length < 4) { setMatches([]); return }
+    let live = true
+    const t = setTimeout(async () => {
+      const core = name.replace(/\b(parish|church|the|of|st\.?|saint)\b/gi, ' ').replace(/\s+/g, ' ').trim() || name
+      let query = supabase.from('parishes').select('id, name, city, state').ilike('name', `%${core}%`).limit(5)
+      if (f.state.trim()) query = query.ilike('state', f.state.trim())
+      const { data } = await query
+      if (live) setMatches(data ?? [])
+    }, 400)
+    return () => { live = false; clearTimeout(t) }
+  }, [f.name, f.state])
+
+  async function save(e) {
+    e.preventDefault()
+    if (!f.name.trim()) return
+    if (f.website.trim() && !/^https?:\/\//i.test(f.website.trim())) { toast.error('The website should start with https://'); return }
+    setSaving(true)
+    const clean = (v) => v.trim() || null
+    const row = {
+      name: f.name.trim(), diocese: clean(f.diocese), address: clean(f.address), city: clean(f.city),
+      state: clean(f.state)?.toUpperCase() ?? null, zip: clean(f.zip), phone: clean(f.phone), email: clean(f.email),
+      website: clean(f.website), description: clean(f.description), is_official: f.is_official, data_source: 'admin',
+    }
+    // Map pin (non-blocking)
+    const where = [row.address, row.city, row.state, row.zip].filter(Boolean)
+    if (where.length >= 2) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(where.join(', '))}&format=json&limit=1&countrycodes=us`)
+        const json = await res.json()
+        if (json?.[0]) { row.latitude = parseFloat(json[0].lat); row.longitude = parseFloat(json[0].lon) }
+      } catch { /* no pin is fine */ }
+    }
+    const { data, error } = await supabase.from('parishes').insert(row).select('id, name, city, state, email').single()
+    if (error) { setSaving(false); toast.error('Could not create the parish: ' + error.message); return }
+    if (application) {
+      await supabase.from('parish_applications').update({ created_parish_id: data.id, status: 'created' }).eq('id', application.id)
+    }
+    setSaving(false)
+    toast.success(`${data.name} created.`)
+    onCreated(data)
+  }
+
+  return (
+    <Modal isOpen onClose={onClose} title={application ? `Set up ${application.parish_name}` : 'Create a parish'} size="lg">
+      <form onSubmit={save} className="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
+        {application && (
+          <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-3 py-2">
+            Filled in from {application.contact_name || 'the'} request. Their own contact details are for the handover step, so add the parish office's phone and email here if you have them.
+          </p>
+        )}
+        <Field label="Parish name *"><input required value={f.name} onChange={set('name')} maxLength={200} className={input} /></Field>
+        {matches.length > 0 && (
+          <div className="text-xs bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-amber-900">
+            <p className="font-semibold mb-1">Already in inFold? Check before creating a duplicate:</p>
+            <ul className="space-y-0.5">
+              {matches.map(m => (
+                <li key={m.id}>
+                  {m.name}{m.city ? ` — ${m.city}, ${m.state || ''}` : ''}{' '}
+                  <Link to={`/parish-admin/${m.id}`} className="underline font-semibold">open its dashboard</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <Field label="Diocese"><input value={f.diocese} onChange={set('diocese')} maxLength={200} className={input} /></Field>
+        <Field label="Street address"><input value={f.address} onChange={set('address')} maxLength={300} className={input} /></Field>
+        <div className="grid grid-cols-6 gap-3">
+          <div className="col-span-3"><Field label="City"><input value={f.city} onChange={set('city')} maxLength={100} className={input} /></Field></div>
+          <div className="col-span-1"><Field label="State"><input value={f.state} onChange={set('state')} maxLength={2} placeholder="MA" className={input} /></Field></div>
+          <div className="col-span-2"><Field label="ZIP"><input value={f.zip} onChange={set('zip')} maxLength={10} inputMode="numeric" className={input} /></Field></div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Parish office phone"><input type="tel" value={f.phone} onChange={set('phone')} maxLength={40} className={input} /></Field>
+          <Field label="Parish office email"><input type="email" value={f.email} onChange={set('email')} maxLength={320} className={input} /></Field>
+        </div>
+        <Field label="Website"><input type="url" value={f.website} onChange={set('website')} placeholder="https://" maxLength={500} className={input} /></Field>
+        <Field label="About the parish"><textarea rows={3} value={f.description} onChange={set('description')} maxLength={2000} className={input} /></Field>
+        <label className="flex items-center gap-2 text-sm text-navy">
+          <input type="checkbox" checked={f.is_official} onChange={set('is_official')} className="w-4 h-4" />
+          Verified parish (shows the verified badge)
+        </label>
+        <p className="text-xs text-gray-500">Mass and confession times, the bulletin, giving link and welcome message are set in the parish's dashboard after you create it.</p>
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} className="px-4 min-h-[40px] text-sm text-gray-500">Cancel</button>
+          <button type="submit" disabled={saving || !f.name.trim()} className="px-5 min-h-[40px] bg-gold text-navy text-sm font-bold rounded-xl disabled:opacity-50">
+            {saving ? 'Creating…' : 'Create parish'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// After creating: hand the parish to its contact (if they have an account,
+// make them its admin now; otherwise email them how to claim it)
+function Handover({ parish, application, onClose }) {
+  const { user: me } = useAuth()
+  const [email, setEmail] = useState(application?.contact_email || '')
+  const [found, setFound] = useState(undefined) // undefined = not looked up, null = no account
+  const [granted, setGranted] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const lookup = useCallback(async (addr) => {
+    if (!addr.trim()) { setFound(undefined); return }
+    const { data, error } = await supabase.rpc('admin_find_user_by_email', { p_email: addr })
+    if (error) { toast.error('Could not look up that email.'); return }
+    setFound(data?.[0] ?? null)
+  }, [])
+  useEffect(() => { if (application?.contact_email) lookup(application.contact_email) }, [application, lookup])
+
+  async function grant() {
+    setBusy(true)
+    const { error } = await supabase.from('parish_admins')
+      .upsert({ parish_id: parish.id, user_id: found.id, role: 'admin' }, { onConflict: 'parish_id,user_id' })
+    if (!error) {
+      await supabase.from('profiles').update({ pending_pastor_parish_id: null }).eq('id', found.id)
+      supabase.from('parish_follows').upsert({ parish_id: parish.id, user_id: found.id }, { onConflict: 'parish_id,user_id' }).then(() => {})
+      await supabase.from('notifications').insert({
+        user_id: found.id, type: 'pastor_verified', reference_id: parish.id, actor_id: me?.id ?? null, is_read: false,
+        message: `You can now manage ${parish.name} on inFold. Open the parish dashboard to add Mass times, announcements and more.`,
+      })
+    }
+    setBusy(false)
+    if (error) { toast.error('Could not give access: ' + error.message); return }
+    setGranted(true)
+    toast.success(`${found.full_name} now manages ${parish.name}.`)
+  }
+
+  const origin = publicOrigin()
+  const greeting = application?.contact_name ? `Hi ${application.contact_name},` : 'Hello,'
+  const body = found
+    ? `${greeting}\n\n${parish.name} is now set up on inFold, and your account manages it. Open your parish dashboard here to add Mass times, announcements and more:\n${origin}/parish-admin/${parish.id}\n\nGod bless,\ninFold`
+    : `${greeting}\n\n${parish.name} is now set up on inFold. To manage it:\n\n1. Create your free account: ${origin}/signup\n2. Then go to ${origin}/pastor-setup and choose ${parish.name}.\n\nWe'll confirm your role and your dashboard opens right away. Your parish page: ${origin}/parish/${parish.id}\n\nGod bless,\ninFold`
+  const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`${parish.name} is on inFold`)}&body=${encodeURIComponent(body)}`
+
+  return (
+    <Modal isOpen onClose={onClose} title={`${parish.name} is created`}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/parish-admin/${parish.id}`} className="inline-flex items-center gap-1 text-sm px-4 min-h-[40px] rounded-xl bg-navy text-white font-bold">
+            Open its dashboard
+          </Link>
+          <Link to={`/parish/${parish.id}`} target="_blank" className="inline-flex items-center gap-1 text-sm px-3 min-h-[40px] rounded-xl border border-gray-200 text-navy font-semibold">
+            Public page <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <section className="bg-gray-50 rounded-2xl p-3 space-y-2">
+          <h3 className="text-sm font-bold text-navy">Hand it to the parish</h3>
+          <Field label="Pastor or parish contact email">
+            <input type="email" value={email} onChange={e => { setEmail(e.target.value); setFound(undefined); setGranted(false) }}
+              onBlur={() => lookup(email)} className={input} />
+          </Field>
+          {found === undefined ? null : found ? (
+            granted ? (
+              <p className="text-sm text-green-700 flex items-center gap-1"><CheckCircleIcon className="w-4 h-4" aria-hidden="true" /> {found.full_name} is the parish admin and was notified.</p>
+            ) : (
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-sm text-gray-700 flex-1">{found.full_name} has an inFold account.</p>
+                <button type="button" onClick={grant} disabled={busy} className="inline-flex items-center gap-1 text-sm px-3 min-h-[36px] rounded-lg bg-gold text-navy font-bold disabled:opacity-50">
+                  <UserPlusIcon className="w-4 h-4" aria-hidden="true" /> Make them parish admin
+                </button>
+              </div>
+            )
+          ) : (
+            <p className="text-sm text-gray-700">No inFold account uses this email yet. Send them the steps to sign up and claim the parish.</p>
+          )}
+          {email.trim() && (
+            <a href={mailto} className="inline-flex items-center gap-1 text-sm px-3 min-h-[36px] rounded-lg border border-gray-200 bg-white text-navy font-semibold">
+              <EnvelopeIcon className="w-4 h-4" aria-hidden="true" /> Email them {found ? 'the dashboard link' : 'how to claim it'}
+            </a>
+          )}
+        </section>
+        <div className="flex justify-end">
+          <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-sm text-gray-500 px-3 min-h-[36px]">
+            <XMarkIcon className="w-4 h-4" aria-hidden="true" /> Done
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function fromApplication(a) {
+  return {
+    application: a,
+    values: { ...EMPTY, name: a.parish_name || '', diocese: a.diocese || '', city: a.city || '', state: /^[a-z]{2}$/i.test((a.state || '').trim()) ? a.state.trim().toUpperCase() : '' },
+  }
+}

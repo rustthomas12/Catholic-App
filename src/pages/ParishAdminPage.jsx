@@ -281,6 +281,16 @@ export default function ParishAdminPage() {
       <div className="max-w-4xl mx-auto px-4 py-6 pb-24">
         {/* Billing and parishioner messages stay open without a subscription,
             so a pastor never misses a message sent to the parish */}
+        {/* Platform admins can run any parish's dashboard (migration 120),
+            with or without a plan, to set it up or help the parish */}
+        {isAdmin && (
+          <div className="mb-4">
+            <p role="note" className="text-sm bg-navy/5 border border-navy/15 text-navy rounded-xl px-3 py-2">
+              <span className="font-bold">Platform admin.</span> You can edit everything here for {parish?.name || 'this parish'}.
+              {!subLoading && !hasActiveSub && ' It has no plan yet: you can set it up now, and the parish team starts a trial to use it themselves.'}
+            </p>
+          </div>
+        )}
         {isPending && (
           <div className="mb-5 bg-blue-50 border border-blue-200 rounded-2xl p-4">
             <p className="text-sm font-bold text-navy">We're verifying your role</p>
@@ -315,7 +325,7 @@ export default function ParishAdminPage() {
               Set up Mass times →
             </button>
           </div>
-        ) : !FREE_TABS.includes(activeTab) && !subLoading && !hasActiveSub ? (
+        ) : !FREE_TABS.includes(activeTab) && !subLoading && !hasActiveSub && !isAdmin ? (
           !canPurchaseInApp ? <IosPlanNotice kind="parish" /> :
           subscription?.status === 'paused' ? (
             <div className="text-center py-16 px-4">

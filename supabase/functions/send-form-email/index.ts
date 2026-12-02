@@ -8,6 +8,9 @@ const supabase = createClient(
 )
 
 const TO_EMAIL = 'info@getinfold.app'
+const APP = 'https://app.getinfold.app'
+const button = (href: string, label: string) =>
+  `<p style="margin:20px 0 4px"><a href="${href}" style="display:inline-block;background:#C9A84C;color:#1B2A4A;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:8px">${label}</a></p>`
 
 serve(async (req) => {
   try {
@@ -74,6 +77,8 @@ serve(async (req) => {
       <tr><td style="padding:6px 0;color:#888">Parishioners</td><td style="padding:6px 0">${esc(payload.parishioner_count || '—')}</td></tr>
     </table>
     ${payload.notes ? `<hr style="border:none;border-top:1px solid #e5e5e5;margin:16px 0"/><p style="color:#555"><strong>Notes:</strong> ${esc(payload.notes)}</p>` : ''}
+    ${button(`${APP}/admin?tab=parishes&application=${encodeURIComponent(payload.id)}`, 'Set up this parish in inFold →')}
+    <p style="font-size:12px;color:#888;margin:0">Opens Platform Admin with this request filled in (platform admins only).</p>
     <hr style="border:none;border-top:1px solid #C9A84C;margin:20px 0"/>
     <p style="font-size:12px;color:#888">Reply to <a href="mailto:${esc(payload.contact_email)}">${esc(payload.contact_email)}</a></p>
   </div>
@@ -105,6 +110,7 @@ serve(async (req) => {
       ${row('Email', parish?.email ? `<a href="mailto:${esc(parish.email)}">${esc(parish.email)}</a>` : '—')}
       ${row('Website', parish?.website ? `<a href="${esc(parish.website)}">${esc(parish.website)}</a>` : '—')}
     </table>
+    ${button(`${APP}/admin?tab=parishes&parish=${encodeURIComponent(payload.parish_id)}`, 'Open this parish in Platform Admin →')}
   </div>
 </div>`
     } else {
