@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FlagIcon,
   UsersIcon,
@@ -23,6 +23,19 @@ import Modal from '../components/shared/Modal';
 import { toast } from '../components/shared/Toast';
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
+import SectionTabs from '../components/shared/SectionTabs';
+import QAChecklist from '../components/admin/QAChecklist';
+import Customers from '../components/admin/Customers';
+import AdminHealth from '../components/admin/AdminHealth';
+import { ClipboardDocumentCheckIcon, BriefcaseIcon, HeartIcon } from '@heroicons/react/24/outline';
+
+// Platform admin areas. Everything here is admin-only on the server too (RLS / RPC checks).
+const ADMIN_TABS = [
+  { id: 'dashboard', label: 'Moderation & roles', Icon: ShieldExclamationIcon },
+  { id: 'customers', label: 'Customers', Icon: BriefcaseIcon },
+  { id: 'health', label: 'Health', Icon: HeartIcon },
+  { id: 'qa', label: 'QA checklist', Icon: ClipboardDocumentCheckIcon },
+];
 
 function StatCard({ label, value, icon: Icon }) {
   return (
@@ -482,6 +495,9 @@ function AppErrors() {
 export default function AdminPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = ADMIN_TABS.some((t) => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'dashboard';
+  const setTab = (id) => setSearchParams(id === 'dashboard' ? {} : { tab: id }, { replace: true });
 
   const [stats, setStats] = useState({ users: 0, postsToday: 0, openFlags: 0, parishes: 0 });
   const [flaggedPosts, setFlaggedPosts] = useState([]);
@@ -705,7 +721,7 @@ export default function AdminPage() {
   if (!profile?.is_admin) return null;
 
   return (
-    <div className='min-h-screen bg-gray-50'>
+    <div className='min-h-screen bg-gray-50 md:pl-60'>
       {/* Top bar */}
       <div className='bg-navy text-white px-4 py-3 flex items-center justify-between'>
         <div className='flex items-center gap-2'>
@@ -718,6 +734,13 @@ export default function AdminPage() {
         </Link>
       </div>
 
+      <SectionTabs tabs={ADMIN_TABS} active={tab} onChange={setTab} label='Admin sections' />
+
+      {tab === 'customers' && <div className='max-w-4xl mx-auto px-4 pt-6 pb-28'><Customers /></div>}
+      {tab === 'health' && <div className='max-w-4xl mx-auto px-4 pt-6 pb-28'><AdminHealth /></div>}
+      {tab === 'qa' && <div className='max-w-3xl mx-auto px-4 pt-6 pb-28'><QAChecklist /></div>}
+
+      {tab === 'dashboard' && (
       <div className='max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-8'>
         {/* Stats */}
         <section>
@@ -973,6 +996,7 @@ export default function AdminPage() {
           <ParishClusters />
         </section>
       </div>
+      )}
 
       {/* Ban Confirmation Modal */}
       <Modal
