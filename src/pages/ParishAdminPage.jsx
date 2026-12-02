@@ -37,6 +37,7 @@ import EventRsvpButtons from '../components/shared/EventRsvpButtons'
 import IntegrationsTab from '../components/parish/IntegrationsTab'
 import { FlagQueue, ModeratorsPanel, PromptsPanel } from '../components/parish/ParishModeration'
 import { ReachTab, TrialSummary } from '../components/parish/ParishReach'
+import ParishJoinCode from '../components/parish/ParishJoinCode'
 import { AdorationAdmin } from '../components/parish/Adoration'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import { HeartIcon } from '@heroicons/react/24/outline'
@@ -373,7 +374,7 @@ export default function ParishAdminPage() {
 }
 
 // ── Dashboard Tab ───────────────────────────────────────────
-function DashboardTab({ parishId, subscription, adminRole }) {
+function DashboardTab({ parishId, parish, subscription, adminRole }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -439,6 +440,8 @@ function DashboardTab({ parishId, subscription, adminRole }) {
           </div>
         ))}
       </div>
+
+      <ParishJoinCode parishId={parishId} parishName={parish?.name} />
 
       {/* Recent posts */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

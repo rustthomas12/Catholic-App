@@ -60,13 +60,18 @@ serve(async (req) => {
   </div>
 </div>`
     } else if (type === 'parish_application') {
-      subject = `[inFold] Parish Application — ${payload.parish_name}`
+      // requested_by: a parishioner asked for it during sign-up (migration 121)
+      const fromParishioner = !!payload.requested_by
+      subject = fromParishioner
+        ? `[inFold] A parishioner asked for ${payload.parish_name}`
+        : `[inFold] Parish Application — ${payload.parish_name}`
       body = `
 <div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#333">
   <div style="background:#1B2A4A;padding:20px;border-radius:8px 8px 0 0">
-    <h2 style="color:#C9A84C;margin:0">New Parish Application</h2>
+    <h2 style="color:#C9A84C;margin:0">${fromParishioner ? 'Parishioner wants their parish on inFold' : 'New Parish Application'}</h2>
   </div>
   <div style="padding:24px;border:1px solid #e5e5e5;border-top:none;border-radius:0 0 8px 8px">
+    ${fromParishioner ? `<p style="margin:0 0 12px;color:#555">Someone signing up couldn't find their parish. The contact below is the parishioner, not the parish. Once you set the parish up, they follow it automatically and get a notification.</p>` : ''}
     <table style="width:100%;border-collapse:collapse">
       <tr><td style="padding:6px 0;color:#888;width:140px">Parish</td><td style="padding:6px 0"><strong>${esc(payload.parish_name)}</strong></td></tr>
       <tr><td style="padding:6px 0;color:#888">Diocese</td><td style="padding:6px 0">${esc(payload.diocese || '—')}</td></tr>

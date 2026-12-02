@@ -82,6 +82,8 @@ export function notificationPath(type, referenceId) {
       return ref ? `/parish-admin/${ref}` : '/'
     case 'parish_message':
       return ref ? `/parish-admin/${ref}?tab=messages` : '/'
+    case 'parish_added':
+      return ref ? `/parish/${ref}` : '/'
     case 'new_org_member':
       return ref ? `/org-admin/${ref}` : '/organizations'
     case 'org_announcement':

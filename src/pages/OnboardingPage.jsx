@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BuildingLibraryIcon, UserGroupIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import { BuildingLibraryIcon, UserGroupIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useTranslation } from '../utils/i18n'
 import { supabase } from '../lib/supabase'
@@ -8,13 +8,13 @@ import Button from '../components/shared/Button'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import { getLiturgicalSeason, seasonLabel } from '../utils/liturgical'
 import { format } from 'date-fns'
-import { fuzzyIlike } from '../utils/search'
 import { useReadings } from '../hooks/useReadings'
 import { toast } from '../components/shared/Toast'
 import { LogoMark } from '../components/shared/Logo'
 import { canPurchaseInApp } from '../lib/platform'
 import { greetingName } from '../utils/text'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
+import FindParish from '../components/onboarding/FindParish'
 
 const PARISH_COLS = 'id, name, city, state'
 
@@ -50,9 +50,6 @@ export default function OnboardingPage() {
 
   const [step, setStep] = useState(1)
   const [parish, setParish] = useState(null)
-  const [parishQuery, setParishQuery] = useState('')
-  const [parishResults, setParishResults] = useState([])
-  const [parishSearching, setParishSearching] = useState(false)
   const [suggestedGroups, setSuggestedGroups] = useState([])
   const [groupsLoading, setGroupsLoading] = useState(false)
   const [joinedGroups, setJoinedGroups] = useState(new Set())
@@ -67,26 +64,8 @@ export default function OnboardingPage() {
     }
   }, [profile?.parish_id])
 
-  // Inline parish search
-  useEffect(() => {
-    const q = parishQuery.trim()
-    if (q.length < 2) { setParishResults([]); return }
-    const timer = setTimeout(async () => {
-      setParishSearching(true)
-      const { data } = await supabase.from('parishes')
-        .select(PARISH_COLS)
-        .or(`name.ilike.${fuzzyIlike(q)},city.ilike.${fuzzyIlike(q)}`)
-        .limit(5)
-      setParishResults(await withInfoldFlag(data))
-      setParishSearching(false)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [parishQuery])
-
   async function selectParish(p) {
-    setParish(p)
-    setParishQuery('')
-    setParishResults([])
+    setParish((await withInfoldFlag([p]))[0])
     // Save to profile and follow
     await updateProfile({ parish_id: p.id })
     await supabase.from('parish_follows').upsert(
@@ -190,46 +169,10 @@ export default function OnboardingPage() {
                   {!onInfold(parish) && <ParishNotOnInfold parish={parish} className="mt-3 text-left" />}
                 </div>
               ) : (
-                <div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-left space-y-2">
-                  <p className="text-sm font-semibold text-navy mb-2">{t('auth:onb.find_your_parish', 'Find your parish')}</p>
-                  <div className="relative">
-                    <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={parishQuery}
-                      onChange={e => setParishQuery(e.target.value)}
-                      placeholder={t('auth:onb.search_by_name_or_city', 'Search by name or city…')}
-                      className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-navy"
-                    />
-                    {parishSearching && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2"><LoadingSpinner size="sm" /></div>
-                    )}
-                  </div>
-                  {parishResults.length > 0 && (
-                    <div className="rounded-xl border border-gray-100 overflow-hidden">
-                      {parishResults.map(p => (
-                        <button key={p.id} onClick={() => selectParish(p)}
-                          className="w-full text-left px-3 py-2.5 hover:bg-lightbg transition-colors border-b border-gray-50 last:border-0 min-h-[44px]">
-                          <p className="text-sm font-semibold text-navy flex items-center gap-2">
-                            <span className="min-w-0">{p.name}</span>
-                            {onInfold(p) && (
-                              <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gold-deep bg-gold/15 rounded-full px-2 py-0.5">
-                                {t('auth:onb.on_infold', 'On inFold')}
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-gray-500">{p.city}, {p.state}</p>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {parishQuery.length >= 2 && !parishSearching && parishResults.length === 0 && (
-                    <p className="text-xs text-gray-500 text-center py-1">{t('auth:onb.no_parishes_found_try_a_different', 'No parishes found — try a different search.')}</p>
-                  )}
-                  {!parishQuery && (
-                    <p className="text-xs text-gray-500 text-center">{t('auth:onb.optional_you_can_add_this_later', 'Optional — you can add this later')}</p>
-                  )}
-                </div>
+                <>
+                  <FindParish onSelect={selectParish} />
+                  <p className="text-xs text-gray-500 text-center -mt-2">{t('auth:onb.optional_you_can_add_this_later', 'Optional — you can add this later')}</p>
+                </>
               )}
 
               <Button variant="gold" fullWidth className="min-h-[52px] text-base font-semibold" onClick={() => setStep(2)}>

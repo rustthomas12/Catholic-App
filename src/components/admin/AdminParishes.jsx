@@ -12,6 +12,7 @@ import { publicOrigin } from '../../lib/platform'
 import { toast } from '../shared/Toast'
 import Modal from '../shared/Modal'
 import { Field } from './Customers'
+import ParishJoinCode from '../parish/ParishJoinCode'
 
 const input = 'w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy bg-white'
 const EMPTY = { name: '', diocese: '', address: '', city: '', state: '', zip: '', phone: '', email: '', website: '', description: '', is_official: true }
@@ -27,7 +28,7 @@ export default function AdminParishes() {
 
   const loadApps = useCallback(async () => {
     const { data, error } = await supabase.from('parish_applications')
-      .select('id, parish_name, diocese, city, state, contact_name, contact_email, contact_phone, parishioner_count, notes, status, created_at, created_parish_id')
+      .select('id, parish_name, diocese, city, state, contact_name, contact_email, contact_phone, parishioner_count, notes, status, created_at, created_parish_id, requested_by')
       .order('created_at', { ascending: false }).limit(100)
     if (error) toast.error('Could not load parish requests.')
     setApps(data ?? [])
@@ -112,12 +113,15 @@ function AppRow({ a, onSetUp, onDismiss }) {
   return (
     <li className="px-4 py-3 flex items-start gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-navy">{a.parish_name}</p>
+        <p className="text-sm font-semibold text-navy">
+          {a.parish_name}
+          {a.requested_by && <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide bg-sky-100 text-sky-800 rounded-full px-2 py-0.5">Parishioner request</span>}
+        </p>
         <p className="text-xs text-gray-600">
           {[a.city && `${a.city}${a.state ? `, ${a.state}` : ''}`, a.diocese && `Diocese: ${a.diocese}`, a.parishioner_count && `${a.parishioner_count} parishioners`].filter(Boolean).join(' · ')}
         </p>
         <p className="text-xs text-gray-600">
-          {a.contact_name}{a.contact_email && <> · <a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a></>}{a.contact_phone && ` · ${a.contact_phone}`}
+          {a.requested_by && 'Asked by '}{a.contact_name}{a.contact_email && <> · <a href={`mailto:${a.contact_email}`} className="underline">{a.contact_email}</a></>}{a.contact_phone && ` · ${a.contact_phone}`}
         </p>
         {a.notes && <p className="text-xs text-gray-500 italic mt-1 line-clamp-2">{a.notes}</p>}
         <p className="text-[11px] text-gray-400 mt-0.5">{format(new Date(a.created_at), 'MMM d, yyyy')}</p>
@@ -151,7 +155,7 @@ function ParishFinder({ highlightId }) {
     if (!term && !highlightId) { setRows([]); return }
     setBusy(true)
     const t = setTimeout(async () => {
-      let query = supabase.from('parishes').select('id, name, city, state, diocese, is_official').limit(15)
+      let query = supabase.from('parishes').select('id, name, city, state, diocese, is_official, join_code').limit(15)
       query = term ? query.or(`name.ilike.${containsIlike(term)},city.ilike.${containsIlike(term)},zip.ilike.${containsIlike(term)}`).order('name') : query.eq('id', highlightId)
       const { data } = await query
       if (!live) return
@@ -183,7 +187,7 @@ function ParishFinder({ highlightId }) {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-navy truncate">{p.name}</p>
                 <p className="text-[11px] text-gray-500 truncate">
-                  {[p.city && `${p.city}${p.state ? `, ${p.state}` : ''}`, p.diocese, p.managed ? 'has a team' : 'no team yet'].filter(Boolean).join(' · ')}
+                  {[p.city && `${p.city}${p.state ? `, ${p.state}` : ''}`, p.diocese, p.join_code && `code ${p.join_code}`, p.managed ? 'has a team' : 'no team yet'].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <Link to={`/parish/${p.id}`} target="_blank" className="text-xs text-gray-600 underline flex-shrink-0">Page</Link>
@@ -304,7 +308,8 @@ function ParishForm({ initial, application, onClose, onCreated }) {
 // make them its admin now; otherwise email them how to claim it)
 function Handover({ parish, application, onClose }) {
   const { user: me } = useAuth()
-  const [email, setEmail] = useState(application?.contact_email || '')
+  // A parishioner's request: their email isn't the parish's, so start blank
+  const [email, setEmail] = useState(application?.requested_by ? '' : (application?.contact_email || ''))
   const [found, setFound] = useState(undefined) // undefined = not looked up, null = no account
   const [granted, setGranted] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -353,6 +358,13 @@ function Handover({ parish, application, onClose }) {
             Public page <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
+
+        <ParishJoinCode parishId={parish.id} parishName={parish.name} compact />
+        {application?.requested_by && (
+          <p className="text-sm text-gray-700 bg-sky-50 rounded-xl px-3 py-2">
+            {application.contact_name || 'The parishioner'} asked for this parish. They now follow it and were notified.
+          </p>
+        )}
 
         <section className="bg-gray-50 rounded-2xl p-3 space-y-2">
           <h3 className="text-sm font-bold text-navy">Hand it to the parish</h3>
