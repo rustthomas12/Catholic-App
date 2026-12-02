@@ -114,3 +114,29 @@ describe('stripe-webhook: organization subscriptions', () => {
     expect(w.upsert).toMatchObject({ org_id: 'o2', status: 'paused' })
   })
 })
+
+describe('stripe-webhook: cancellation', () => {
+  it('stores when a cancelled trial ends', async () => {
+    await send({
+      type: 'customer.subscription.updated',
+      data: { object: {
+        id: 'sub_c', customer: 'cus_c', status: 'trialing', trial_end: 1800000000, cancel_at_period_end: true,
+        items: { data: [{ current_period_end: 1800000000 }] },
+        metadata: { parish_id: 'p9' },
+      } },
+    })
+    const w = writes.find((x) => x.table === 'parish_subscriptions')
+    expect(w.upsert).toMatchObject({ parish_id: 'p9', status: 'trialing', cancels_at: iso(1800000000) })
+  })
+  it('clears it when renewed', async () => {
+    await send({
+      type: 'customer.subscription.updated',
+      data: { object: {
+        id: 'sub_c', customer: 'cus_c', status: 'trialing', trial_end: 1800000000, cancel_at_period_end: false, cancel_at: null,
+        items: { data: [{ current_period_end: 1800000000 }] },
+        metadata: { parish_id: 'p9' },
+      } },
+    })
+    expect(writes.find((x) => x.table === 'parish_subscriptions').upsert.cancels_at).toBeNull()
+  })
+})

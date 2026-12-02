@@ -53,5 +53,11 @@
     "no_member_posts": "No member posts yet",
     "no_member_posts_member": "Announcements appear above. Share something with the other members here.",
     "no_member_posts_visitor": "Announcements appear above. Members share posts here."
+  },
+  "welcome": {
+    "label": "Welcome from {{parish}}",
+    "kicker": "Welcome from {{parish}}",
+    "close": "Close welcome message",
+    "visit": "Visit the parish page"
   }
 }

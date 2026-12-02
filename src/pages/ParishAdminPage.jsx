@@ -24,7 +24,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { READ_EVENT } from '../hooks/useNotifications'
-import { supabase, supabaseAuth, authJsonHeaders } from '../lib/supabase'
+import { supabase, authJsonHeaders } from '../lib/supabase'
 import { apiUrl, isNative, openExternal, canPurchaseInApp, canEnterCard } from '../lib/platform'
 import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
@@ -42,6 +42,7 @@ import { MapPinIcon } from '@heroicons/react/24/outline'
 import { HeartIcon } from '@heroicons/react/24/outline'
 import { ChatBubbleOvalLeftIcon } from '@heroicons/react/24/outline'
 import SectionTabs from '../components/shared/SectionTabs'
+import { billingFetch } from '../lib/billingFetch'
 
 // Tabs a parish admin can use without an active subscription
 // Moderation stays open without a plan too: reports must always be handled
@@ -52,7 +53,8 @@ const PENDING_TABS = ['dashboard', 'masstimes', 'billing', 'settings']
 
 // Days until a no-card trial ends; null when the reminder doesn't apply
 function trialDaysLeft(subscription) {
-  if (subscription?.status !== 'trialing' || subscription.has_payment_method || !subscription.trial_ends_at) return null
+  // No "add a card" nudges for a cancelled plan either
+  if (subscription?.status !== 'trialing' || subscription.has_payment_method || subscription.cancels_at || !subscription.trial_ends_at) return null
   return Math.max(0, Math.ceil((parseISO(subscription.trial_ends_at) - Date.now()) / 86400000))
 }
 
@@ -192,7 +194,7 @@ export default function ParishAdminPage() {
   const loadSubscription = useCallback(() => Promise.all([
     supabase
       .from('parish_subscriptions')
-      .select('status, trial_ends_at, current_period_end, stripe_customer_id, has_payment_method')
+      .select('status, trial_ends_at, current_period_end, stripe_customer_id, has_payment_method, cancels_at')
       .eq('parish_id', parishId)
       .maybeSingle(),
     supabase.rpc('parish_plan_status', { p_parish_id: parishId }),
@@ -1406,6 +1408,7 @@ function ModerationTab({ parishId, adminRole }) {
 
 // ── Billing Tab ─────────────────────────────────────────────
 function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCover }) {
+  const [billingError, setBillingError] = useState('')
   const { user } = useAuth()
   const [selectedTier, setSelectedTier] = useState('medium')
   const [checkoutLoading, setCheckoutLoading] = useState(false)
@@ -1431,44 +1434,29 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
   async function handleStartTrial() {
     if (!user) return
     setCheckoutLoading(true)
+    setBillingError('')
     try {
-      const res = await fetch(apiUrl('/api/create-parish-checkout-session'), {
-        method: 'POST',
-        headers: await authJsonHeaders(),
-        body: JSON.stringify({ parishId, tierKey: selectedTier }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      await openExternal(data.url)
+      await openExternal(await billingFetch('/api/create-parish-checkout-session', { parishId, tierKey: selectedTier }))
       if (isNative) setCheckoutLoading(false)
     } catch (err) {
-      console.error(err)
-      // Show the server's reason (e.g. expired session, parish managed by someone else)
-      toast.error(err?.message || 'Could not start trial. Please try again.')
+      // The server's reason (expired session, parish managed by someone else…), under the button
+      setBillingError(err.message)
       setCheckoutLoading(false)
     }
   }
 
   async function handleManage() {
-    if (!subscription?.stripe_customer_id) return
+    setBillingError('')
+    if (!subscription?.stripe_customer_id) {
+      setBillingError("This plan isn't connected to Stripe yet, so there's nothing to manage. Contact us at info@getinfold.app.")
+      return
+    }
     setPortalLoading(true)
     try {
-      const { data: { session } } = await supabaseAuth.auth.getSession()
-      const res = await fetch(apiUrl('/api/create-portal-session'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token ?? ''}`,
-        },
-        body: JSON.stringify({ parishId }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      await openExternal(data.url)
+      await openExternal(await billingFetch('/api/create-portal-session', { parishId }))
       if (isNative) setPortalLoading(false)
     } catch (err) {
-      console.error(err)
-      toast.error('Something went wrong.')
+      setBillingError(err.message)
       setPortalLoading(false)
     }
   }
@@ -1570,8 +1558,11 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             disabled={checkoutLoading}
             className="w-full bg-gold text-navy font-bold py-3.5 rounded-xl hover:bg-gold/90 disabled:opacity-60 transition-colors"
           >
-            {checkoutLoading ? 'Redirecting…' : `Start Free Trial — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo after →`}
+            {checkoutLoading ? 'Opening Stripe…' : `Start Free Trial — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo after →`}
           </button>
+          {billingError && (
+            <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{billingError}</p>
+          )}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -1594,7 +1585,13 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               Your free trial ended without a card, so the plan is paused. Nothing has been deleted.
             </p>
           )}
-          {canPurchaseInApp && (subscription.status === 'paused'
+          {subscription.cancels_at && ['trialing', 'active', 'past_due'].includes(subscription.status) && (
+            <p className="mt-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              Cancelled. Your plan ends on {format(parseISO(subscription.cancels_at), 'MMMM d, yyyy')} and won't renew.
+              {canPurchaseInApp ? ' Changed your mind? Use Manage subscription to renew it.' : ''}
+            </p>
+          )}
+          {canPurchaseInApp && !subscription.cancels_at && (subscription.status === 'paused'
             || (subscription.status === 'trialing' && !subscription.has_payment_method)) && (
             <div className="mt-4 bg-lightbg rounded-xl p-4">
               <p className="text-sm text-navy mb-3">
@@ -1618,9 +1615,12 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               disabled={portalLoading}
               className="mt-3 text-sm font-semibold text-navy hover:underline disabled:opacity-60"
             >
-              {portalLoading ? 'Opening…' : 'Manage subscription →'}
+              {portalLoading ? 'Opening Stripe…' : 'Manage subscription →'}
             </button>
           ) : <CardFromComputer action="manage billing or your card" className="mt-3" />)}
+          {billingError && (
+            <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{billingError}</p>
+          )}
         </div>
       )}
 
@@ -1671,6 +1671,7 @@ function SettingsTab({ parishId, parish, setParish }) {
     email: parish?.email ?? '',
     website: parish?.website ?? '',
     description: parish?.description ?? '',
+    welcome_message: parish?.welcome_message ?? '',
   })
   const [saving, setSaving] = useState(false)
 
@@ -1685,7 +1686,7 @@ function SettingsTab({ parishId, parish, setParish }) {
     setSaving(true)
     const { data, error } = await supabase
       .from('parishes')
-      .update({ ...form, email: email.value, website: website.value })
+      .update({ ...form, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null })
       .eq('id', parishId)
       .select()
       .single()
@@ -1735,6 +1736,19 @@ function SettingsTab({ parishId, parish, setParish }) {
             rows={4}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
           />
+        </div>
+        <div>
+          <label htmlFor="parish-welcome" className="text-xs font-semibold text-gray-500 mb-1 block">Welcome message for newcomers</label>
+          <textarea id="parish-welcome"
+            value={form.welcome_message}
+            onChange={e => handleChange('welcome_message', e.target.value.slice(0, 1000))}
+            rows={4}
+            placeholder="e.g. Welcome to St. Joseph! We're so glad you're here. Mass times are under About, and Father would love to meet you after Sunday Mass."
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Shown at the top of a person's feed when they follow the parish, until they close it. Leave empty for none. {form.welcome_message.length}/1000
+          </p>
         </div>
         <div className="flex justify-end">
           <button
