@@ -27,11 +27,13 @@ import SectionTabs from '../components/shared/SectionTabs';
 import QAChecklist from '../components/admin/QAChecklist';
 import Customers from '../components/admin/Customers';
 import AdminHealth from '../components/admin/AdminHealth';
+import AdminParishes from '../components/admin/AdminParishes';
 import { ClipboardDocumentCheckIcon, BriefcaseIcon, HeartIcon } from '@heroicons/react/24/outline';
 
 // Platform admin areas. Everything here is admin-only on the server too (RLS / RPC checks).
 const ADMIN_TABS = [
   { id: 'dashboard', label: 'Moderation & roles', Icon: ShieldExclamationIcon },
+  { id: 'parishes', label: 'Parishes', Icon: BuildingLibraryIcon },
   { id: 'customers', label: 'Customers', Icon: BriefcaseIcon },
   { id: 'health', label: 'Health', Icon: HeartIcon },
   { id: 'qa', label: 'QA checklist', Icon: ClipboardDocumentCheckIcon },
@@ -361,8 +363,9 @@ function AssignParishPastor() {
     setSaving(true)
 
     // Upsert into parish_admins
+    // role 'admin' (the column defaults to 'staff', which can't appoint moderators)
     const { error } = await supabase.from('parish_admins').upsert(
-      { parish_id: parish.id, user_id: user.id },
+      { parish_id: parish.id, user_id: user.id, role: 'admin' },
       { onConflict: 'parish_id,user_id' }
     )
 
@@ -736,6 +739,7 @@ export default function AdminPage() {
 
       <SectionTabs tabs={ADMIN_TABS} active={tab} onChange={setTab} label='Admin sections' />
 
+      {tab === 'parishes' && <div className='max-w-3xl mx-auto px-4 pt-6 pb-28'><AdminParishes /></div>}
       {tab === 'customers' && <div className='max-w-4xl mx-auto px-4 pt-6 pb-28'><Customers /></div>}
       {tab === 'health' && <div className='max-w-4xl mx-auto px-4 pt-6 pb-28'><AdminHealth /></div>}
       {tab === 'qa' && <div className='max-w-3xl mx-auto px-4 pt-6 pb-28'><QAChecklist /></div>}
