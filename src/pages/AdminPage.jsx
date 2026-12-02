@@ -1052,6 +1052,17 @@ function PendingPastors() {
   const { user } = useAuth()
   const [rows, setRows] = useState(null)
   const [busy, setBusy] = useState(null)
+  // ?verify=<userId>: the "Review and approve" button in the verification email
+  const [searchParams, setSearchParams] = useSearchParams()
+  const verifyId = searchParams.get('verify')
+  const focusRef = useRef(null)
+  useEffect(() => {
+    if (verifyId && rows) focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [verifyId, rows])
+  const clearVerify = () => {
+    if (!verifyId) return
+    const next = new URLSearchParams(searchParams); next.delete('verify'); setSearchParams(next, { replace: true })
+  }
 
   const load = useCallback(async () => {
     const { data: people } = await supabase.rpc('admin_pending_pastors')
@@ -1102,13 +1113,16 @@ function PendingPastors() {
     const pErr = pErr0 || (!error && !updated?.length ? { message: 'their profile could not be updated' } : null)
     setBusy(null)
     if (error || pErr) { toast.error('Could not approve: ' + (error || pErr).message); return }
+    // Approving the admin also confirms the parish itself (verified badge)
+    await supabase.from('parishes').update({ is_official: true }).eq('id', parishId)
     await supabase.from('notifications').insert({
       user_id: row.id, type: 'pastor_verified', reference_id: parishId, actor_id: user.id, is_read: false,
       message: withBadge
         ? `You're verified as pastor of ${row.parish?.name || 'your parish'}. Your full parish dashboard is unlocked.`
         : `You're verified as ${role === 'staff' ? 'parish staff' : 'an admin'} of ${row.parish?.name || 'your parish'}. Your full parish dashboard is unlocked.`,
     })
-    toast.success(`${row.full_name} now manages ${row.parish?.name || 'the parish'}`)
+    toast.success(`${row.parish?.name || 'The parish'} is verified and ${row.full_name} manages it`)
+    if (row.id === verifyId) clearVerify()
     load()
   }
 
@@ -1133,8 +1147,44 @@ function PendingPastors() {
     }
   }
 
+  if (verifyId && rows && !rows.some(r => r.id === verifyId)) {
+    return (
+      <div className='bg-green-50 border border-green-200 rounded-xl p-4 mt-4 flex items-center gap-3'>
+        <p className='text-sm text-green-900 flex-1'>That application is already handled: there's nothing waiting for approval.</p>
+        <button type='button' onClick={clearVerify} className='text-xs font-semibold text-green-900 underline'>OK</button>
+      </div>
+    )
+  }
   if (!rows?.length) return null
+  const focus = verifyId ? rows.find(r => r.id === verifyId) : null
   return (
+    <>
+    {focus && (
+      <div ref={focusRef} className='bg-white rounded-2xl border-2 border-gold shadow-md p-5 mt-4'>
+        <p className='text-xs font-semibold uppercase tracking-widest text-gold-deep'>From the verification email</p>
+        <h3 className='text-lg font-bold text-navy mt-1'>Approve {focus.parish?.name || 'this parish'}?</h3>
+        <p className='text-sm text-gray-700 mt-1'>
+          {focus.parish ? `${focus.parish.city}, ${focus.parish.state}. ` : ''}
+          {focus.full_name} ({focus.application?.applicant_role === 'staff' ? 'parish staff' : focus.application?.applicant_role === 'clergy' ? 'other clergy' : 'pastor'}) wants to manage it.
+          Approving marks the parish verified and unlocks their full dashboard.
+        </p>
+        <div className='flex flex-wrap gap-2 mt-4'>
+          {focus.application?.applicant_role === 'staff' ? (
+            <button disabled={busy === focus.id} onClick={() => approve(focus, false, 'staff')}
+              className='text-sm font-bold px-5 min-h-[44px] rounded-xl bg-navy text-white disabled:opacity-50'>Approve parish and staff member</button>
+          ) : (
+            <>
+              <button disabled={busy === focus.id} onClick={() => approve(focus, true)}
+                className='text-sm font-bold px-5 min-h-[44px] rounded-xl bg-navy text-white disabled:opacity-50'>Approve parish and pastor</button>
+              <button disabled={busy === focus.id} onClick={() => approve(focus, false)}
+                title='Full dashboard access, no clergy badge (business manager, lay administrator)'
+                className='text-sm font-semibold px-4 min-h-[44px] rounded-xl border border-navy text-navy disabled:opacity-50'>Approve, not clergy</button>
+            </>
+          )}
+        </div>
+        <p className='text-xs text-gray-500 mt-3'>Something off? Decline it in the list below.</p>
+      </div>
+    )}
     <div className='bg-white rounded-xl border border-amber-200 shadow-sm p-4 mt-4'>
       <h3 className='text-sm font-bold text-navy mb-3'>Pending parish applications ({rows.length})</h3>
       <div className='space-y-2'>
@@ -1180,6 +1230,7 @@ function PendingPastors() {
         ))}
       </div>
     </div>
+    </>
   )
 }
 

@@ -15,6 +15,7 @@ import { canPurchaseInApp } from '../lib/platform'
 import { greetingName } from '../utils/text'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import FindParish from '../components/onboarding/FindParish'
+import { invalidateFollowedParishesCache } from '../hooks/useParish'
 
 const PARISH_COLS = 'id, name, city, state'
 
@@ -72,6 +73,7 @@ export default function OnboardingPage() {
       { parish_id: p.id, user_id: user.id },
       { onConflict: 'parish_id,user_id' }
     )
+    invalidateFollowedParishesCache()
     // Not on inFold yet: the card below asks before contacting the parish
   }
 

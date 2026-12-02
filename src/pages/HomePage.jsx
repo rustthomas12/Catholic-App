@@ -20,8 +20,8 @@ import TodayBand from '../components/home/TodayBand'
 import GuideStrip from '../components/home/GuideStrip'
 import { greetingName } from '../utils/text'
 import { HomeParishWelcome } from '../components/parish/ParishWelcome'
+import FollowMoreBanner from '../components/parish/FollowMoreBanner'
 
-const WELCOME_DISMISSED_KEY = 'parish_welcome_dismissed'
 
 // Empty-feed wording per filter (a parish member looking at an empty Prayer
 // filter was told to "find my parish")
@@ -56,9 +56,6 @@ export default function HomePage() {
   const { memberships, loading: groupsLoading } = useGroupMemberships()
   const groups = useMemo(() => memberships.slice(0, 6).map(m => m.group), [memberships])
   const groupsLoaded = !groupsLoading
-  const [dismissed, setDismissed] = useState(() =>
-    localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
-  )
   // Other screens can open Home on a filter (e.g. the prayer wall → Prayer)
   const homeLocation = useLocation()
   const [activeFilter, setActiveFilter] = useState(() =>
@@ -72,14 +69,13 @@ export default function HomePage() {
   const { readings: homeReadings, loading: readingsLoading, error: readingsError,
           liturgicalInfo, feastInfo, todayFormatted } = useReadings(i18n.language)
   const firstName = greetingName(profile?.full_name) || 'Friend'
+  // No parish yet: always offer to add one. Otherwise, a nudge to follow
+  // more parishes during someone's first month.
   const isNewUser = profile?.created_at &&
-    differenceInDays(new Date(), new Date(profile.created_at)) <= 7
+    differenceInDays(new Date(), new Date(profile.created_at)) <= 30
+  const showParishBanner = !communitiesLoading && (myParishes.length === 0 || isNewUser)
 
 
-  function dismissWelcome() {
-    localStorage.setItem(WELCOME_DISMISSED_KEY, '1')
-    setDismissed(true)
-  }
 
   return (
     <div className="min-h-screen bg-cream md:pl-60">
@@ -103,30 +99,8 @@ export default function HomePage() {
           </>}
         />
 
-        {/* Welcome card (first 7 days) */}
-        {isNewUser && !dismissed && (
-          <div className="bg-navy mx-0 px-4 py-5 relative overflow-hidden">
-            <svg className="absolute right-4 top-4 w-16 h-20 opacity-10 fill-gold" viewBox="0 0 40 56">
-              <path d="M17 0h6v16h16v6H23v34h-6V22H0v-6h17z"/>
-            </svg>
-            <button aria-label={t('actions.close')} onClick={dismissWelcome}
-              className="absolute top-3 right-3 text-white/50 hover:text-white p-1 min-h-[44px] min-w-[44px] flex items-center justify-center">
-              <XMarkIcon className="w-5 h-5" />
-            </button>
-            <p className="text-gold text-sm font-semibold mb-1">{t('home.welcome_to', 'Welcome to inFold')}</p>
-            <p className="text-white font-bold text-lg mb-3">{t('home.welcome_waiting', 'Welcome, {{name}}! Your parish community is waiting.', { name: firstName })}</p>
-            <div className="flex gap-2 flex-wrap">
-              <Link to={profile?.parish_id ? `/parish/${profile.parish_id}` : '/directory'}
-                className="bg-gold text-navy text-sm font-semibold px-4 py-2 rounded-lg min-h-[40px] flex items-center">
-                {profile?.parish_id ? t('home.go_to_my_parish', 'Go to my parish') : t('home.find_my_parish', 'Find my parish')}
-              </Link>
-              <Link to="/groups"
-                className="bg-white/10 text-white text-sm font-medium px-4 py-2 rounded-lg min-h-[40px] flex items-center hover:bg-white/20 transition-colors">
-                {t('home.browse_groups', 'Browse groups')}
-              </Link>
-            </div>
-          </div>
-        )}
+        {/* Follow more parishes (or add one, if onboarding was skipped) */}
+        {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} />}
 
         {/* Today's Gospel and your parishes: one slim band, so the feed
             starts on the first screen */}
@@ -241,24 +215,7 @@ export default function HomePage() {
 
         {/* Right: sidebar cards */}
         <div className="w-80 flex-shrink-0 flex flex-col gap-4">
-          {/* Welcome card */}
-          {isNewUser && !dismissed && (
-            <div className="bg-navy rounded-2xl p-5 relative overflow-hidden">
-              <svg className="absolute right-4 top-4 w-16 h-20 opacity-10 fill-gold" viewBox="0 0 40 56">
-                <path d="M17 0h6v16h16v6H23v34h-6V22H0v-6h17z"/>
-              </svg>
-              <button aria-label={t('actions.close')} onClick={dismissWelcome}
-                className="absolute top-3 right-3 text-white/50 hover:text-white p-1">
-                <XMarkIcon className="w-5 h-5" />
-              </button>
-              <p className="text-gold text-sm font-semibold mb-1">{t('home.welcome', 'Welcome')}</p>
-              <p className="text-white font-bold text-base mb-3">{t('home.welcome_name', 'Welcome, {{name}}!', { name: firstName })}</p>
-              <Link to={profile?.parish_id ? `/parish/${profile.parish_id}` : '/directory'}
-                className="block bg-gold text-navy text-sm font-semibold px-4 py-2 rounded-lg text-center">
-                {profile?.parish_id ? t('home.go_to_my_parish', 'Go to my parish') : t('home.find_my_parish', 'Find my parish')}
-              </Link>
-            </div>
-          )}
+          {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
 
           {/* Admin quick access */}
           {hasAnyAdminAccess && <AdminQuickAccess

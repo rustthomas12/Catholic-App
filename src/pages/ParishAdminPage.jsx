@@ -935,59 +935,27 @@ function MassAndConfessionTab(props) {
   return (
     <div className="space-y-6">
       <MassTimesTab {...props} />
-      <ConfessionTimesCard {...props} />
+      {/* Same rows as Mass times (migration 122 made confession_times jsonb) */}
+      <MassTimesTab {...props} field="confession_times" title="Confession Times" noun="Confession times"
+        defaults={['Saturday', 'Weekdays', 'By appointment']}
+        timePlaceholder="e.g. 3:00–3:45 PM, or call the parish office" />
     </div>
   )
 }
 
-function ConfessionTimesCard({ parishId, parish, setParish }) {
-  const [text, setText] = useState(parish?.confession_times ?? '')
-  const [saving, setSaving] = useState(false)
-  async function save() {
-    setSaving(true)
-    const { data, error } = await supabase.from('parishes')
-      .update({ confession_times: text.trim() || null }).eq('id', parishId).select().single()
-    setSaving(false)
-    if (error) { toast.error('Could not save Confession times.'); return }
-    setParish(data)
-    toast.success('Confession times updated.')
-  }
-  return (
-    <div>
-      <h2 className="font-bold text-navy mb-2">Confession Times</h2>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-2">
-        <label htmlFor="confession-times" className="text-xs font-semibold text-gray-500 block">When can people go to Confession?</label>
-        <textarea id="confession-times" rows={3} value={text} onChange={e => setText(e.target.value.slice(0, 500))}
-          placeholder="e.g. Saturdays 3:00–3:45 PM, or by appointment (call the parish office)"
-          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy" />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-500">Shown on the parish page under Mass times. {text.length}/500</span>
-          <button type="button" onClick={save} disabled={saving || (text.trim() || null) === (parish?.confession_times ?? null)}
-            className="px-5 min-h-[40px] bg-gold text-navy text-sm font-bold rounded-xl disabled:opacity-50">
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function MassTimesTab({ parishId, parish, setParish }) {
-  // mass_times stored as JSON object { day: times } or plain text
+function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title = 'Mass Times', noun = 'Mass times',
+  defaults = ['Sunday', 'Saturday', 'Weekdays', 'Holy Day'], timePlaceholder = 'e.g. 7:00 AM, 10:00 AM, 12:00 PM' }) {
+  // Stored as a JSON object { day: times } (older rows: array or plain text)
+  const value = parish?.[field]
   const [editMode, setEditMode] = useState(false)
   const [saving, setSaving] = useState(false)
 
   // Editable as structured rows
-  const defaultRows = [
-    { day: 'Sunday', time: '' },
-    { day: 'Saturday', time: '' },
-    { day: 'Weekdays', time: '' },
-    { day: 'Holy Day', time: '' },
-  ]
+  const defaultRows = defaults.map(day => ({ day, time: '' }))
 
   function parseExisting() {
-    if (!parish?.mass_times) return defaultRows
-    const mt = parish.mass_times
+    if (!value) return defaultRows
+    const mt = value
     // Object format: { Sunday: '8:00 AM, 10:00 AM', ... }
     if (typeof mt === 'object' && !Array.isArray(mt)) {
       return Object.entries(mt).map(([day, time]) => ({ day, time: String(time) }))
@@ -1003,7 +971,7 @@ function MassTimesTab({ parishId, parish, setParish }) {
     }
     // Plain string: show as single row
     if (typeof mt === 'string') {
-      return [{ day: 'All Masses', time: mt }]
+      return [{ day: field === 'mass_times' ? 'All Masses' : 'Times', time: mt }]
     }
     return defaultRows
   }
@@ -1035,17 +1003,17 @@ function MassTimesTab({ parishId, parish, setParish }) {
     }
     const { data, error } = await supabase
       .from('parishes')
-      .update({ mass_times: Object.keys(massTimesObj).length ? massTimesObj : null })
+      .update({ [field]: Object.keys(massTimesObj).length ? massTimesObj : null })
       .eq('id', parishId)
       .select()
       .single()
 
     if (error) {
-      toast.error('Could not save mass times.')
+      toast.error(`Could not save ${noun}.`)
     } else {
       setParish(data)
       setEditMode(false)
-      toast.success('Mass times updated.')
+      toast.success(`${noun} updated.`)
     }
     setSaving(false)
   }
@@ -1053,7 +1021,7 @@ function MassTimesTab({ parishId, parish, setParish }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold text-navy">Mass Times</h2>
+        <h2 className="font-bold text-navy">{title}</h2>
         {!editMode && (
           <button
             onClick={() => { setRows(parseExisting()); setEditMode(true) }}
@@ -1074,14 +1042,14 @@ function MassTimesTab({ parishId, parish, setParish }) {
                   value={row.day}
                   onChange={e => updateRow(i, 'day', e.target.value)}
                   placeholder="Day"
-                  aria-label={`Day, row ${i + 1}`}
+                  aria-label={`${title}: day, row ${i + 1}`}
                   className="w-24 sm:w-32 flex-shrink-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
                 <input
                   value={row.time}
                   onChange={e => updateRow(i, 'time', e.target.value)}
-                  placeholder="e.g. 7:00 AM, 10:00 AM, 12:00 PM"
-                  aria-label={`Times, row ${i + 1}`}
+                  placeholder={timePlaceholder}
+                  aria-label={`${title}: times, row ${i + 1}`}
                   className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
                 <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
@@ -1103,9 +1071,9 @@ function MassTimesTab({ parishId, parish, setParish }) {
               </button>
             </div>
           </div>
-        ) : parish?.mass_times && typeof parish.mass_times === 'object' && !Array.isArray(parish.mass_times) && Object.keys(parish.mass_times).length ? (
+        ) : value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length ? (
           <div className="divide-y divide-gray-50">
-            {Object.entries(parish.mass_times).map(([day, time]) => (
+            {Object.entries(value).map(([day, time]) => (
               <div key={day} className="px-4 py-3 flex items-start gap-4">
                 <span className="text-xs font-bold text-gray-500 uppercase w-24 flex-shrink-0 pt-0.5">{day}</span>
                 <span className="text-sm text-navy">{String(time)}</span>
@@ -1114,7 +1082,7 @@ function MassTimesTab({ parishId, parish, setParish }) {
           </div>
         ) : (
           <div className="p-6 text-center">
-            <p className="text-gray-500 text-sm">No mass times set. Click Edit to add them.</p>
+            <p className="text-gray-500 text-sm">No {noun} set. Click Edit to add them.</p>
           </div>
         )}
       </div>

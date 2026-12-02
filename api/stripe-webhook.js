@@ -323,10 +323,10 @@ export default async function handler(req, res) {
               const roleLabel = { pastor: 'Pastor', staff: 'Parish staff', clergy: 'Other clergy' }[meta.applicant_role] || 'Pastor'
               const resendKey = process.env.RESEND_API_KEY
               if (resendKey && resendKey !== 're_placeholder') {
-                const approvalSQL =
-                  "INSERT INTO parish_admins (parish_id, user_id, role)\nVALUES ('" +
-                  parishId + "', '" + adminUserId + "', 'admin')\nON CONFLICT (parish_id, user_id) DO UPDATE SET role = 'admin';\n\n" +
-                  "UPDATE profiles SET pending_pastor_parish_id = NULL WHERE id = '" + adminUserId + "';"
+                // One button: opens Platform Admin on this application, where
+                // a single click approves the parish and its admin. (A link
+                // can't approve by itself: mail scanners open every link.)
+                const reviewUrl = APP_URL + '/admin?verify=' + encodeURIComponent(adminUserId)
                 await fetch('https://api.resend.com/emails', {
                   method: 'POST',
                   headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' },
@@ -337,7 +337,7 @@ export default async function handler(req, res) {
                     html:
                       '<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto">' +
                       '<div style="background:#1B2A4A;padding:20px;border-radius:8px 8px 0 0">' +
-                      '<h2 style="color:#C9A84C;margin:0">Pastor Application — Verification Needed</h2></div>' +
+                      '<h2 style="color:#C9A84C;margin:0">Verify ' + esc(parish?.name || 'a parish') + '</h2></div>' +
                       '<div style="padding:24px;border:1px solid #e5e5e5;border-top:none;border-radius:0 0 8px 8px">' +
                       '<table style="width:100%;border-collapse:collapse">' +
                       '<tr><td style="padding:6px 0;color:#888;width:140px">Applicant</td><td>' + esc(priest?.full_name || 'Unknown') + '</td></tr>' +
@@ -354,9 +354,8 @@ export default async function handler(req, res) {
                       '<tr><td style="padding:6px 0;color:#888">Stripe Customer</td><td>' + customerId + '</td></tr>' +
                       '</table>' +
                       '<hr style="border:none;border-top:1px solid #C9A84C;margin:20px 0"/>' +
-                      '<p style="font-size:13px;color:#555"><strong>Approve or decline in Platform Admin, Role Management</strong> (' + APP_URL + '/admin). ' +
-                      'Staff are approved without the clergy badge. Fallback SQL:</p>' +
-                      '<pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap">' + approvalSQL + '</pre>' +
+                      '<p style="margin:24px 0 8px"><a href="' + reviewUrl + '" style="display:inline-block;background:#C9A84C;color:#1B2A4A;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:8px">Review and approve →</a></p>' +
+                      '<p style="font-size:12px;color:#888;margin:0">Opens Platform Admin with this application. One click there confirms the parish is good to go and that ' + esc(priest?.full_name || 'they') + ' can manage it. You can also decline there.</p>' +
                       '</div></div>',
                   }),
                 })

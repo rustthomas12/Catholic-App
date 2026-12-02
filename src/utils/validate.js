@@ -12,7 +12,9 @@ export function checkEmail(raw) {
 
 /** http(s) only; bare domains get https:// */
 export function checkUrl(raw, label = 'link') {
-  let value = (raw || '').trim()
+  // Web addresses never contain spaces ("test parish.org" → testparish.org);
+  // some browsers would otherwise save https://test%20parish.org
+  let value = (raw || '').replace(/\s+/g, '')
   if (!value) return { value: null, error: null }
   if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = `https://${value}`
   try {

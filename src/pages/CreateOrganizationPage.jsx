@@ -235,8 +235,10 @@ export default function CreateOrganizationPage() {
               <input
                 value={form.website}
                 onChange={e => handleChange('website', e.target.value)}
-                placeholder="https://example.org"
-                type="url"
+                placeholder="example.org"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
               />
             </div>
