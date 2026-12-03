@@ -6,6 +6,7 @@ import { useUnreadDMCount } from '../lib/dmBadge'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useAdminAccess } from '../hooks/useAdminAccess'
+import { markAppReady } from '../lib/appReady'
 import { useMyCommunities } from '../hooks/useMyCommunities'
 import { useGroupMemberships } from '../hooks/useGroups.js'
 import { differenceInDays } from 'date-fns'
@@ -65,6 +66,10 @@ export default function HomePage() {
   const { parishes: myParishes, orgs: myOrgs, loading: communitiesLoading } = useMyCommunities()
   const hasCommunity = myParishes.length > 0 || myOrgs.length > 0
   const hasAnyMembership = hasCommunity || groups.length > 0
+  // The startup logo screen waits for the feed. With nothing joined there is
+  // no feed, so lift it here (it used to stay up for its full 4 seconds).
+  const nothingJoined = groupsLoaded && !communitiesLoading && !hasAnyMembership
+  useEffect(() => { if (nothingJoined) markAppReady() }, [nothingJoined])
 
   const { readings: homeReadings, loading: readingsLoading, error: readingsError,
           liturgicalInfo, feastInfo, todayFormatted } = useReadings(i18n.language)
@@ -149,6 +154,12 @@ export default function HomePage() {
                 className="w-full bg-white border border-gray-200 text-navy text-sm font-semibold px-4 py-3 rounded-xl text-center">
                 {t('home.browse_groups', 'Browse groups')}
               </Link>
+              {parishAdminRecords.length === 0 && (
+                <Link to="/add-parish"
+                  className="w-full bg-gold/10 border border-gold/50 text-navy text-sm font-semibold px-4 py-3 rounded-xl text-center">
+                  {t('home.i_run_a_parish', 'I run a parish')}
+                </Link>
+              )}
             </div>
           </div>
         ) : (
@@ -196,6 +207,12 @@ export default function HomePage() {
                   className="bg-white border border-gray-200 text-navy text-sm font-semibold px-5 py-2.5 rounded-xl">
                   {t('home.browse_groups', 'Browse groups')}
                 </Link>
+                {parishAdminRecords.length === 0 && (
+                  <Link to="/add-parish"
+                    className="bg-gold/10 border border-gold/50 text-navy text-sm font-semibold px-5 py-2.5 rounded-xl">
+                    {t('home.i_run_a_parish', 'I run a parish')}
+                  </Link>
+                )}
               </div>
             </div>
           ) : (

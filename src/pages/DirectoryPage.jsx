@@ -423,6 +423,8 @@ export default function DirectoryPage() {
 
         <div className="px-4 pt-4 space-y-6">
 
+          {user && <BringParishCard />}
+
           {/* ── Discovery banner (shown to users following < 3 parishes) ── */}
           {user && (
             <DirectoryDiscoveryBanner followedCount={followedParishes.length} />
@@ -631,8 +633,6 @@ export default function DirectoryPage() {
           {user && userLocation && (
             <NearbyEventSuggestions userLocation={userLocation} />
           )}
-
-          {user && <BringParishCard />}
 
         </div>
       </div>

@@ -67,8 +67,8 @@ export default function FollowMoreBanner({ hasParish, className = '' }) {
             </button>
           )}
           {!parishAdminRecords.length && (
-            <Link to="/add-parish" className="text-white text-sm font-medium underline underline-offset-2 px-1 min-h-[40px] flex items-center">
-              {t('home.staff_link', 'Pastor or parish admin?')}
+            <Link to="/add-parish" className="bg-white/10 border border-white/30 text-white text-sm font-semibold px-4 rounded-lg min-h-[40px] flex items-center hover:bg-white/20">
+              {t('home.i_run_a_parish', 'I run a parish')}
             </Link>
           )}
         </div>
