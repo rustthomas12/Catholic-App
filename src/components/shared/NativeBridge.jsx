@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App as CapApp } from '@capacitor/app'
 import { FirebaseMessaging } from '@capacitor-firebase/messaging'
@@ -22,11 +22,34 @@ function stripHash(path) {
   return i === -1 ? path : path.slice(0, i)
 }
 
+// The link the app was opened with stays available for as long as it runs.
+// Follow it once (remembered across reloads, forgotten when the app closes).
+const LAUNCH_KEY = 'infold-launch-url'
+function isNewLaunch(url) {
+  try {
+    if (sessionStorage.getItem(LAUNCH_KEY) === url) return false
+    sessionStorage.setItem(LAUNCH_KEY, url)
+  } catch { /* storage blocked: the effect below still runs only once */ }
+  return true
+}
+
 export default function NativeBridge() {
-  const navigate = useNavigate()
+  // useNavigate() returns a new function on every screen change. Depending on
+  // it re-ran all of this each time, which followed the launch link again:
+  // after a parish QR code, every tap led straight back to the join page.
+  const latestNavigate = useRef(null)
+  const currentNavigate = useNavigate()
+  useEffect(() => { latestNavigate.current = currentNavigate })
 
   useEffect(() => {
+    const navigate = (...args) => latestNavigate.current(...args)
+    let last = { url: null, at: 0 }
+
     async function handleUrl(url) {
+      // Opening from closed can report the same link twice at once
+      if (url === last.url && Date.now() - last.at < 3000) return
+      last = { url, at: Date.now() }
+
       const path = deepLinkToPath(url)
       if (!path) return
 
@@ -78,7 +101,7 @@ export default function NativeBridge() {
     }
 
     // Cold start from a link
-    CapApp.getLaunchUrl().then((res) => { if (res?.url) handleUrl(res.url) })
+    CapApp.getLaunchUrl().then((res) => { if (res?.url && isNewLaunch(res.url)) handleUrl(res.url) })
 
     const subs = [
       CapApp.addListener('appUrlOpen', ({ url }) => { handleUrl(url) }),
@@ -124,7 +147,7 @@ export default function NativeBridge() {
       subs.forEach((s) => s.then((h) => h.remove()))
       document.removeEventListener('click', onClick)
     }
-  }, [navigate])
+  }, [])
 
   return null
 }
