@@ -28,7 +28,7 @@ export default function FindParish({ onSelect }) {
   const [zip, setZip] = useState('')
   const [results, setResults] = useState(null) // null = nothing searched yet
   const [searching, setSearching] = useState(false)
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState(null) // null | 'member' | 'staff'
   const codeId = useId()
   const zipId = useId()
 
@@ -164,28 +164,40 @@ export default function FindParish({ onSelect }) {
       ))}
 
       {asking ? (
-        <RequestParish onClose={() => setAsking(false)} />
+        <RequestParish key={asking} staff={asking === 'staff'} onClose={() => setAsking(null)} />
       ) : (
-        <button type="button" onClick={() => setAsking(true)}
-          className="w-full text-sm text-navy font-semibold underline underline-offset-2 hover:text-gold-deep min-h-[44px]">
-          {t('auth:onb.dont_see_parish', "Don't see your parish?")}
-        </button>
+        <div className="text-center">
+          <button type="button" onClick={() => setAsking('member')}
+            className="w-full text-sm text-navy font-semibold underline underline-offset-2 hover:text-gold-deep min-h-[44px]">
+            {t('auth:onb.dont_see_parish', "Don't see your parish?")}
+          </button>
+          <button type="button" onClick={() => setAsking('staff')}
+            className="w-full text-sm text-gray-600 hover:text-navy min-h-[44px]">
+            {t('auth:onb.staff_q', 'Pastor or parish staff?')}{' '}
+            <span className="text-navy font-semibold underline underline-offset-2">{t('auth:onb.staff_link', 'Add your parish')}</span>
+          </button>
+        </div>
       )}
     </div>
   )
 }
 
-function RequestParish({ onClose }) {
+// Two short forms: a parishioner asking for their parish, or someone who
+// works there applying for it. Both reach Admin → Parishes; an application
+// has no requested_by, so it isn't counted as a parishioner asking.
+const ROLES = [['pastor', 'Pastor'], ['clergy', 'Other clergy'], ['staff', 'Parish staff']]
+
+function RequestParish({ staff, onClose }) {
   const { t } = useTranslation('auth')
   const { user, profile } = useAuth()
-  const [form, setForm] = useState({ name: '', city: '', state: '' })
+  const [form, setForm] = useState({ name: '', city: '', state: '', role: 'pastor', email: user?.email ?? '', phone: '' })
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [asked, setAsked] = useState(null) // how many have asked for it, them included
   const [error, setError] = useState('')
-  const ids = { name: useId(), city: useId(), state: useId() }
+  const ids = { name: useId(), city: useId(), state: useId(), role: useId(), email: useId(), phone: useId() }
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const ready = form.name.trim() && form.city.trim() && form.state
+  const ready = form.name.trim() && form.city.trim() && form.state && (!staff || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
 
   async function submit(e) {
     e.preventDefault()
@@ -197,11 +209,18 @@ function RequestParish({ onClose }) {
       city: form.city.trim(),
       state: form.state,
       contact_name: profile?.full_name || null,
-      contact_email: user?.email || 'unknown@getinfold.app',
-      requested_by: user?.id ?? null,
-      notes: 'Asked for by a parishioner during sign-up.',
+      ...(staff ? {
+        contact_email: form.email.trim(),
+        contact_phone: form.phone.trim() || null,
+        notes: `${ROLES.find(r => r[0] === form.role)[1]}, applying from the app.`,
+      } : {
+        contact_email: user?.email || 'unknown@getinfold.app',
+        requested_by: user?.id ?? null,
+        notes: 'Asked for by a parishioner during sign-up.',
+      }),
     })
     if (err) { setSending(false); setError(t('auth:onb.request_failed', "Couldn't send that. Please try again.")); return }
+    if (staff) { setSending(false); setSent(true); return }
     const { data: n } = await supabase.rpc('parish_request_count', { p_name: form.name.trim(), p_city: form.city.trim(), p_state: form.state })
     setAsked(typeof n === 'number' ? n : null)
     setSending(false)
@@ -211,12 +230,23 @@ function RequestParish({ onClose }) {
   // Parishioners asking their own parish is the fastest way in
   async function share() {
     const name = form.name.trim()
-    const text = t('auth:onb.share_text', "I'd love for {{name}} to be on inFold, a free app for parish announcements, events and Mass times. Parishes can sign up at getinfold.app/parishes", { name })
+    const text = t('auth:onb.share_text', "I'd love for {{name}} to be on the inFold app. I think it would be a great asset for our parish communication.\n\nHere's more about it: https://getinfold.app/parishes", { name })
     try {
       if (navigator.share) { await navigator.share({ title: `${name} on inFold`, text }); return }
       await navigator.clipboard.writeText(text)
       toast.success(t('auth:onb.share_copied', 'Message copied. Paste it in an email or text to your parish office.'))
     } catch { /* closed the share sheet */ }
+  }
+
+  if (sent && staff) {
+    return (
+      <div className="rounded-xl bg-green-50 border border-green-200 p-3 flex gap-2" role="status">
+        <CheckCircleIcon className="w-5 h-5 text-green-700 flex-shrink-0" />
+        <p className="text-sm text-green-900">
+          {t('auth:onb.staff_sent', "Thank you! We'll email {{email}} within 1–2 business days to set up {{name}}. You can keep using inFold in the meantime.", { email: form.email.trim(), name: form.name.trim() })}
+        </p>
+      </div>
+    )
   }
 
   if (sent) {
@@ -244,7 +274,9 @@ function RequestParish({ onClose }) {
   return (
     <form onSubmit={submit} className="rounded-xl bg-lightbg p-3 space-y-2.5">
       <p className="text-sm text-navy">
-        {t('auth:onb.request_intro', "They're probably not registered with us yet. Tell us which parish, and we'll reach out to them!")}
+        {staff
+          ? t('auth:onb.staff_intro', "Tell us about your parish and we'll set it up with you.")
+          : t('auth:onb.request_intro', "They're probably not registered with us yet. Tell us which parish, and we'll reach out to them!")}
       </p>
       <div>
         <label htmlFor={ids.name} className="text-xs font-semibold text-gray-600 block mb-1">{t('auth:onb.parish_name', 'Parish name')}</label>
@@ -263,6 +295,24 @@ function RequestParish({ onClose }) {
           </select>
         </div>
       </div>
+      {staff && (
+        <>
+          <div>
+            <label htmlFor={ids.role} className="text-xs font-semibold text-gray-600 block mb-1">{t('auth:onb.staff_role', 'Your role')}</label>
+            <select id={ids.role} value={form.role} onChange={set('role')} className={input}>
+              {ROLES.map(([k, label]) => <option key={k} value={k}>{t(`auth:onb.role_${k}`, label)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor={ids.email} className="text-xs font-semibold text-gray-600 block mb-1">{t('auth:onb.staff_email', 'Best email to reach you')}</label>
+            <input id={ids.email} type="email" value={form.email} onChange={set('email')} required maxLength={254} className={input} autoComplete="email" />
+          </div>
+          <div>
+            <label htmlFor={ids.phone} className="text-xs font-semibold text-gray-600 block mb-1">{t('auth:onb.staff_phone', 'Phone (optional)')}</label>
+            <input id={ids.phone} type="tel" value={form.phone} onChange={set('phone')} maxLength={40} className={input} autoComplete="tel" />
+          </div>
+        </>
+      )}
       {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onClose} className="flex-1 text-sm text-gray-600 rounded-xl border border-gray-200 bg-white min-h-[44px]">
@@ -270,7 +320,7 @@ function RequestParish({ onClose }) {
         </button>
         <button type="submit" disabled={!ready || sending}
           className="flex-[2] text-sm font-bold text-white bg-navy rounded-xl min-h-[44px] disabled:opacity-50">
-          {sending ? t('auth:onb.sending', 'Sending…') : t('auth:onb.send_request', 'Ask them to join')}
+          {sending ? t('auth:onb.sending', 'Sending…') : staff ? t('auth:onb.staff_send', 'Send application') : t('auth:onb.send_request', 'Ask them to join')}
         </button>
       </div>
     </form>

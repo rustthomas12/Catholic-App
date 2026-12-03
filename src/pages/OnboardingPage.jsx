@@ -9,7 +9,6 @@ import Button from '../components/shared/Button'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import { toast } from '../components/shared/Toast'
 import { LogoMark } from '../components/shared/Logo'
-import { canPurchaseInApp } from '../lib/platform'
 import { greetingName } from '../utils/text'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import FindParish from '../components/onboarding/FindParish'
@@ -196,15 +195,6 @@ export default function OnboardingPage() {
                 onClick={() => totalSteps > 1 ? setStep(2) : finish()}>
                 {totalSteps > 1 ? t('onboarding.continue') : t('auth:onb.done', 'Go to inFold')}
               </Button>
-
-              {/* Pastors and parish staff: the paid setup is web-only */}
-              {canPurchaseInApp && (
-                <button type="button"
-                  onClick={async () => { await updateProfile({ onboarding_completed: true }); navigate('/pastor-setup') }}
-                  className="text-sm text-navy font-semibold underline underline-offset-2 min-h-[44px]">
-                  {t('auth:onb.run_a_parish', 'Run a parish? Set it up on inFold →')}
-                </button>
-              )}
             </div>
           )}
 

@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
 import { isAndroid, isNative } from './platform'
+import { canUseGoogleButton, loadGoogle } from './googleSignIn'
 
 // Sign-up helpers shared by SignupPage and OAuthButtons
 
 let _providers = null
 export function useOAuthProviders() {
-  const [providers, setProviders] = useState(_providers ?? { apple: false, google: false })
+  // Both are on, so show them at once; the check below only takes one away if
+  // it was switched off. (Waiting for it made the buttons pop in late.)
+  const [providers, setProviders] = useState(_providers ?? { apple: true, google: true })
+  // Fetch Google's button / wake the phone's sign-in while they read the page
+  useEffect(() => {
+    if (isNative) import('./nativeSignIn').then(m => m.warmUp()).catch(() => {})
+    else if (canUseGoogleButton()) loadGoogle().catch(() => {})
+  }, [])
   useEffect(() => {
     if (_providers) return
     const url = import.meta.env.VITE_SUPABASE_URL
