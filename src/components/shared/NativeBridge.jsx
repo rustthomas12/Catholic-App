@@ -5,6 +5,7 @@ import { FirebaseMessaging } from '@capacitor-firebase/messaging'
 import { supabaseAuth } from '../../lib/supabase'
 import { APP_ORIGIN, isAndroid, closeExternal, deepLinkToPath, openExternal, parseAuthTokens } from '../../lib/platform'
 import { toast } from './Toast'
+import { appleTokenFrom, saveAppleLink } from '../../lib/appleLink'
 import { isAuthLinkError, setAuthNotice } from '../../lib/authNotice'
 
 // ── Native app glue (iOS / Android only) ──────────────────
@@ -46,7 +47,7 @@ export default function NativeBridge() {
       // Supabase auth links (signup confirmation, password recovery)
       const tokens = parseAuthTokens(url)
       if (tokens) {
-        const { error } = await supabaseAuth.auth.setSession({
+        const { data, error } = await supabaseAuth.auth.setSession({
           access_token: tokens.access_token,
           refresh_token: tokens.refresh_token,
         })
@@ -55,6 +56,9 @@ export default function NativeBridge() {
           navigate('/login', { replace: true })
           return
         }
+        // Apple sign-in on Android comes back this way too
+        const apple = appleTokenFrom({ provider_refresh_token: tokens.provider_refresh_token, user: data?.user })
+        if (apple) saveAppleLink({ refresh_token: apple })
         navigate(tokens.type === 'recovery' ? '/reset-password' : stripHash(path), { replace: true })
         return
       }

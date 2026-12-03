@@ -54,7 +54,7 @@ describe('deepLinkToPath', () => {
 describe('parseAuthTokens', () => {
   it('reads Supabase implicit-flow tokens from the fragment', () => {
     expect(parseAuthTokens('infold://reset-password#access_token=AT&refresh_token=RT&type=recovery'))
-      .toEqual({ access_token: 'AT', refresh_token: 'RT', type: 'recovery' })
+      .toEqual({ access_token: 'AT', refresh_token: 'RT', type: 'recovery', provider_refresh_token: null })
   })
 
   it('returns null without both tokens', () => {

@@ -19,6 +19,22 @@ export default async function handler(req, res) {
   if (!userId) return res.status(401).json({ error: 'Could not identify user' })
 
   try {
+    // 0. Disconnect Sign in with Apple (Apple's rule for account deletion).
+    //    Needs the person's own session, so before the ban. If Apple can't be
+    //    reached the deletion still goes ahead.
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/apple-link`, {
+        method: 'POST',
+        headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'disconnect' }),
+        signal: AbortSignal.timeout(15000),
+      })
+      const out = await r.json().catch(() => ({}))
+      if (!r.ok || !out.ok) console.error('delete-account: Apple not disconnected:', r.status, out.error || `${out.revoked}/${out.saved}`)
+    } catch (err) {
+      console.error('delete-account: Apple not disconnected:', err.message)
+    }
+
     // 1. Soft-delete the profile and free the username so it can be re-registered.
     //    A database trigger then hides the user's content immediately, and a
     //    nightly job erases the account 90 days later (migration 029).
@@ -61,6 +77,15 @@ export default async function handler(req, res) {
       const err = await banRes.json().catch(() => ({}))
       throw new Error(err.message || `Failed to deactivate account (${banRes.status})`)
     }
+
+    // 3. Let go of the Apple / Google link (migration 125), so signing in with
+    //    it again starts a new account instead of meeting this blocked one
+    const idRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/release_oauth_identities`, {
+      method: 'POST',
+      headers: { 'apikey': SERVICE_KEY, 'Authorization': `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: userId }),
+    })
+    if (!idRes.ok) console.error('delete-account: Apple / Google link kept:', idRes.status, await idRes.text().catch(() => ''))
 
     return res.status(200).json({ success: true })
   } catch (err) {
