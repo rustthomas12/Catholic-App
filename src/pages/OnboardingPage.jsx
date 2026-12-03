@@ -59,11 +59,12 @@ export default function OnboardingPage() {
   async function selectParish(p) {
     setParish((await withInfoldFlag([p]))[0])
     // Save to profile and follow
-    await updateProfile({ parish_id: p.id })
-    await supabase.from('parish_follows').upsert(
+    const { error } = await updateProfile({ parish_id: p.id })
+    const { error: followError } = error ? { error } : await supabase.from('parish_follows').upsert(
       { parish_id: p.id, user_id: user.id },
       { onConflict: 'parish_id,user_id' }
     )
+    if (followError) { setParish(null); toast.error(t('auth:pj.failed', "Couldn't join that parish. Please try again.")); return }
     invalidateFollowedParishesCache()
     // Not on inFold yet: the card below asks before contacting the parish
   }
@@ -96,13 +97,14 @@ export default function OnboardingPage() {
     setJoiningGroup(null)
   }
 
+  // Saved first: Home sends anyone who hasn't finished onboarding back here,
+  // so leaving before the save made Skip need two taps
+  const [leaving, setLeaving] = useState(false)
   async function finish() {
-    await updateProfile({ onboarding_completed: true })
-    navigate('/', { replace: true })
-  }
-
-  function skip() {
-    updateProfile({ onboarding_completed: true })
+    setLeaving(true)
+    const { error } = await updateProfile({ onboarding_completed: true })
+    setLeaving(false)
+    if (error) { toast.error(t('common:status.error', 'Something went wrong')); return }
     navigate('/', { replace: true })
   }
 
@@ -112,7 +114,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-cream flex flex-col">
       {/* Skip */}
       <div className="flex justify-end p-4">
-        <button onClick={skip} className="text-sm text-gray-500 hover:text-navy transition-colors min-h-[44px] px-2">
+        <button onClick={finish} disabled={leaving} className="text-sm text-gray-500 hover:text-navy transition-colors min-h-[44px] px-2 disabled:opacity-50">
           {t('auth:onb.skip', 'Skip')}
         </button>
       </div>
@@ -191,7 +193,7 @@ export default function OnboardingPage() {
               )}
 
               <Button variant="gold" fullWidth className="min-h-[52px] text-base font-semibold"
-                disabled={groupsLoading}
+                disabled={groupsLoading || leaving}
                 onClick={() => totalSteps > 1 ? setStep(2) : finish()}>
                 {totalSteps > 1 ? t('onboarding.continue') : t('auth:onb.done', 'Go to inFold')}
               </Button>

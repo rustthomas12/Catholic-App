@@ -37,7 +37,7 @@ async function saveAppleName(user, profile) {
   if (!data || data.full_name) return
   const update = { full_name: name }
   // Made without a name (migration 124): make it from the name after all
-  if (!data.username || /^member\d+$/.test(data.username)) update.username = await pickUsername(name, '')
+  if (!data.username || /^member\d+$/.test(data.username)) update.username = await pickUsername(name)
   const { error } = await supabase.from('profiles').update(update).eq('id', user.id)
   if (error && update.username) await supabase.from('profiles').update({ full_name: name }).eq('id', user.id)
   // Also reloads the profile on screen (USER_UPDATED in useAuth)

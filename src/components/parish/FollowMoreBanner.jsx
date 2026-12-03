@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth.jsx'
 import { useTranslation } from '../../utils/i18n'
 import { supabase } from '../../lib/supabase'
 import { useAdminAccess } from '../../hooks/useAdminAccess'
+import { toast } from '../shared/Toast'
 import FindParish from '../onboarding/FindParish'
 import { invalidateFollowedParishesCache } from '../../hooks/useParish'
 
@@ -29,7 +30,8 @@ export default function FollowMoreBanner({ hasParish, className = '' }) {
 
   async function choose(p) {
     if (!profile?.parish_id) await updateProfile({ parish_id: p.id })
-    await supabase.from('parish_follows').upsert({ parish_id: p.id, user_id: user.id }, { onConflict: 'parish_id,user_id' })
+    const { error } = await supabase.from('parish_follows').upsert({ parish_id: p.id, user_id: user.id }, { onConflict: 'parish_id,user_id' })
+    if (error) { toast.error(t('auth:pj.failed', "Couldn't join that parish. Please try again.")); return }
     setFinding(false)
     invalidateFollowedParishesCache()
   }

@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
               <p className="text-gray-500 text-sm mt-1">
                 {t('auth:fp.if_account', 'If an account exists for')} <span className="font-medium text-navy">{email}</span>, {t('auth:fp.we_sent', 'we sent a reset link.')}
               </p>
-              <p className="text-gray-500 text-xs mt-2">{t('auth:fp.the_link_expires_in_1_hour', 'The link expires in 1 hour.')}</p>
+              <p className="text-gray-500 text-xs mt-2">{t('auth:fp.link_expires', 'The link expires in 24 hours.')}</p>
             </div>
             <Link to="/login" className="text-navy font-semibold text-sm hover:underline mt-2">
               {t('forgot.back_to_login')}

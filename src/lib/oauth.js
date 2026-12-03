@@ -33,11 +33,12 @@ export function useOAuthProviders() {
 }
 
 
-/** A free username from their name (they can change it in Settings) */
-export async function pickUsername(fullName, email) {
+/** A free username from their name (they can change it in Settings). Never
+ *  from their email address: it would show part of it publicly. */
+export async function pickUsername(fullName) {
   const { supabase } = await import('./supabase')
   const slug = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 14)
-  let base = slug(fullName) || slug((email || '').split('@')[0]) || 'member'
+  let base = slug(fullName) || 'member'
   if (base.length < 3) base = (base + 'member').slice(0, 8)
   const candidates = [base, ...Array.from({ length: 4 }, () => base + Math.floor(100 + Math.random() * 9900))]
   for (const c of candidates) {
