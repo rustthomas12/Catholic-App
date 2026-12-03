@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, supabaseAuth } from '../lib/supabase'
 import { authRedirectUrl } from '../lib/platform'
+import { appleTokenFrom, saveAppleLink } from '../lib/appleLink'
 import { markSuspended, AUTH_NOTICES } from '../lib/authNotice'
 import i18n, { setLanguage } from '../utils/i18n'
 import { clearParishCaches } from './useParish.js'
@@ -243,7 +244,9 @@ export function AuthProvider({ children }) {
           // and retry: one failed request used to leave the profile empty —
           // no admin links — until a reload
           const authUser = session.user
+          const appleToken = event === 'SIGNED_IN' ? appleTokenFrom(session) : null
           setTimeout(async () => {
+            if (appleToken) saveAppleLink({ refresh_token: appleToken })
             for (const wait of [0, 1000, 3000, 8000]) {
               if (wait) await new Promise(r => setTimeout(r, wait))
               if (cancelled || userIdRef.current !== authUser.id) return

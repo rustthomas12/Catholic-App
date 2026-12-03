@@ -2,6 +2,7 @@ import { isAndroid, authRedirectUrl, openExternal } from './platform'
 import { supabase, supabaseAuth } from './supabase'
 import { GOOGLE_CLIENT_ID, makeNonce } from './googleSignIn'
 import { pickUsername } from './oauth'
+import { saveAppleLink } from './appleLink'
 
 // Apple / Google sign-in inside the phone apps. The systems' own sign-in
 // sheets, except Apple on Android, which has none: that opens Apple's page in
@@ -64,7 +65,11 @@ export async function nativeSignIn(provider, path) {
     if (!result?.idToken) return { error: true }
     const { data, error } = await supabaseAuth.auth.signInWithIdToken({ provider, token: result.idToken, nonce: nonce.raw })
     if (error) return { error: true }
-    if (provider === 'apple') await saveAppleName(data.user, result.profile).catch(() => {})
+    if (provider === 'apple') {
+      // The plugin returns Apple's one-time code here (valid 5 minutes)
+      if (result.accessToken?.token) saveAppleLink({ code: result.accessToken.token })
+      await saveAppleName(data.user, result.profile).catch(() => {})
+    }
     return { error: false }
   } catch (e) {
     return { error: !isCancel(e) }

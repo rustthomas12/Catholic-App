@@ -162,7 +162,7 @@ export function deepLinkToPath(url) {
  * Extracts Supabase auth tokens from an email-confirmation / recovery link.
  * Supabase (implicit flow) puts them in the URL fragment.
  * @param {string} url
- * @returns {{access_token: string, refresh_token: string, type: string|null}|null}
+ * @returns {{access_token: string, refresh_token: string, type: string|null, provider_refresh_token: string|null}|null}
  */
 export function parseAuthTokens(url) {
   if (!url) return null
@@ -172,5 +172,5 @@ export function parseAuthTokens(url) {
   const access_token = params.get('access_token')
   const refresh_token = params.get('refresh_token')
   if (!access_token || !refresh_token) return null
-  return { access_token, refresh_token, type: params.get('type') }
+  return { access_token, refresh_token, type: params.get('type'), provider_refresh_token: params.get('provider_refresh_token') }
 }
