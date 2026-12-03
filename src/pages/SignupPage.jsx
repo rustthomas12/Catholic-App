@@ -1,4 +1,4 @@
-import { cleanCode } from '../utils/parishCode'
+import { cleanCode, OAUTH_JOIN_KEY } from '../utils/parishCode'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -57,7 +57,12 @@ export default function SignupPage() {
   const [codeNotFound, setCodeNotFound] = useState(false)
 
   useEffect(() => {
-    if (!loading && isAuthenticated) navigate('/', { replace: true })
+    if (loading || !isAuthenticated) return
+    // Signed in with Google's button after entering a parish code: the join
+    // page finishes it (and clears the note)
+    let chosen = null
+    try { chosen = cleanCode(sessionStorage.getItem(OAUTH_JOIN_KEY)) } catch { /* storage blocked */ }
+    navigate(chosen ? `/p/${chosen}` : '/', { replace: true })
   }, [isAuthenticated, loading, navigate])
 
   // Look the code up once all 6 characters are in
