@@ -24,6 +24,9 @@ async function plugin() {
   return { SocialLogin }
 }
 
+/** Gets the sign-in sheets ready, so the first tap opens them right away */
+export const warmUp = () => plugin().then(() => {})
+
 const isCancel = (e) => /cancel|dismiss|1001/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`)
 
 /** Apple tells the name only on the very first sign-in, and only to the app */

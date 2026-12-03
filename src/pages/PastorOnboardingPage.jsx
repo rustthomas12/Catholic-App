@@ -138,7 +138,8 @@ function StepParish({ onSelect }) {
 
       {query.length >= 2 && !loading && results.length === 0 && (
         <p className="text-center text-gray-500 text-sm py-4">
-          No parishes found. Try a different name or city.
+          No parishes found. Try a different name or city, or{' '}
+          <a href="https://getinfold.app/parishes#apply" className="text-navy font-semibold underline">apply to add yours</a>.
         </p>
       )}
 

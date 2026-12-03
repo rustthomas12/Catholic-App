@@ -47,12 +47,12 @@ export function useNotificationPreferences() {
       .from('notification_preferences')
       .select('*')
       .eq('user_id', user.id)
-      .single()
+      .maybeSingle()
       .then(({ data, error }) => {
-        if (error && error.code !== 'PGRST116') {
+        if (error) {
           console.error('Failed to load notification preferences:', error.message)
         }
-        // If no row exists (PGRST116 = not found): use defaults
+        // No row yet: use defaults
         if (data) setPreferences({ ...DEFAULTS, ...data })
         setLoading(false)
       })
