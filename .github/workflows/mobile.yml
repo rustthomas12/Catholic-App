@@ -225,12 +225,39 @@ jobs:
           printf '%s' "$API_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY_PATH -authenticationKeyID $API_KEY_ID -authenticationKeyIssuerID $API_ISSUER_ID"
 
+          # Built unsigned, then given a placeholder signature that only carries
+          # the entitlements; the export step signs for the store. Signing here
+          # made Xcode create a new development certificate on every run, until
+          # the account hit Apple's limit.
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/inFold.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            $AUTH archive
+            CODE_SIGNING_ALLOWED=NO archive
+          codesign --force --sign - --entitlements App/App.entitlements \
+            "$RUNNER_TEMP/inFold.xcarchive/Products/Applications/App.app"
 
+          # 1. Sign to a file and check what the store build may do
           sed "s/APPLE_TEAM_ID/$APPLE_TEAM_ID/" ../ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          sed "s#<string>upload</string>#<string>export</string>#" "$RUNNER_TEMP/ExportOptions.plist" > "$RUNNER_TEMP/ExportCheck.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/inFold.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportCheck.plist" -exportPath "$RUNNER_TEMP/check" \
+            $AUTH
+          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/App.app" > "$RUNNER_TEMP/signed.plist"
+          python3 - "$RUNNER_TEMP/signed.plist" <<'PY'
+          import plistlib, sys
+          e = plistlib.load(open(sys.argv[1], 'rb'))
+          checks = {
+              'push notifications (production)': e.get('aps-environment') == 'production',
+              'universal links': 'applinks:app.getinfold.app' in e.get('com.apple.developer.associated-domains', []),
+              'Sign in with Apple': e.get('com.apple.developer.applesignin') == ['Default'],
+              'not a debug build': not e.get('get-task-allow'),
+          }
+          for name, ok in checks.items(): print('ok     ' if ok else 'MISSING', name)
+          sys.exit(0 if all(checks.values()) else 1)
+          PY
+
+          # 2. Upload
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/inFold.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
             $AUTH
