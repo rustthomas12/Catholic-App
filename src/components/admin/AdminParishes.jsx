@@ -5,13 +5,14 @@ import {
   MagnifyingGlassIcon, PlusIcon, ArrowTopRightOnSquareIcon, BuildingLibraryIcon,
   CheckCircleIcon, XMarkIcon, UserPlusIcon,
 } from '@heroicons/react/24/outline'
-import { supabase } from '../../lib/supabase'
+import { supabase, authJsonHeaders } from '../../lib/supabase'
 import { containsIlike } from '../../utils/search'
 import { checkUrl } from '../../utils/validate'
 import { toast } from '../shared/Toast'
 import Modal from '../shared/Modal'
 import { Field } from './Customers'
 import ParishJoinCode from '../parish/ParishJoinCode'
+import { apiUrl } from '../../lib/platform'
 
 const input = 'w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy bg-white'
 const EMPTY = { name: '', diocese: '', address: '', city: '', state: '', zip: '', phone: '', email: '', website: '', description: '', is_official: true }
@@ -24,6 +25,7 @@ export default function AdminParishes() {
   const [apps, setApps] = useState(null)
   const [form, setForm] = useState(null) // { values, application }
   const [created, setCreated] = useState(null) // { parish, application }
+  const [inviteKey, setInviteKey] = useState(0) // refreshes the invite list
 
   const loadApps = useCallback(async () => {
     const { data, error } = await supabase.from('parish_applications')
@@ -97,13 +99,15 @@ export default function AdminParishes() {
         )}
       </section>
 
-      <ParishFinder highlightId={searchParams.get('parish')} />
+      <InviteStatus refreshKey={inviteKey} onResent={() => setInviteKey(k => k + 1)} />
+
+      <ParishFinder highlightId={searchParams.get('parish')} onInvited={() => setInviteKey(k => k + 1)} />
 
       {form && (
         <ParishForm initial={form.values} application={form.application} onClose={closeForm}
           onCreated={(parish) => { setCreated({ parish, application: form.application }); closeForm(); loadApps() }} />
       )}
-      {created && <Handover parish={created.parish} application={created.application} onClose={() => setCreated(null)} />}
+      {created && <Handover parish={created.parish} application={created.application} onClose={() => setCreated(null)} onInvited={() => setInviteKey(k => k + 1)} />}
     </div>
   )
 }
@@ -143,7 +147,53 @@ function AppRow({ a, onSetUp, onDismiss }) {
   )
 }
 
-function ParishFinder({ highlightId }) {
+// Invited parish admins: Joined once they've signed in, else Invited with a
+// Resend (a fresh link: the first one expires after 24 hours)
+function InviteStatus({ refreshKey, onResent }) {
+  const [rows, setRows] = useState(null)
+  const [resending, setResending] = useState(null)
+  useEffect(() => {
+    supabase.rpc('admin_parish_invites').then(({ data }) => setRows(data ?? []))
+  }, [refreshKey])
+  if (!rows?.length) return null
+  const waiting = rows.filter(r => !r.joined_at).length
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <h3 className="px-4 py-3 border-b border-gray-50 text-sm font-bold text-navy">
+        Invited parish admins {waiting > 0 && <span className="ml-1 text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">{waiting} waiting</span>}
+      </h3>
+      <ul className="divide-y divide-gray-50">
+        {rows.map(r => (
+          <li key={r.id} className="px-4 py-2.5 flex items-center gap-3 flex-wrap">
+            <div className="flex-1 min-w-[12rem]">
+              <p className="text-sm font-semibold text-navy">{r.full_name || r.email} <span className="font-normal text-gray-500">· {r.parish_name}</span></p>
+              <p className="text-[11px] text-gray-500">{r.email} · invited {format(new Date(r.invited_at), 'MMM d')}{r.send_count > 1 ? ` (sent ${r.send_count}×)` : ''}</p>
+            </div>
+            {r.joined_at ? (
+              <span className="text-xs font-semibold text-green-800 bg-green-50 rounded-full px-2.5 py-1 inline-flex items-center gap-1">
+                <CheckCircleIcon className="w-4 h-4" aria-hidden="true" /> Joined {format(new Date(r.joined_at), 'MMM d')}
+              </span>
+            ) : (
+              <>
+                <span className="text-xs font-semibold text-amber-900 bg-amber-50 rounded-full px-2.5 py-1">Invited</span>
+                <button type="button" onClick={() => setResending(r)} className="text-xs px-3 min-h-[34px] rounded-lg border border-navy text-navy font-bold">
+                  Resend
+                </button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {resending && (
+        <Handover parish={{ id: resending.parish_id, name: resending.parish_name }} justCreated={false}
+          initialEmail={resending.email} initialName={resending.full_name || ''}
+          onInvited={onResent} onClose={() => setResending(null)} />
+      )}
+    </section>
+  )
+}
+
+function ParishFinder({ highlightId, onInvited }) {
   const [inviting, setInviting] = useState(null)
   const [q, setQ] = useState('')
   const [rows, setRows] = useState([])
@@ -201,7 +251,7 @@ function ParishFinder({ highlightId }) {
           ))}
         </ul>
       )}
-      {inviting && <Handover parish={inviting} justCreated={false} onClose={() => setInviting(null)} />}
+      {inviting && <Handover parish={inviting} justCreated={false} onClose={() => setInviting(null)} onInvited={onInvited} />}
     </section>
   )
 }
@@ -312,13 +362,16 @@ function ParishForm({ initial, application, onClose, onCreated }) {
 
 // After creating: hand the parish to its contact (if they have an account,
 // make them its admin now; otherwise email them how to claim it)
-function Handover({ parish, application, onClose, justCreated = true }) {
+function Handover({ parish, application, onClose, justCreated = true, onInvited, initialEmail = '', initialName = '' }) {
   // A parishioner's request: their email isn't the parish's, so start blank
-  const [email, setEmail] = useState(application?.requested_by ? '' : (application?.contact_email || ''))
-  const [name, setName] = useState(application?.requested_by ? '' : (application?.contact_name || ''))
+  const [email, setEmail] = useState(initialEmail || (application?.requested_by ? '' : (application?.contact_email || '')))
+  const [name, setName] = useState(initialName || (application?.requested_by ? '' : (application?.contact_name || '')))
   const [found, setFound] = useState(undefined) // undefined = not looked up, null = no account
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(null) // { email, isNew, emailed }
+  const [done, setDone] = useState(null) // { email, isNew, emailed, trial }
+  // Start the no-card trial for them, so they land on a working dashboard
+  const [startTrial, setStartTrial] = useState(true)
+  const [tier, setTier] = useState('medium')
 
   const lookup = useCallback(async (addr) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr.trim())) { setFound(undefined); return }
@@ -335,14 +388,27 @@ function Handover({ parish, application, onClose, justCreated = true }) {
     const { data, error } = await supabase.functions.invoke('admin-parish-invite', {
       body: { parish_id: parish.id, email: email.trim(), full_name: name.trim() },
     })
-    setBusy(false)
     if (error || !data?.ok) {
+      setBusy(false)
       let msg = data?.error
       try { msg = msg || (await error?.context?.json())?.error } catch { /* not json */ }
       toast.error('Could not invite: ' + (msg || error?.message || 'unknown error'))
       return
     }
-    setDone({ email: email.trim(), isNew: data.isNew, emailed: data.emailed })
+    let trial = null
+    if (startTrial) {
+      try {
+        const res = await fetch(apiUrl('/api/create-parish-checkout-session'), {
+          method: 'POST', headers: await authJsonHeaders(),
+          body: JSON.stringify({ action: 'admin-start-trial', parishId: parish.id, tierKey: tier, adminUserId: data.userId, email: email.trim() }),
+        })
+        const out = await res.json().catch(() => ({}))
+        trial = res.ok ? (out.already ? 'already' : 'started') : 'failed'
+      } catch { trial = 'failed' }
+    }
+    setBusy(false)
+    setDone({ email: email.trim(), isNew: data.isNew, emailed: data.emailed, trial })
+    onInvited?.()
   }
 
   return (
@@ -374,6 +440,9 @@ function Handover({ parish, application, onClose, justCreated = true }) {
                   ? 'We emailed them a link to choose their password. Their dashboard opens right after.'
                   : 'They already had an account. We emailed them a link that opens their dashboard.')
                 : 'The email did not send. They can sign in at app.getinfold.app (new accounts: "Forgot password").'}</p>
+              {done.trial === 'started' && <p>Their 90-day free trial has started (no card needed), so the full dashboard is open.</p>}
+              {done.trial === 'already' && <p>The parish already has a plan.</p>}
+              {done.trial === 'failed' && <p className="text-amber-800">The free trial didn't start. They can start it from the dashboard.</p>}
             </div>
           ) : (
             <form onSubmit={invite} className="space-y-2">
@@ -388,6 +457,23 @@ function Handover({ parish, application, onClose, justCreated = true }) {
                   <input type="email" required value={email} onChange={e => { setEmail(e.target.value); setFound(undefined) }}
                     onBlur={() => lookup(email)} className={input} />
                 </Field>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex items-center gap-2 text-sm text-navy min-h-[36px]">
+                  <input type="checkbox" checked={startTrial} onChange={e => setStartTrial(e.target.checked)} className="w-4 h-4 accent-navy" />
+                  Start their 90-day free trial (no card)
+                </label>
+                {startTrial && (
+                  <label className="flex items-center gap-2 text-sm text-gray-700">
+                    Size
+                    <select value={tier} onChange={e => setTier(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1 text-sm bg-white">
+                      <option value="small">Small (under 200)</option>
+                      <option value="medium">Medium (200–500)</option>
+                      <option value="large">Large (500–1,500)</option>
+                      <option value="cathedral">Cathedral (1,500+)</option>
+                    </select>
+                  </label>
+                )}
               </div>
               {found !== undefined && (
                 <p className="text-xs text-gray-600">{found ? `${found.full_name || 'This person'} already has an inFold account: they'll get a sign-in link.` : 'No inFold account yet: the link creates one.'}</p>

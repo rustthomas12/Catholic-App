@@ -265,7 +265,12 @@
     "pick_username": "Elige un nombre de usuario",
     "pick_username_body": "para que la gente de tu parroquia pueda encontrarte y mencionarte.",
     "readings": "Lecturas",
-    "parishes": "Parroquias"
+    "parishes": "Parroquias",
+    "follow_more_title": "Sigue más parroquias",
+    "add_parish_title": "Añade tu parroquia",
+    "follow_more_body": "Una parroquia cerca del trabajo, un santuario que amas, donde va tu familia: síguela y sus anuncios y eventos aparecerán aquí.",
+    "add_parish_body": "Ingresa el código de tu parroquia o tu código postal para ver aquí sus anuncios, eventos y horarios de Misa.",
+    "find_parishes": "Buscar parroquias"
   },
   "season": {
     "advent": "Adviento",

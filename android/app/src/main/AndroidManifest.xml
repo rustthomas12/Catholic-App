@@ -39,6 +39,7 @@
                      /api/* must keep opening in the browser that started them -->
                 <data android:pathPrefix="/post/" />
                 <data android:pathPrefix="/join/" />
+                <data android:pathPrefix="/p/" />
                 <data android:pathPrefix="/group/" />
                 <data android:pathPrefix="/groups" />
                 <data android:pathPrefix="/parish/" />

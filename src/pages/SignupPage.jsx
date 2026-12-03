@@ -1,5 +1,5 @@
-import { cleanCode } from '../components/onboarding/FindParish'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { cleanCode } from '../utils/parishCode'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   EnvelopeIcon, LockClosedIcon, UserIcon, EyeIcon, EyeSlashIcon,
@@ -7,7 +7,6 @@ import {
   AtSymbolIcon, CheckCircleIcon,
 } from '@heroicons/react/24/outline'
 
-const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useTranslation } from '../utils/i18n'
 import { supabase } from '../lib/supabase'
@@ -16,14 +15,9 @@ import Button from '../components/shared/Button'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import LanguageSwitcher from '../components/shared/LanguageSwitcher'
 import { LogoMark } from '../components/shared/Logo'
-import SacredIcon from '../components/shared/SacredIcon'
+import OAuthButtons from '../components/auth/OAuthButtons'
+import { useOAuthProviders, pickUsername } from '../lib/oauth'
 
-const VOCATIONS = [
-  { value: 'single', icon: 'cross', key: 'vocation_single' },
-  { value: 'married', icon: 'wedding', key: 'vocation_married' },
-  { value: 'religious', icon: 'rosary', key: 'vocation_religious' },
-  { value: 'ordained', icon: 'chalice', key: 'vocation_ordained' },
-]
 
 function passwordStrength(pw) {
   if (!pw || pw.length < 8) return { level: 0, label: 'Too short', key: 'too_short', color: 'bg-red-400' }
@@ -43,14 +37,9 @@ export default function SignupPage() {
     try { return localStorage.getItem('infold-pending-invite') ? (localStorage.getItem('infold-pending-invite-org') || 'an organization') : null } catch { return null }
   })
   const [fullName, setFullName] = useState('')
-  const [username, setUsername] = useState('')
-  const [usernameStatus, setUsernameStatus] = useState(null) // null | 'checking' | 'available' | 'taken' | 'invalid'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [vocation, setVocation] = useState('')
-  const [agreed, setAgreed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
@@ -59,10 +48,13 @@ export default function SignupPage() {
   // Invite links can carry it: /signup?code=7KQ4MD
   const [searchParams] = useSearchParams()
   const [parishCode, setParishCode] = useState(() => cleanCode(searchParams.get('code') || ''))
+  // Shown when they came from a parish link, or tap "Have a parish code?"
+  const [showCode, setShowCode] = useState(() => !!searchParams.get('code'))
+  // Apple / Google sign-in appear once they're switched on in Supabase
+  const providers = useOAuthProviders()
   const [parishSearching, setParishSearching] = useState(false)
   const [selectedParish, setSelectedParish] = useState(null)
   const [codeNotFound, setCodeNotFound] = useState(false)
-  const usernameDebounce = useRef(null)
 
   useEffect(() => {
     if (!loading && isAuthenticated) navigate('/', { replace: true })
@@ -84,42 +76,13 @@ export default function SignupPage() {
     return () => { live = false }
   }, [parishCode])
 
-  // Username availability check
-  useEffect(() => {
-    const val = username.trim()
-    if (!val) { setUsernameStatus(null); return }
-    if (!USERNAME_REGEX.test(val)) { setUsernameStatus('invalid'); return }
-
-    setUsernameStatus('checking')
-    clearTimeout(usernameDebounce.current)
-    usernameDebounce.current = setTimeout(async () => {
-      const { count } = await supabase
-        .from('profiles')
-        .select('id', { count: 'exact', head: true })
-        .eq('username', val)
-        .is('deleted_at', null)
-      setUsernameStatus(count > 0 ? 'taken' : 'available')
-    }, 400)
-    return () => clearTimeout(usernameDebounce.current)
-  }, [username])
-
   const strength = passwordStrength(password)
-  const confirmMatch = confirm.length > 0 && confirm === password
-  const confirmMismatch = confirm.length > 0 && confirm !== password
 
   function validate() {
     const e = {}
     if (!fullName.trim() || fullName.trim().length < 2) e.fullName = 'Enter your full name'
-    if (!username.trim()) e.username = t('signup.username_required', 'Choose a username')
-    else if (!USERNAME_REGEX.test(username.trim())) e.username = t('signup.username_invalid', 'Must be 3–20 characters: letters, numbers, or underscores.')
-    else if (usernameStatus === 'taken') e.username = t('signup.username_taken', 'This username is already taken.')
-    else if (usernameStatus === 'checking') e.username = t('signup.username_checking', 'Still checking availability, please wait')
     if (!email || !/\S+@\S+\.\S+/.test(email)) e.email = 'Enter a valid email'
     if (password.length < 8) e.password = t('signup.error_password_weak')
-    if (password !== confirm) e.confirm = t('signup.error_password_match') || 'Passwords do not match'
-    // Vocation is optional: App Store guideline 5.1.1 doesn't allow requiring
-    // personal details the app can work without
-    if (!agreed) e.agreed = 'You must agree to continue'
     return e
   }
 
@@ -130,11 +93,14 @@ export default function SignupPage() {
     setErrors({})
     setSubmitError('')
     setSubmitting(true)
+    // Username is made from their name (changeable in Settings), so sign-up
+    // asks only for name, email and password
+    const username = await pickUsername(fullName, email)
     const { error } = await signUp(email, password, {
       fullName: fullName.trim(),
-      username: username.trim(),
+      username,
       parishId: selectedParish?.id || null,
-      vocationState: vocation,
+      vocationState: null,
     })
     setSubmitting(false)
     if (error) {
@@ -147,18 +113,13 @@ export default function SignupPage() {
   if (loading) return <LoadingSpinner fullPage />
 
   const canSubmit = fullName.trim().length >= 2 &&
-    USERNAME_REGEX.test(username.trim()) && usernameStatus === 'available' &&
-    email && password.length >= 8 &&
-    password === confirm && agreed && !submitting
+    email && password.length >= 8 && !submitting
 
   // What still keeps "Create account" greyed out, in plain words
   const missing = [
     fullName.trim().length < 2 && t('signup.missing_name', 'your full name'),
-    usernameStatus !== 'available' && t('signup.missing_username', 'an available username'),
     !/\S+@\S+\.\S+/.test(email) && t('signup.missing_email', 'your email address'),
     password.length < 8 && t('signup.missing_password', 'a password of at least 8 characters'),
-    password.length >= 8 && password !== confirm && t('signup.missing_match', 'matching passwords'),
-    !agreed && t('signup.missing_terms', 'agreeing to the Terms'),
   ].filter(Boolean)
 
   return (
@@ -182,7 +143,9 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* Name + Username + Email */}
+          <OAuthButtons providers={providers} t={t} />
+
+          {/* Name + Email + Password */}
           <Input
             label={t('signup.full_name')}
             value={fullName}
@@ -194,54 +157,7 @@ export default function SignupPage() {
             autoComplete="name"
           />
 
-          {/* Username */}
-          <div>
-            <label className="block text-sm font-semibold text-navy mb-1">
-              {t('signup.username', 'Username')} <span className="text-red-500">*</span>
-            </label>
-            <div className="relative flex items-center">
-              <span className="absolute left-3 text-gray-500 font-medium select-none pointer-events-none">@</span>
-              <input
-                value={username}
-                onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))}
-                maxLength={20}
-                placeholder="yourname"
-                autoComplete="username"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck="false"
-                className={`w-full rounded-lg border bg-white pl-7 pr-10 py-2.5 text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold text-sm ${
-                  errors.username || usernameStatus === 'taken' || usernameStatus === 'invalid'
-                    ? 'border-red-400'
-                    : usernameStatus === 'available'
-                    ? 'border-green-400'
-                    : 'border-gray-300'
-                }`}
-              />
-              <div className="absolute right-3 flex items-center">
-                {usernameStatus === 'checking' && <LoadingSpinner size="sm" />}
-                {usernameStatus === 'available' && <CheckCircleIcon className="w-5 h-5 text-green-500" />}
-                {(usernameStatus === 'taken' || usernameStatus === 'invalid') && (
-                  <ExclamationCircleIcon className="w-5 h-5 text-red-500" />
-                )}
-              </div>
-            </div>
-            {errors.username ? (
-              <p className="text-xs text-red-500 mt-0.5">{errors.username}</p>
-            ) : (
-              <p className={`text-xs mt-0.5 ${
-                usernameStatus === 'taken' || usernameStatus === 'invalid' ? 'text-red-500' :
-                usernameStatus === 'available' ? 'text-green-600' : 'text-gray-500'
-              }`}>
-                {usernameStatus === 'taken' && t('signup.username_taken', 'This username is already taken.')}
-                {usernameStatus === 'invalid' && t('signup.username_invalid', 'Must be 3–20 characters: letters, numbers, or underscores.')}
-                {usernameStatus === 'available' && t('signup.username_available', 'Available!')}
-                {!usernameStatus && t('signup.username_hint', 'Letters, numbers, and underscores only.')}
-              </p>
-            )}
-          </div>
-
-          <Input
+                    <Input
             label={t('signup.email')}
             type="email"
             value={email}
@@ -281,28 +197,12 @@ export default function SignupPage() {
             )}
           </div>
 
-          {/* Confirm password */}
-          <div className="relative">
-            <Input
-              label={t('signup.confirm_password')}
-              type={showPassword ? 'text' : 'password'}
-              value={confirm}
-              onChange={e => setConfirm(e.target.value)}
-              placeholder={t('auth:x.su_repeat_your', 'Repeat your password')}
-              icon={LockClosedIcon}
-              required
-              error={errors.confirm}
-              autoComplete="new-password"
-            />
-            {confirmMatch && (
-              <CheckIcon className="absolute right-3 top-9 w-5 h-5 text-green-500 pointer-events-none" />
-            )}
-            {confirmMismatch && (
-              <XMarkIcon className="absolute right-3 top-9 w-5 h-5 text-red-500 pointer-events-none" />
-            )}
-          </div>
-
-          {/* Parish code */}
+          {/* Parish code: open when they came from a parish link */}
+          {!showCode ? (
+            <button type="button" onClick={() => setShowCode(true)} className="self-start text-sm text-navy font-semibold underline underline-offset-2 min-h-[32px]">
+              {t('auth:x.su_have_code', 'Have a parish code?')}
+            </button>
+          ) : (
           <div>
             <label htmlFor="signup-parish-code" className="block text-sm font-semibold text-navy mb-1">
               {t('auth:x.su_parish_code', 'Parish code')} <span className="text-gray-500 font-normal">({t('signup.optional', 'optional')})</span>
@@ -333,40 +233,14 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Vocation */}
-          <div>
-            <label className="block text-sm font-semibold text-navy mb-2">{t('signup.vocation')}</label>
-            <div className="grid grid-cols-2 gap-2">
-              {VOCATIONS.map(v => (
-                <button key={v.value} type="button"
-                  onClick={() => setVocation(vocation === v.value ? '' : v.value)}
-                  className={`flex items-center gap-2 py-3 px-3 rounded-xl border-2 text-sm font-medium transition-all min-h-[52px] ${
-                    vocation === v.value
-                      ? 'border-navy bg-navy text-white'
-                      : 'border-gray-200 bg-white text-navy hover:border-navy'
-                  }`}>
-                  <SacredIcon name={v.icon} className="w-5 h-5 text-gold" />
-                  <span>{t(`signup.${v.key}`)}</span>
-                </button>
-              ))}
-            </div>
-            {errors.vocation && <p className="mt-1 text-sm text-red-600">{errors.vocation}</p>}
-          </div>
+          )}
 
-          {/* Terms — full-row touch target */}
-          <label className="flex items-start gap-3 cursor-pointer min-h-[44px] py-1">
-            <div className="w-6 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
-                className="w-5 h-5 accent-navy cursor-pointer" />
-            </div>
-            <span className="text-sm text-gray-500 leading-snug">
-              {t('auth:signup.terms_prefix', 'I agree to the')}{' '}
-              <Link to="/terms" target="_blank" className="text-navy underline">{t('auth:signup.terms_link', 'Terms of Service')}</Link>
-              {' '}{t('auth:signup.terms_and', 'and')}{' '}
-              <Link to="/privacy" target="_blank" className="text-navy underline">{t('auth:signup.privacy_link', 'Privacy Policy')}</Link>
-            </span>
-          </label>
-          {errors.agreed && <p className="text-sm text-red-600 -mt-2">{errors.agreed}</p>}
+          <p className="text-xs text-gray-500 leading-snug">
+            {t('auth:x.su_terms_sentence', 'By creating an account you agree to the')}{' '}
+            <Link to="/terms" target="_blank" className="text-navy underline">{t('auth:signup.terms_link', 'Terms of Service')}</Link>
+            {' '}{t('auth:signup.terms_and', 'and')}{' '}
+            <Link to="/privacy" target="_blank" className="text-navy underline">{t('auth:signup.privacy_link', 'Privacy Policy')}</Link>.
+          </p>
 
           {submitError && (
             <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700">

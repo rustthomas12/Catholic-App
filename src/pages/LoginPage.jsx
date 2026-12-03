@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EnvelopeIcon, LockClosedIcon, EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useTranslation } from '../utils/i18n'
+import OAuthButtons from '../components/auth/OAuthButtons'
+import { useOAuthProviders } from '../lib/oauth'
 import Input from '../components/shared/Input'
 import Button from '../components/shared/Button'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
@@ -13,6 +15,7 @@ import { peekAuthNotice, clearAuthNotice } from '../lib/authNotice'
 export default function LoginPage() {
   const { t } = useTranslation('auth')
   const { t: tc } = useTranslation('common')
+  const providers = useOAuthProviders()
   const { signIn, isAuthenticated, loading } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -72,6 +75,7 @@ export default function LoginPage() {
       {/* Card */}
       <div className="w-full max-w-[420px] bg-white rounded-2xl shadow-md p-8 md:p-10">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <OAuthButtons providers={providers} t={t} />
           <Input
             label={t('login.email')}
             type="email"

@@ -38,6 +38,9 @@ import IntegrationsTab from '../components/parish/IntegrationsTab'
 import { FlagQueue, ModeratorsPanel, PromptsPanel } from '../components/parish/ParishModeration'
 import { ReachTab, TrialSummary } from '../components/parish/ParishReach'
 import ParishJoinCode from '../components/parish/ParishJoinCode'
+import SetupChecklist from '../components/parish/SetupChecklist'
+import { dayIndexes, parseTimes } from '../utils/massTimes'
+import { markParishShared } from '../utils/parishSetup'
 import { AdorationAdmin } from '../components/parish/Adoration'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import { HeartIcon } from '@heroicons/react/24/outline'
@@ -149,8 +152,17 @@ export default function ParishAdminPage() {
   const { parishId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user, isAdmin, loading: authLoading } = useAuth()
+  const { user, profile, isAdmin, loading: authLoading } = useAuth()
   const [loadFailed, setLoadFailed] = useState(false)
+  // On a fresh load the session is ready before the profile; checking access
+  // then sent platform admins to Home. Wait for the profile (8s at most).
+  const [profileWaitOver, setProfileWaitOver] = useState(false)
+  useEffect(() => {
+    if (profile) return
+    const id = setTimeout(() => setProfileWaitOver(true), 8000)
+    return () => clearTimeout(id)
+  }, [profile])
+  const profileReady = !!profile || profileWaitOver
   const [retryKey, setRetryKey] = useState(0)
   // A link to a hidden or unknown tab opens the dashboard instead
   const [activeTab, setActiveTab] = useState(() => {
@@ -171,7 +183,7 @@ export default function ParishAdminPage() {
 
   useEffect(() => {
     // Wait for the profile so platform admins are recognized
-    if (!user || authLoading) return
+    if (!user || authLoading || !profileReady) return
     async function init() {
       setLoadFailed(false)
       if (!isAdmin) {
@@ -193,7 +205,7 @@ export default function ParishAdminPage() {
       setLoading(false)
     }
     init()
-  }, [parishId, user, isAdmin, authLoading, navigate, retryKey])
+  }, [parishId, user, isAdmin, authLoading, profileReady, navigate, retryKey])
 
   const loadSubscription = useCallback(() => Promise.all([
     supabase
@@ -374,7 +386,7 @@ export default function ParishAdminPage() {
 }
 
 // ── Dashboard Tab ───────────────────────────────────────────
-function DashboardTab({ parishId, parish, subscription, adminRole }) {
+function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -430,6 +442,12 @@ function DashboardTab({ parishId, parish, subscription, adminRole }) {
             : null} />
       )}
 
+      {/* New parish: the few things that make it worth joining */}
+      {adminRole !== 'pending' && (
+        <SetupChecklist parishId={parishId} parish={parish} stats={stats} setActiveTab={setActiveTab}
+          onInvite={() => document.getElementById('parish-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+      )}
+
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {statCards.map(({ label, value, color }) => (
@@ -441,7 +459,9 @@ function DashboardTab({ parishId, parish, subscription, adminRole }) {
         ))}
       </div>
 
-      <ParishJoinCode parishId={parishId} parishName={parish?.name} />
+      <div id="parish-invite" className="scroll-mt-24">
+        <ParishJoinCode parishId={parishId} parishName={parish?.name} onShared={() => markParishShared(parishId)} />
+      </div>
 
       {/* Recent posts */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -1036,10 +1056,16 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {editMode ? (
           <div className="p-4 space-y-3">
+            <datalist id={`${field}-days`}>
+              {['Sunday', 'Saturday Vigil', 'Saturday', 'Weekdays', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Daily', 'Holy Days', 'By appointment'].map(d => <option key={d} value={d} />)}
+            </datalist>
+            <p className="text-xs text-gray-500">Write times like <span className="font-semibold">8:00 AM, 10:30 AM</span> so inFold can show parishioners the next one.</p>
             {rows.map((row, i) => (
-              <div key={i} className="flex gap-2 items-center">
+              <div key={i}>
+              <div className="flex gap-2 items-center">
                 <input
                   value={row.day}
+                  list={`${field}-days`}
                   onChange={e => updateRow(i, 'day', e.target.value)}
                   placeholder="Day"
                   aria-label={`${title}: day, row ${i + 1}`}
@@ -1055,6 +1081,11 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
                 <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
                   <XCircleIcon className="w-5 h-5" />
                 </button>
+              </div>
+              {/* A weekday row whose time inFold can't read won't show as "Next Mass" */}
+              {row.time.trim() && dayIndexes(row.day).length > 0 && parseTimes(row.time).length === 0 && (
+                <p className="text-xs text-amber-700 mt-1">Add AM or PM (like 9:00 AM) so this shows as the next Mass.</p>
+              )}
               </div>
             ))}
             <button onClick={addRow} className="text-sm text-navy font-semibold hover:underline flex items-center gap-1">

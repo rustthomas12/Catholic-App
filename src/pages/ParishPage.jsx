@@ -13,6 +13,7 @@ import {
   Cog6ToothIcon,
   ShieldCheckIcon,
   LinkIcon,
+  ClockIcon,
 } from '@heroicons/react/24/outline'
 import { CheckBadgeIcon } from '@heroicons/react/24/solid'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -31,6 +32,7 @@ import { useTranslation } from 'react-i18next'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import { ParishWelcomeCard } from '../components/parish/ParishWelcome'
 import ParishBulletins from '../components/parish/ParishBulletins'
+import { useNextLabel } from '../hooks/useNextLabel'
 import { openExternal } from '../lib/platform'
 
 const TABS = [
@@ -286,12 +288,17 @@ export default function ParishPage() {
         {/* Not on inFold yet: say so and offer to contact the parish */}
         {activeTab === 'feed' && <ParishNotOnInfold parish={parish} className="mx-4 mt-4" />}
         {activeTab === 'feed' && (isFollowing || isMyParish) && <ParishWelcomeCard parish={parish} className="mx-4 mt-4" />}
+        {/* The next Mass up top, so even a brand-new parish's page is useful */}
+        {activeTab === 'feed' && <NextMassStrip schedule={parish.mass_times} onOpen={() => setActiveTab('about')} />}
         {activeTab === 'feed' && (
           <Feed
             parishId={id}
             showCreatePost={isFollowing || isMyParish}
             emptyMessage={t('parish:page.no_posts_yet', 'No posts yet')}
             emptySubtext={t('parish:page.this_parish_hasn_t_posted_anything', "This parish hasn't posted anything yet.")}
+            emptyAction={parish.mass_times && Object.keys(parish.mass_times).length
+              ? { label: t('parish:page.see_mass_times', 'See Mass and Confession times'), onClick: () => setActiveTab('about') }
+              : null}
           />
         )}
 
@@ -532,8 +539,26 @@ function ParishAbout({ parish, cluster, isManaged }) {
   )
 }
 
+function NextMassStrip({ schedule, onOpen }) {
+  const { t } = useTranslation()
+  const label = useNextLabel(schedule)
+  if (!label) return null
+  return (
+    <button type="button" onClick={onOpen}
+      className="mx-4 mt-4 w-[calc(100%-2rem)] flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 text-left min-h-[56px] hover:bg-lightbg">
+      <ClockIcon className="w-5 h-5 text-gold-deep flex-shrink-0" aria-hidden="true" />
+      <span className="flex-1 min-w-0">
+        <span className="block text-[11px] font-semibold uppercase tracking-widest text-gray-500">{t('parish:next.next_mass', 'Next Mass')}</span>
+        <span className="block text-sm font-bold text-navy">{label}</span>
+      </span>
+      <span className="text-xs font-semibold text-navy" aria-hidden="true">{t('parish:next.all_times', 'All times →')}</span>
+    </button>
+  )
+}
+
 function MassTimes({ massTimes, title, children }) {
   const { t } = useTranslation()
+  const next = useNextLabel(massTimes)
   // massTimes can be a string, an array, or an object
   const renderContent = () => {
     if (typeof massTimes === 'string') {
@@ -573,7 +598,15 @@ function MassTimes({ massTimes, title, children }) {
       <div className="bg-navy px-4 py-3">
         <h2 className="text-white font-bold text-sm">{title ?? t('parish:page.mass_times', 'Mass Times')}</h2>
       </div>
-      <div className="p-4">{renderContent()}{children}</div>
+      <div className="p-4">
+        {next && (
+          <p className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-navy bg-gold/15 rounded-full px-3 py-1">
+            <ClockIcon className="w-4 h-4 text-gold-deep" aria-hidden="true" />
+            {t('parish:next.next', 'Next')}: {next}
+          </p>
+        )}
+        {renderContent()}{children}
+      </div>
     </div>
   )
 }

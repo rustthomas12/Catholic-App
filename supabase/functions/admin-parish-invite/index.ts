@@ -51,6 +51,12 @@ serve(async (req) => {
     // Existing account: a sign-in link straight to the dashboard
     isNew = false
     link = await admin.auth.admin.generateLink({ type: 'magiclink', email, options: { redirectTo: `${APP}${dashboard}` } })
+    // Invited before but never signed in (a resend): they still need to
+    // choose a password, so send the set-password link again
+    if (!link.error && link.data?.user && !link.data.user.last_sign_in_at) {
+      isNew = true
+      link = await admin.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: `${APP}/reset-password?welcome=${parish.id}` } })
+    }
   }
   if (link.error || !link.data?.user) return json({ error: 'Could not create the invite: ' + (link.error?.message ?? 'unknown') }, 500)
   const userId = link.data.user.id
@@ -60,6 +66,13 @@ serve(async (req) => {
   const { error: grantErr } = await admin.from('parish_admins')
     .upsert({ parish_id: parish.id, user_id: userId, role: 'admin' }, { onConflict: 'parish_id,user_id' })
   if (grantErr) return json({ error: 'Could not make them an admin: ' + grantErr.message }, 500)
+
+  // Track it for Admin → Parishes (Invited / Joined, Resend)
+  const { data: prior } = await admin.from('parish_invites').select('send_count').eq('parish_id', parish.id).eq('email', email).maybeSingle()
+  await admin.from('parish_invites').upsert({
+    parish_id: parish.id, email, user_id: userId, full_name: name || null, invited_by: caller.id,
+    invited_at: new Date().toISOString(), send_count: (prior?.send_count ?? 0) + 1,
+  }, { onConflict: 'parish_id,email' })
   await admin.from('parish_follows').upsert({ parish_id: parish.id, user_id: userId }, { onConflict: 'parish_id,user_id' })
   const { data: prof } = await admin.from('profiles').select('full_name, parish_id, pending_pastor_parish_id').eq('id', userId).single()
   const patch: Record<string, unknown> = {}

@@ -90,6 +90,21 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c])
 }
 
+// Email at the parish's own domain (not gmail etc.: those never match a
+// parish website). www. and subdomains of the site count.
+async function emailMatchesParishDomain(userId, parishId) {
+  const [{ data: u }, { data: parish }] = await Promise.all([
+    supabase.auth.admin.getUserById(userId),
+    supabase.from('parishes').select('website').eq('id', parishId).single(),
+  ])
+  const email = u?.user?.email?.toLowerCase() || ''
+  if (!u?.user?.email_confirmed_at || !parish?.website) return false
+  let host = ''
+  try { host = new URL(/^https?:/i.test(parish.website) ? parish.website : 'https://' + parish.website).hostname.toLowerCase().replace(/^www\./, '') } catch { return false }
+  const domain = email.split('@')[1] || ''
+  return !!host && !!domain && (domain === host || domain.endsWith('.' + host))
+}
+
 async function sendEmail(payload) {
   const resendKey = process.env.RESEND_API_KEY
   if (!resendKey || resendKey === 're_placeholder') return false
@@ -299,7 +314,23 @@ export default async function handler(req, res) {
           // followers, messages and integrations unlock once a platform admin
           // verifies them (migration 095). The profile flag drives the
           // "verifying" banner and the admin review list.
+          // Clearly real: their email is at the parish's own website domain
+          // (fr.john@stmaryware.org for stmaryware.org). Approve right away;
+          // a platform admin still gets an FYI email below.
+          let autoApproved = false
           if (adminUserId && !alreadyAdmin) {
+            try { autoApproved = await emailMatchesParishDomain(adminUserId, parishId) } catch { autoApproved = false }
+          }
+          if (adminUserId && !alreadyAdmin && autoApproved) {
+            await supabase.from('parish_admins').upsert(
+              { parish_id: parishId, user_id: adminUserId, role: session.metadata?.applicant_role === 'staff' ? 'staff' : 'admin' },
+              { onConflict: 'parish_id,user_id' })
+            await supabase.from('parishes').update({ is_official: true }).eq('id', parishId)
+            await supabase.from('notifications').insert({
+              user_id: adminUserId, type: 'pastor_verified', reference_id: parishId, is_read: false,
+              message: 'You\'re verified: your email matches the parish website. Your full parish dashboard is unlocked.',
+            })
+          } else if (adminUserId && !alreadyAdmin) {
             await supabase.from('parish_admins').upsert(
               { parish_id: parishId, user_id: adminUserId, role: 'pending' },
               { onConflict: 'parish_id,user_id', ignoreDuplicates: true })
@@ -333,7 +364,7 @@ export default async function handler(req, res) {
                   body: JSON.stringify({
                     from: 'inFold <noreply@getinfold.app>',
                     to: ['info@getinfold.app'],
-                    subject: '[Verification Needed] ' + roleLabel + ' Application — ' + (parish?.name || parishId),
+                    subject: (autoApproved ? '[Auto-approved] ' : '[Verification Needed] ') + roleLabel + ' Application — ' + (parish?.name || parishId),
                     html:
                       '<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto">' +
                       '<div style="background:#1B2A4A;padding:20px;border-radius:8px 8px 0 0">' +
@@ -354,8 +385,10 @@ export default async function handler(req, res) {
                       '<tr><td style="padding:6px 0;color:#888">Stripe Customer</td><td>' + customerId + '</td></tr>' +
                       '</table>' +
                       '<hr style="border:none;border-top:1px solid #C9A84C;margin:20px 0"/>' +
-                      '<p style="margin:24px 0 8px"><a href="' + reviewUrl + '" style="display:inline-block;background:#C9A84C;color:#1B2A4A;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:8px">Review and approve →</a></p>' +
-                      '<p style="font-size:12px;color:#888;margin:0">Opens Platform Admin with this application. One click there confirms the parish is good to go and that ' + esc(priest?.full_name || 'they') + ' can manage it. You can also decline there.</p>' +
+                      (autoApproved
+                        ? '<p style="margin:20px 0 4px;color:#166534"><strong>Approved automatically:</strong> their email domain matches the parish website, so they manage the parish now. Nothing to do unless something looks wrong (you can remove them from the parish dashboard\'s Parishioners tab).</p>'
+                        : '<p style="margin:24px 0 8px"><a href="' + reviewUrl + '" style="display:inline-block;background:#C9A84C;color:#1B2A4A;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:8px">Review and approve →</a></p>' +
+                          '<p style="font-size:12px;color:#888;margin:0">Opens Platform Admin with this application. One click there confirms the parish is good to go and that ' + esc(priest?.full_name || 'they') + ' can manage it. You can also decline there.</p>') +
                       '</div></div>',
                   }),
                 })
