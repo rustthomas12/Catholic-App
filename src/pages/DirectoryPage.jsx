@@ -1,6 +1,7 @@
 import TopBar from '../components/shared/TopBar'
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
 import { MagnifyingGlassIcon, MapPinIcon, ListBulletIcon, MapIcon, XMarkIcon, FunnelIcon } from '@heroicons/react/24/outline'
+import BringParishCard from '../components/parish/BringParishCard'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { toast } from '../components/shared/Toast'
 import { useParishSearch, useNearbyParishes, useFollowedParishes, invalidateFollowedParishesCache, haversineMiles } from '../hooks/useParish.js'
@@ -630,6 +631,8 @@ export default function DirectoryPage() {
           {user && userLocation && (
             <NearbyEventSuggestions userLocation={userLocation} />
           )}
+
+          {user && <BringParishCard />}
 
         </div>
       </div>

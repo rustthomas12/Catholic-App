@@ -133,6 +133,11 @@ export default function GuidePage() {
           <Item Icon={BuildingLibraryIcon} to="/directory" title={t('guide.parish_t', "Your parish page")}>
             {t('guide.parish_b', "Tap your parish at the top of Home (or find it under Me → Directory) for its posts, events, adoration sign-ups, groups and Mass times.")}
           </Item>
+          {!myParishAdmin && (
+            <Item Icon={BuildingLibraryIcon} to="/add-parish" title={t('guide.bring_t', "Pastor or parish admin?")}>
+              {t('guide.bring_b', "Bring your parish to inFold: tell us about it here, and we'll set it up with you.")}
+            </Item>
+          )}
           <Item Icon={UserGroupIcon} to="/groups" title={t('nav.groups', 'Groups')}>
             {t('guide.groups_b', "Join a Bible study, ministry or prayer group, or start your own. Each group has its own feed and chat.")}
           </Item>

@@ -58,6 +58,7 @@ const OrganizationPage         = lazy(() => import('./pages/OrganizationPage'))
 const CreateOrganizationPage   = lazy(() => import('./pages/CreateOrganizationPage'))
 const OrgAdminPage             = lazy(() => import('./pages/OrgAdminPage'))
 const JoinPage                 = lazy(() => import('./pages/JoinPage'))
+const AddParishPage            = lazy(() => import('./pages/AddParishPage'))
 const ParishJoinPage           = lazy(() => import('./pages/ParishJoinPage'))
 const MessagesPage             = lazy(() => import('./pages/MessagesPage'))
 const TermsPage                = lazy(() => import('./pages/TermsPage'))
@@ -279,6 +280,7 @@ function AppInner() {
           <Route path="/diocese-admin/:id"        element={<ProtectedRoute><RouteErrorBoundary><DioceseAdminPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/parish-admin/:parishId"    element={<ProtectedRoute><RouteErrorBoundary><ParishAdminPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/organizations"             element={<ProtectedRoute><RouteErrorBoundary><OrganizationsPage /></RouteErrorBoundary></ProtectedRoute>} />
+          <Route path="/add-parish"                element={<ProtectedRoute><RouteErrorBoundary><AddParishPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/communities"               element={<ProtectedRoute><RouteErrorBoundary><MyCommunitiesPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/organizations/new"         element={<ProtectedRoute><RouteErrorBoundary><CreateOrganizationPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/organization/:id"          element={<ProtectedRoute><RouteErrorBoundary><OrganizationPage /></RouteErrorBoundary></ProtectedRoute>} />

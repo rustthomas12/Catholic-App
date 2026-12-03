@@ -267,10 +267,11 @@
     "readings": "Lecturas",
     "parishes": "Parroquias",
     "follow_more_title": "Sigue más parroquias",
-    "add_parish_title": "Añade tu parroquia",
     "follow_more_body": "Una parroquia cerca del trabajo, un santuario que amas, donde va tu familia: síguela y sus anuncios y eventos aparecerán aquí.",
     "add_parish_body": "Ingresa el código de tu parroquia o tu código postal para ver aquí sus anuncios, eventos y horarios de Misa.",
-    "find_parishes": "Buscar parroquias"
+    "find_parishes": "Buscar parroquias",
+    "find_parish_title": "Busca tu parroquia",
+    "staff_link": "¿Eres párroco o administras la parroquia?"
   },
   "season": {
     "advent": "Adviento",
@@ -521,6 +522,25 @@
     "msg_b": "Mensajes privados con personas de tus parroquias y grupos. Pulsa Mensajes en la barra inferior (en una computadora, en el menú de la izquierda).",
     "me_b": "Tu perfil, el directorio de parroquias, las organizaciones y los ajustes. Todo lo que administras o moderas aparece arriba.",
     "settings_b": "Notificaciones, idioma, cuentas bloqueadas y eliminar tu cuenta.",
-    "help": "¿Preguntas? Escríbenos cuando quieras desde Ajustes → Contáctanos."
+    "help": "¿Preguntas? Escríbenos cuando quieras desde Ajustes → Contáctanos.",
+    "bring_t": "¿Eres párroco o administras la parroquia?",
+    "bring_b": "Trae tu parroquia a inFold: cuéntanos sobre ella aquí y la configuraremos contigo."
+  },
+  "bring": {
+    "question": "¿Eres párroco o administras la parroquia?",
+    "title": "Trae tu parroquia a inFold",
+    "card_ready": "Tu parroquia está en inFold",
+    "card_received": "Solicitud recibida. Te escribiremos pronto.",
+    "step1": "Cuéntanos sobre tu parroquia aquí abajo.",
+    "step2": "Te escribimos en 1 o 2 días hábiles.",
+    "step3": "Se abre el panel de tu parroquia: horarios de Misa, anuncios, eventos y más.",
+    "you_run": "Ya administras {{name}}. Abrir su panel →",
+    "ready": "{{name}} está en inFold",
+    "received": "Tenemos tu solicitud",
+    "ready_body": "El enlace de tu panel llega por correo a {{email}}. Revisa también la carpeta de spam.",
+    "received_body": "Escribiremos a {{email}} en 1 o 2 días hábiles para configurarla contigo. Revisa también la carpeta de spam.",
+    "help": "¿Preguntas?",
+    "open": "Abrir la página de la parroquia",
+    "another": "Solicitar otra parroquia"
   }
 }
