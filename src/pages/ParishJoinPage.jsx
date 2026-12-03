@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BuildingLibraryIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useTranslation } from '../utils/i18n'
 import { supabase } from '../lib/supabase'
+import { needsOnboarding } from '../lib/onboarding'
 import { invalidateFollowedParishesCache } from '../hooks/useParish'
-import { cleanCode } from '../utils/parishCode'
+import { cleanCode, OAUTH_JOIN_KEY } from '../utils/parishCode'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import { LogoMark } from '../components/shared/Logo'
 
@@ -40,13 +41,29 @@ export default function ParishJoinPage() {
   }, [user, parish])
 
   async function join() {
+    // Without the profile we can't tell if they already have a home parish,
+    // and would replace it
+    if (!profile) return
     setBusy(true)
-    if (!profile?.parish_id) await updateProfile({ parish_id: parish.id })
+    if (!profile.parish_id) await updateProfile({ parish_id: parish.id })
     await supabase.from('parish_follows').upsert({ parish_id: parish.id, user_id: user.id }, { onConflict: 'parish_id,user_id' })
     invalidateFollowedParishesCache()
     setBusy(false)
-    navigate(`/parish/${parish.id}`, { replace: true })
+    // New here: onboarding shows the parish and offers its notifications
+    navigate(needsOnboarding(profile) ? '/onboarding' : `/parish/${parish.id}`, { replace: true })
   }
+
+  // Back from Apple / Google after choosing this parish on the sign-up form:
+  // join without asking again
+  const autoJoined = useRef(false)
+  useEffect(() => {
+    if (autoJoined.current || !user || !profile || !parish) return
+    let chosen = null
+    try { chosen = sessionStorage.getItem(OAUTH_JOIN_KEY); sessionStorage.removeItem(OAUTH_JOIN_KEY) } catch { /* storage blocked */ }
+    if (chosen !== code) return
+    autoJoined.current = true
+    join()
+  }, [user, profile, parish, code]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (parish === undefined || authLoading) return <LoadingSpinner fullPage />
 
@@ -80,7 +97,7 @@ export default function ParishJoinPage() {
                   </Link>
                 </>
               ) : (
-                <button type="button" onClick={join} disabled={busy}
+                <button type="button" onClick={join} disabled={busy || !profile}
                   className="mt-5 w-full min-h-[48px] rounded-xl bg-gold text-navy font-bold disabled:opacity-60">
                   {busy ? t('auth:pj.joining', 'Joining…') : t('auth:pj.join', 'Join {{name}}', { name: parish.name })}
                 </button>

@@ -143,7 +143,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          <OAuthButtons providers={providers} t={t} />
+          <OAuthButtons providers={providers} t={t} joinCode={selectedParish ? parishCode : null} />
 
           {/* Name + Email + Password */}
           <Input
