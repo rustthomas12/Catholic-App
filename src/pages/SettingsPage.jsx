@@ -4,7 +4,7 @@ import TopBar from '../components/shared/TopBar'
 import {
   ChevronRightIcon, UserIcon, BellIcon,
   ShieldCheckIcon, InformationCircleIcon, ArrowRightOnRectangleIcon,
-  ExclamationTriangleIcon, EnvelopeIcon, NoSymbolIcon, KeyIcon,
+  ExclamationTriangleIcon, EnvelopeIcon, NoSymbolIcon, KeyIcon, BuildingLibraryIcon,
 } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { supabase, supabaseAuth } from '../lib/supabase'
@@ -97,6 +97,7 @@ export default function SettingsPage() {
           <SettingsRow icon={EnvelopeIcon} label={t('settings.email', 'Email')} value={user?.email} />
           <SettingsRow icon={KeyIcon} label={t('settings.change_password', 'Change password')} to="/forgot-password" />
           <SettingsRow icon={UserIcon} label={t('settings.edit_profile', 'Edit profile')} to="/settings/profile" />
+          <SettingsRow icon={BuildingLibraryIcon} label={t('bring.title', 'Bring your parish to inFold')} to="/add-parish" />
         </Group>
 
         {/* Notifications */}

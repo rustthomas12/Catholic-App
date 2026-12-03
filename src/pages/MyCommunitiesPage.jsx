@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BuildingLibraryIcon, BuildingOffice2Icon, ChevronRightIcon, HomeIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import ParishNotOnInfold, { OnInfoldBadge } from '../components/parish/ParishNotOnInfold'
+import BringParishCard from '../components/parish/BringParishCard'
 import TopBar from '../components/shared/TopBar'
 import { useMyCommunities } from '../hooks/useMyCommunities'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -106,6 +107,8 @@ export default function MyCommunitiesPage() {
               {t('common:communities.find_more_parishes', 'Find more parishes')}
             </Link>
           )}
+
+          <BringParishCard />
 
           <Section
             title={t('common:communities.organizations', 'Organizations')}

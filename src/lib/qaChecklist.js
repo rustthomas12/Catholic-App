@@ -26,6 +26,7 @@ export const QA_SECTIONS = [
       { id: 'auth.forgot', role: 'visitor', path: '/forgot-password', title: 'Forgot and reset password', steps: 'Request a reset, open the email link, set a new password, and sign in with it.' },
       { id: 'auth.onboarding', role: 'member', path: '/onboarding', title: 'Onboarding steps', steps: 'Pick a parish, vocation and interests. Finish lands on Home with the welcome showing.' },
       { id: 'auth.onboarding-skip', role: 'member', path: '/onboarding', title: 'Onboarding without a parish', steps: 'Skip choosing a parish. Home still works and offers "Find more parishes".' },
+      { id: 'auth.bring-parish', role: 'member', path: '/add-parish', title: 'Pastor applies for a parish', steps: 'From Me, tap "Pastor or parish admin?" and send the form. The page then says it was received, and it appears in Admin → Parishes.' },
       { id: 'auth.signout', role: 'member', path: '/settings', title: 'Sign out', steps: 'Sign out from Settings. Protected pages send you to sign in.' },
       { id: 'auth.suspended', role: 'member', path: '/login', title: 'Suspended account is blocked', steps: 'Suspend a test user in Admin, then sign in as them. They see the suspension notice.' },
       { id: 'auth.guidelines', role: 'member', path: '/', title: 'Community guidelines prompt', steps: 'A new user is asked to accept the community guidelines before posting.' },

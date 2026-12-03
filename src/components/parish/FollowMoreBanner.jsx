@@ -4,6 +4,7 @@ import { XMarkIcon, BuildingLibraryIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useTranslation } from '../../utils/i18n'
 import { supabase } from '../../lib/supabase'
+import { useAdminAccess } from '../../hooks/useAdminAccess'
 import FindParish from '../onboarding/FindParish'
 import { invalidateFollowedParishesCache } from '../../hooks/useParish'
 
@@ -17,6 +18,7 @@ export default function FollowMoreBanner({ hasParish, className = '' }) {
   const { user, profile, updateProfile } = useAuth()
   const [dismissed, setDismissed] = useState(() => { try { return localStorage.getItem(KEY) === '1' } catch { return false } })
   const [finding, setFinding] = useState(false)
+  const { parishAdminRecords } = useAdminAccess()
 
   if (dismissed || !user) return null
 
@@ -42,7 +44,7 @@ export default function FollowMoreBanner({ hasParish, className = '' }) {
         <BuildingLibraryIcon className="w-6 h-6 text-gold flex-shrink-0 mt-0.5" aria-hidden="true" />
         <div className="min-w-0">
           <p className="text-white font-bold">
-            {hasParish ? t('home.follow_more_title', 'Follow more parishes') : t('home.add_parish_title', 'Add your parish')}
+            {hasParish ? t('home.follow_more_title', 'Follow more parishes') : t('home.find_parish_title', 'Find your parish')}
           </p>
           <p className="text-white/75 text-sm mt-0.5">
             {hasParish
@@ -63,6 +65,11 @@ export default function FollowMoreBanner({ hasParish, className = '' }) {
             <button type="button" onClick={() => setFinding(true)} className="bg-gold text-navy text-sm font-semibold px-4 rounded-lg min-h-[40px]">
               {t('home.find_my_parish', 'Find my parish')}
             </button>
+          )}
+          {!parishAdminRecords.length && (
+            <Link to="/add-parish" className="text-white text-sm font-medium underline underline-offset-2 px-1 min-h-[40px] flex items-center">
+              {t('home.staff_link', 'Pastor or parish admin?')}
+            </Link>
           )}
         </div>
       )}

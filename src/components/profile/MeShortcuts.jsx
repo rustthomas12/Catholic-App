@@ -11,6 +11,7 @@ import {
   ShieldCheckIcon,
   ShieldExclamationIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline'
 import { useAdminAccess } from '../../hooks/useAdminAccess'
+import BringParishCard from '../parish/BringParishCard'
 import { useUnreadDMCount } from '../../lib/dmBadge'
 
 // The "Me" tab's own-profile extras, Facebook-menu style: what you manage
@@ -99,6 +100,8 @@ export default function MeShortcuts() {
           </div>
         </section>
       )}
+
+      <BringParishCard />
 
       <nav aria-label={t('me.shortcuts')} className="md:hidden bg-white rounded-xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
         {rows.map(({ to, label, badge, ...row }) => (
