@@ -148,7 +148,7 @@ function AppRow({ a, onSetUp, onDismiss }) {
 }
 
 // Invited parish admins: Joined once they've signed in, else Invited with a
-// Resend (a fresh link: the first one expires after 24 hours)
+// Resend (a fresh link: the first one expires after 1 hour)
 function InviteStatus({ refreshKey, onResent }) {
   const [rows, setRows] = useState(null)
   const [resending, setResending] = useState(null)

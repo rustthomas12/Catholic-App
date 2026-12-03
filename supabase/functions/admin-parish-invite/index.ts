@@ -60,7 +60,9 @@ serve(async (req) => {
   }
   if (link.error || !link.data?.user) return json({ error: 'Could not create the invite: ' + (link.error?.message ?? 'unknown') }, 500)
   const userId = link.data.user.id
-  const actionLink = link.data.properties.action_link
+  // Through our own address (vercel.json /api/confirm): mail filters distrust a
+  // getinfold.app email whose button goes to a supabase.co address
+  const actionLink = `${APP}/api/confirm${new URL(link.data.properties.action_link).search}`
 
   // Grant: verified parish admin, following the parish, home parish set
   const { error: grantErr } = await admin.from('parish_admins')
@@ -106,7 +108,7 @@ serve(async (req) => {
     ${button(actionLink, isNew ? 'Set my password and open the dashboard' : 'Open my parish dashboard')}
     <p>From the dashboard you can add Mass and Confession times, post announcements and events, and invite parishioners.
     Parishioners join with your parish code: <strong style="font-family:monospace;font-size:16px;letter-spacing:2px">${esc(parish.join_code)}</strong></p>
-    <p style="font-size:13px;color:#888">This link works once and expires in 24 hours. If it has expired, sign in at <a href="${APP}/login">${APP.replace('https://', '')}/login</a>${isNew ? ' and choose "Forgot password"' : ''}.</p>
+    <p style="font-size:13px;color:#888">This link works once and expires in 1 hour. If it has expired, sign in at <a href="${APP}/login">${APP.replace('https://', '')}/login</a>${isNew ? ' and choose "Forgot password"' : ''}.</p>
     <p>God bless,<br/>The inFold team</p>
   </div>
 </div>`
