@@ -75,7 +75,7 @@ export default function LoginPage() {
       {/* Card */}
       <div className="w-full max-w-[420px] bg-white rounded-2xl shadow-md p-8 md:p-10">
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <OAuthButtons providers={providers} t={t} />
+          <OAuthButtons providers={providers} t={t} next={returnUrl} />
           <Input
             label={t('login.email')}
             type="email"

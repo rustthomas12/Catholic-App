@@ -36,3 +36,6 @@ playwright-report/
 dev-dist/
 deno.lock
 tests/perf/.social-load-state.json*
+
+# Apple private keys
+*.p8
