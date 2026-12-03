@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/api/confirm",
+      "destination": "https://pamggwafyfqxogvqfsox.supabase.co/auth/v1/verify",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/:page(features|parishes|about|contact)",
