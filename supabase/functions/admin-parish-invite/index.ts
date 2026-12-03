@@ -61,8 +61,9 @@ serve(async (req) => {
   if (link.error || !link.data?.user) return json({ error: 'Could not create the invite: ' + (link.error?.message ?? 'unknown') }, 500)
   const userId = link.data.user.id
   // Through our own address (vercel.json /api/confirm): mail filters distrust a
-  // getinfold.app email whose button goes to a supabase.co address
-  const actionLink = `${APP}/api/confirm${new URL(link.data.properties.action_link).search}`
+  // getinfold.app email whose button goes to a supabase.co address. Not the
+  // app. host: an older saved copy of the app there would swallow the link
+  const actionLink = `https://getinfold.app/api/confirm${new URL(link.data.properties.action_link).search}`
 
   // Grant: verified parish admin, following the parish, home parish set
   const { error: grantErr } = await admin.from('parish_admins')

@@ -62,6 +62,9 @@ export default defineConfig({
       workbox: {
         skipWaiting: false,
         clientsClaim: true,
+        // Server addresses (email links, return pages) must reach the server:
+        // the saved app used to answer them with its own page
+        navigateFallbackDenylist: [/^\/api\//],
         // sw-push.js handles push events and notification clicks.
         // Loaded via importScripts so it runs after Workbox is set up.
         importScripts: ['/sw-push.js'],
