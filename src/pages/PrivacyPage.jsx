@@ -77,6 +77,7 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="6. Data Storage">
+            <p className="mb-2">If you sign in with Apple or Google, they share your name and email address with us (Google also shares your profile picture) so we can create your account. With Apple you can hide your email.</p>
             <p>Your data is stored on Supabase (supabase.com) on servers located in the United States. All data is encrypted in transit (HTTPS) and at rest.</p>
           </Section>
 
