@@ -17,6 +17,7 @@ export default async function handler(req, res) {
   if (!parishId) return res.status(400).json({ error: 'Missing required fields' })
 
   if (action === 'add-card') return addCard(req, res, caller, parishId)
+  if (action === 'admin-start-trial') return adminStartTrial(req, res, caller, parishId, tierKey)
 
   // The caller subscribes for themselves: an existing admin of the parish, or
   // a pastor claiming a parish that has no admin yet (verified after payment)
@@ -128,6 +129,56 @@ async function addCard(req, res, caller, parishId) {
     res.status(200).json({ url: session.url })
   } catch (err) {
     console.error('Parish add-card error:', err)
+    res.status(500).json({ error: err.message })
+  }
+}
+
+/**
+ * Platform admin → Admin → Parishes, after inviting a parish's admin: start
+ * the parish's free trial for them (no card, no checkout page), so the
+ * invited pastor lands on a working dashboard instead of "Start Free Trial".
+ * Same subscription as checkout: 90 days, pauses if no card by the end.
+ * Body: { action: 'admin-start-trial', parishId, tierKey, adminUserId, email }
+ */
+async function adminStartTrial(req, res, caller, parishId, tierKey) {
+  if (!(await isPlatformAdmin(caller.id))) return res.status(403).json({ error: 'Platform admins only' })
+  const [existing] = await serviceSelect(`parish_subscriptions?parish_id=eq.${encodeURIComponent(parishId)}&select=status`)
+  if (existing && ['trialing', 'active', 'past_due', 'paused'].includes(existing.status)) {
+    return res.status(200).json({ ok: true, already: existing.status })
+  }
+  const TIER_PRICES = {
+    small: process.env.STRIPE_PRICE_PARISH_SMALL, medium: process.env.STRIPE_PRICE_PARISH_MEDIUM,
+    large: process.env.STRIPE_PRICE_PARISH_LARGE, cathedral: process.env.STRIPE_PRICE_PARISH_CATHEDRAL,
+  }
+  const tier = TIER_PRICES[tierKey] ? tierKey : 'medium'
+  const adminUserId = typeof req.body?.adminUserId === 'string' ? req.body.adminUserId : ''
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : ''
+  try {
+    const meta = { parish_id: parishId, admin_user_id: adminUserId, billing_type: 'parish_' + tier, started_by: 'platform_admin' }
+    const customer = await stripe.customers.create({ email: email || undefined, metadata: meta })
+    const sub = await stripe.subscriptions.create({
+      customer: customer.id,
+      items: [{ price: TIER_PRICES[tier] }],
+      trial_period_days: parseInt(process.env.STRIPE_PARISH_TRIAL_DAYS || '90'),
+      trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+      metadata: meta,
+    })
+    // The webhook records it too; writing now opens the dashboard right away
+    const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
+    const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+    await fetch(`${SUPABASE_URL}/rest/v1/parish_subscriptions?on_conflict=parish_id`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        parish_id: parishId, stripe_customer_id: customer.id, stripe_subscription_id: sub.id, status: sub.status,
+        trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+        tier_key: tier, has_payment_method: false,
+        updated_at: new Date().toISOString(),
+      }),
+    })
+    res.status(200).json({ ok: true, status: sub.status })
+  } catch (err) {
+    console.error('Admin start trial error:', err)
     res.status(500).json({ error: err.message })
   }
 }

@@ -1,29 +1,29 @@
 import { useEffect, useId, useState } from 'react'
-import { BuildingLibraryIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
+import { BuildingLibraryIcon, CheckCircleIcon, MapPinIcon, ShareIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useTranslation } from '../../utils/i18n'
 import LoadingSpinner from '../shared/LoadingSpinner'
+import { cleanCode, CODE_LEN } from '../../utils/parishCode'
+import { US_STATES } from '../../utils/usStates'
+import { haversineMiles } from '../../hooks/useParish'
+import { toast } from '../shared/Toast'
 
-// Onboarding: find your parish by the code it gives out, or by ZIP code.
+// Onboarding / Home: find your parish near you, by the code it gives out,
+// or by ZIP code.
 // Name search returned dozens of identical "St. Mary" results, and most new
 // people's parishes aren't on inFold yet, so the last resort is a request we
 // pass on (parish_applications.requested_by, migration 121).
 
-const COLS = 'id, name, city, state, zip'
-const CODE_LEN = 6
+const COLS = 'id, name, city, state, zip, latitude, longitude'
 const input = 'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-navy bg-white'
-
-export const US_STATES = ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME',
-  'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'PR', 'RI', 'SC',
-  'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY']
-
-/** Codes are typed from a bulletin: ignore case, spaces and dashes */
-export const cleanCode = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN)
+const NEAR_MILES = 30
 
 export default function FindParish({ onSelect }) {
   const { t } = useTranslation('auth')
-  const [mode, setMode] = useState('code') // code | zip
+  const [mode, setMode] = useState('code') // code | zip | near
+  const [locating, setLocating] = useState(false)
+  const [locError, setLocError] = useState('')
   const [code, setCode] = useState('')
   const [zip, setZip] = useState('')
   const [results, setResults] = useState(null) // null = nothing searched yet
@@ -64,6 +64,27 @@ export default function FindParish({ onSelect }) {
     setResults(null)
   }
 
+  // One tap: parishes on inFold within 30 miles, closest first
+  function locate() {
+    if (!navigator.geolocation) { setLocError(t('auth:onb.loc_unsupported', "This device can't share its location. Use your parish code or ZIP code.")); return }
+    setLocating(true); setLocError('')
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      const { latitude: lat, longitude: lng } = coords
+      const dLat = NEAR_MILES / 69, dLng = NEAR_MILES / (69 * Math.cos(lat * Math.PI / 180))
+      const { data } = await supabase.from('parishes').select(COLS)
+        .gte('latitude', lat - dLat).lte('latitude', lat + dLat)
+        .gte('longitude', lng - dLng).lte('longitude', lng + dLng).limit(200)
+      const near = (data ?? []).map(p => ({ ...p, distance: haversineMiles(lat, lng, p.latitude, p.longitude) }))
+        .filter(p => p.distance <= NEAR_MILES).sort((a, b) => a.distance - b.distance).slice(0, 20)
+      setMode('near'); setResults(near); setLocating(false)
+    }, (err) => {
+      setLocating(false)
+      setLocError(err?.code === 1
+        ? t('auth:onb.loc_denied', 'Location is turned off for inFold. Use your parish code or ZIP code instead.')
+        : t('auth:onb.loc_failed', "Couldn't get your location. Use your parish code or ZIP code instead."))
+    }, { timeout: 10000, maximumAge: 300000 })
+  }
+
   const tab = (m, label) => (
     <button type="button" role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
       className={`flex-1 rounded-lg py-2 text-sm font-semibold transition-colors min-h-[40px] ${mode === m ? 'bg-white text-navy shadow-sm' : 'text-gray-500 hover:text-navy'}`}>
@@ -75,12 +96,20 @@ export default function FindParish({ onSelect }) {
     <div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-left space-y-3">
       <p className="text-sm font-semibold text-navy">{t('auth:onb.find_your_parish', 'Find your parish')}</p>
 
+      <button type="button" onClick={locate} disabled={locating}
+        className={`w-full min-h-[48px] rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60 ${mode === 'near' ? 'bg-navy text-white' : 'bg-gold text-navy'}`}>
+        <MapPinIcon className="w-5 h-5" aria-hidden="true" />
+        {locating ? t('auth:onb.locating', 'Finding parishes near you…') : t('auth:onb.use_location', 'Use my location')}
+      </button>
+      {locError && <p className="text-xs text-red-600" role="alert">{locError}</p>}
+      <p className="text-xs text-gray-500 text-center">{t('auth:onb.or_enter', 'or enter')}</p>
+
       <div role="tablist" aria-label={t('auth:onb.find_your_parish', 'Find your parish')} className="flex gap-1 bg-lightbg rounded-xl p-1">
         {tab('code', t('auth:onb.parish_code', 'Parish code'))}
         {tab('zip', t('auth:onb.zip_code', 'ZIP code'))}
       </div>
 
-      {mode === 'code' ? (
+      {mode === 'near' ? null : mode === 'code' ? (
         <div>
           <label htmlFor={codeId} className="text-xs text-gray-500 block mb-1">
             {t('auth:onb.code_hint', 'Your parish shares a 6-character code in the bulletin, at Mass or on its website.')}
@@ -115,7 +144,10 @@ export default function FindParish({ onSelect }) {
                 <BuildingLibraryIcon className="w-5 h-5 text-navy flex-shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-navy">{p.name}</span>
-                  <span className="block text-xs text-gray-500">{[p.city, p.state].filter(Boolean).join(', ')}{p.zip ? ` ${p.zip}` : ''}</span>
+                  <span className="block text-xs text-gray-500">
+                    {[p.city, p.state].filter(Boolean).join(', ')}{p.zip ? ` ${p.zip}` : ''}
+                    {p.distance != null && ` · ${p.distance < 10 ? p.distance.toFixed(1) : Math.round(p.distance)} mi`}
+                  </span>
                 </span>
               </button>
             </li>
@@ -123,7 +155,9 @@ export default function FindParish({ onSelect }) {
         </ul>
       ) : (
         <p className="text-xs text-gray-500 text-center" role="status">
-          {mode === 'code'
+          {mode === 'near'
+            ? t('auth:onb.no_parish_near', 'No parishes near you are on inFold yet.')
+            : mode === 'code'
             ? t('auth:onb.no_parish_with_code', 'No parish has that code. Check it with your parish office, or try your ZIP code.')
             : t('auth:onb.no_parish_in_zip', 'No parishes near {{zip}} are on inFold yet.', { zip })}
         </p>
@@ -147,6 +181,7 @@ function RequestParish({ onClose }) {
   const [form, setForm] = useState({ name: '', city: '', state: '' })
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  const [asked, setAsked] = useState(null) // how many have asked for it, them included
   const [error, setError] = useState('')
   const ids = { name: useId(), city: useId(), state: useId() }
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -166,18 +201,42 @@ function RequestParish({ onClose }) {
       requested_by: user?.id ?? null,
       notes: 'Asked for by a parishioner during sign-up.',
     })
+    if (err) { setSending(false); setError(t('auth:onb.request_failed', "Couldn't send that. Please try again.")); return }
+    const { data: n } = await supabase.rpc('parish_request_count', { p_name: form.name.trim(), p_city: form.city.trim(), p_state: form.state })
+    setAsked(typeof n === 'number' ? n : null)
     setSending(false)
-    if (err) setError(t('auth:onb.request_failed', "Couldn't send that. Please try again."))
-    else setSent(true)
+    setSent(true)
+  }
+
+  // Parishioners asking their own parish is the fastest way in
+  async function share() {
+    const name = form.name.trim()
+    const text = t('auth:onb.share_text', "I'd love for {{name}} to be on inFold, a free app for parish announcements, events and Mass times. Parishes can sign up at getinfold.app/parishes", { name })
+    try {
+      if (navigator.share) { await navigator.share({ title: `${name} on inFold`, text }); return }
+      await navigator.clipboard.writeText(text)
+      toast.success(t('auth:onb.share_copied', 'Message copied. Paste it in an email or text to your parish office.'))
+    } catch { /* closed the share sheet */ }
   }
 
   if (sent) {
     return (
-      <div className="rounded-xl bg-green-50 border border-green-200 p-3 flex gap-2" role="status">
-        <CheckCircleIcon className="w-5 h-5 text-green-700 flex-shrink-0" />
-        <p className="text-sm text-green-900">
-          {t('auth:onb.request_sent', "Thanks! We'll reach out to {{name}}. When they join inFold, you'll follow them automatically and we'll let you know.", { name: form.name.trim() })}
-        </p>
+      <div className="rounded-xl bg-green-50 border border-green-200 p-3 space-y-2.5" role="status">
+        <div className="flex gap-2">
+          <CheckCircleIcon className="w-5 h-5 text-green-700 flex-shrink-0" />
+          <div className="text-sm text-green-900 space-y-1">
+            <p>{t('auth:onb.request_sent', "Thanks! We'll reach out to {{name}}. When they join inFold, you'll follow them automatically and we'll let you know.", { name: form.name.trim() })}</p>
+            {asked > 1 && <p className="font-semibold">{t('auth:onb.request_count', '{{count}} people have asked for this parish so far.', { count: asked })}</p>}
+          </div>
+        </div>
+        <div className="border-t border-green-200 pt-2.5">
+          <p className="text-sm font-semibold text-navy">{t('auth:onb.help_faster', 'Help us reach them faster')}</p>
+          <p className="text-xs text-gray-600 mt-0.5">{t('auth:onb.help_faster_body', 'A note from a parishioner means the most. Send one to your pastor or parish office.')}</p>
+          <button type="button" onClick={share}
+            className="mt-2 w-full min-h-[44px] rounded-xl bg-navy text-white text-sm font-bold flex items-center justify-center gap-2">
+            <ShareIcon className="w-4 h-4" aria-hidden="true" /> {t('auth:onb.share_btn', 'Send a message to my parish')}
+          </button>
+        </div>
       </div>
     )
   }

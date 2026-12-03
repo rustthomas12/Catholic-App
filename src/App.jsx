@@ -58,6 +58,7 @@ const OrganizationPage         = lazy(() => import('./pages/OrganizationPage'))
 const CreateOrganizationPage   = lazy(() => import('./pages/CreateOrganizationPage'))
 const OrgAdminPage             = lazy(() => import('./pages/OrgAdminPage'))
 const JoinPage                 = lazy(() => import('./pages/JoinPage'))
+const ParishJoinPage           = lazy(() => import('./pages/ParishJoinPage'))
 const MessagesPage             = lazy(() => import('./pages/MessagesPage'))
 const TermsPage                = lazy(() => import('./pages/TermsPage'))
 const PrivacyPage              = lazy(() => import('./pages/PrivacyPage'))
@@ -284,6 +285,8 @@ function AppInner() {
           <Route path="/org-admin/:orgId"          element={<ProtectedRoute><RouteErrorBoundary><OrgAdminPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/messages"                  element={<ProtectedRoute><RouteErrorBoundary><MessagesPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/join/:inviteCode"          element={<JoinPage />} />
+          {/* Parish join link / QR code (open to everyone) */}
+          <Route path="/p/:code"                   element={<ParishJoinPage />} />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

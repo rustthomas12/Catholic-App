@@ -18,9 +18,9 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { LogoLockup } from '../components/shared/Logo'
 import TodayBand from '../components/home/TodayBand'
 import GuideStrip from '../components/home/GuideStrip'
-import { greetingName } from '../utils/text'
 import { HomeParishWelcome } from '../components/parish/ParishWelcome'
 import FollowMoreBanner from '../components/parish/FollowMoreBanner'
+import NextMassCard from '../components/parish/NextMass'
 
 
 // Empty-feed wording per filter (a parish member looking at an empty Prayer
@@ -68,7 +68,6 @@ export default function HomePage() {
 
   const { readings: homeReadings, loading: readingsLoading, error: readingsError,
           liturgicalInfo, feastInfo, todayFormatted } = useReadings(i18n.language)
-  const firstName = greetingName(profile?.full_name) || 'Friend'
   // No parish yet: always offer to add one. Otherwise, a nudge to follow
   // more parishes during someone's first month.
   const isNewUser = profile?.created_at &&
@@ -108,6 +107,9 @@ export default function HomePage() {
           readingsProps={{ readings: homeReadings, loading: readingsLoading, error: readingsError, liturgicalInfo, feastInfo }}
           communities={{ loading: communitiesLoading, parishes: myParishes, orgs: myOrgs }}
         />
+
+        {/* Home parish's next Mass */}
+        <NextMassCard parishId={profile?.parish_id} className="mx-4 mt-3 rounded-2xl" />
 
         {/* No username yet (e.g. lost before the signup fix): ask once */}
         {profile && !profile.username && (
@@ -216,6 +218,7 @@ export default function HomePage() {
         {/* Right: sidebar cards */}
         <div className="w-80 flex-shrink-0 flex flex-col gap-4">
           {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
+          <NextMassCard parishId={profile?.parish_id} className="rounded-2xl" />
 
           {/* Admin quick access */}
           {hasAnyAdminAccess && <AdminQuickAccess

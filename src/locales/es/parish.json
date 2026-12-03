@@ -118,7 +118,8 @@
     "moderation": "Moderación",
     "confession_times": "Confesión",
     "prepare_confession": "Prepárate: examen de conciencia",
-    "give": "Donar"
+    "give": "Donar",
+    "see_mass_times": "Ver horarios de Misa y Confesión"
   },
   "tabs": {
     "feed": "Publicaciones",
@@ -243,5 +244,12 @@
     "title": "Boletín",
     "week_of": "Semana del {{date}}",
     "read": "Leer"
+  },
+  "next": {
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "next_mass": "Próxima Misa",
+    "all_times": "Todos los horarios →",
+    "next": "Próxima"
   }
 }
