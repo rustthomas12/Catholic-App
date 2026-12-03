@@ -14,3 +14,6 @@ App/App/config.xml
 
 # Firebase config (supplied per environment / by CI)
 App/App/GoogleService-Info.plist
+
+# Made by cap sync (absolute paths)
+App/CapApp-SPM/symlinks

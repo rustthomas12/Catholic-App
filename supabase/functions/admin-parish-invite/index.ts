@@ -109,7 +109,7 @@ serve(async (req) => {
     ${button(actionLink, isNew ? 'Set my password and open the dashboard' : 'Open my parish dashboard')}
     <p>From the dashboard you can add Mass and Confession times, post announcements and events, and invite parishioners.
     Parishioners join with your parish code: <strong style="font-family:monospace;font-size:16px;letter-spacing:2px">${esc(parish.join_code)}</strong></p>
-    <p style="font-size:13px;color:#888">This link works once and expires in 1 hour. If it has expired, sign in at <a href="${APP}/login">${APP.replace('https://', '')}/login</a>${isNew ? ' and choose "Forgot password"' : ''}.</p>
+    <p style="font-size:13px;color:#888">This link works once and expires in 24 hours. If it has expired, sign in at <a href="${APP}/login">${APP.replace('https://', '')}/login</a>${isNew ? ' and choose "Forgot password"' : ''}.</p>
     <p>God bless,<br/>The inFold team</p>
   </div>
 </div>`

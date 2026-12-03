@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isNative } from './platform'
+import { isAndroid, isNative } from './platform'
 
 // Sign-up helpers shared by SignupPage and OAuthButtons
 
@@ -7,18 +7,21 @@ let _providers = null
 export function useOAuthProviders() {
   const [providers, setProviders] = useState(_providers ?? { apple: false, google: false })
   useEffect(() => {
-    if (isNative || _providers) return
+    if (_providers) return
     const url = import.meta.env.VITE_SUPABASE_URL
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY
     fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
       .then(r => r.ok ? r.json() : null)
       .then(d => {
-        _providers = { apple: !!d?.external?.apple, google: !!d?.external?.google }
+        if (!d) return
+        const apple = !!d.external?.apple
+        // Apple's rules: an iPhone app may offer Google only next to Apple
+        _providers = { apple, google: !!d.external?.google && (apple || !isNative || isAndroid) }
         setProviders(_providers)
       })
       .catch(() => {})
   }, [])
-  return isNative ? { apple: false, google: false } : providers
+  return providers
 }
 
 
