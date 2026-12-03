@@ -86,6 +86,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Keep downloaded libraries: Maven Central limits GitHub's machines
+          # ("429 Too Many Requests") and fresh downloads kept failing builds
+          cache: gradle
 
       - run: npm ci
       - run: npm run build
@@ -99,7 +102,15 @@ jobs:
 
       - name: Debug APK (install on any Android phone for testing)
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          # Fetch libraries first, waiting out download limits; a real build
+          # error below still fails right away
+          for wait in 45 90 180 0; do
+            ./gradlew :app:dependencies --no-daemon -q > /dev/null && break
+            echo "Libraries not all downloaded; waiting ${wait}s"; sleep $wait
+          done
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: infold-android-debug-apk
