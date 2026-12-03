@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { needsOnboarding } from '../lib/onboarding'
 import { invalidateFollowedParishesCache } from '../hooks/useParish'
 import { cleanCode, OAUTH_JOIN_KEY } from '../utils/parishCode'
+import { toast } from '../components/shared/Toast'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import { LogoMark } from '../components/shared/Logo'
 
@@ -45,8 +46,9 @@ export default function ParishJoinPage() {
     // and would replace it
     if (!profile) return
     setBusy(true)
+    const { error } = await supabase.from('parish_follows').upsert({ parish_id: parish.id, user_id: user.id }, { onConflict: 'parish_id,user_id' })
+    if (error) { setBusy(false); toast.error(t('auth:pj.failed', "Couldn't join that parish. Please try again.")); return }
     if (!profile.parish_id) await updateProfile({ parish_id: parish.id })
-    await supabase.from('parish_follows').upsert({ parish_id: parish.id, user_id: user.id }, { onConflict: 'parish_id,user_id' })
     invalidateFollowedParishesCache()
     setBusy(false)
     // New here: onboarding shows the parish and offers its notifications

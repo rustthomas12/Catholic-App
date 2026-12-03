@@ -1,4 +1,4 @@
-import { cleanCode, OAUTH_JOIN_KEY } from '../utils/parishCode'
+import { cleanCode, CODE_LEN, OAUTH_JOIN_KEY } from '../utils/parishCode'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -100,7 +100,7 @@ export default function SignupPage() {
     setSubmitting(true)
     // Username is made from their name (changeable in Settings), so sign-up
     // asks only for name, email and password
-    const username = await pickUsername(fullName, email)
+    const username = await pickUsername(fullName)
     const { error } = await signUp(email, password, {
       fullName: fullName.trim(),
       username,
@@ -148,7 +148,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          <OAuthButtons providers={providers} t={t} joinCode={selectedParish ? parishCode : null} />
+          <OAuthButtons providers={providers} t={t} joinCode={parishCode.length === CODE_LEN && !codeNotFound ? parishCode : null} />
 
           {/* Name + Email + Password */}
           <Input
