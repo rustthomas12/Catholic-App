@@ -184,7 +184,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-navy">{tx('Adoration')}</h2>
           <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours. Parishioners sign up on the parish page under Events.')}</p>
@@ -212,7 +212,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
             <label className={label} htmlFor="ad-title">{tx('Title')}</label>
             <input id="ad-title" className={input} maxLength={80} value={form.title} onChange={set('title')} />
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-3">
             <div>
               {form.kind === 'weekly' ? (<>
                 <label className={label} htmlFor="ad-day">{tx('Day')}</label>

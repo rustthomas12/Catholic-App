@@ -212,5 +212,9 @@
     "hide": "Hide replies",
     "upcoming": "Upcoming",
     "past": "Past"
+  },
+  "notif": {
+    "group_messages": "Group messages",
+    "group_messages_desc": "Group chats, and posts from your groups' leaders"
   }
 }

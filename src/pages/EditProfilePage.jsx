@@ -420,7 +420,7 @@ export default function EditProfilePage() {
           {/* Vocation */}
           <div>
             <label className="block text-sm font-semibold text-navy mb-2">{t('common:editprofile.vocation', 'Vocation')}</label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
               {VOCATIONS.map(v => (
                 <button key={v.value} type="button"
                   onClick={() => setVocation(vocation === v.value ? '' : v.value)}

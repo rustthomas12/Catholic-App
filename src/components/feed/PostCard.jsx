@@ -441,7 +441,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   onClick={() => navigate(`/profile/${post.author?.id}`)}
-                  className="text-sm font-semibold text-navy hover:underline inline-flex items-center min-h-[24px]"
+                  className="text-sm font-semibold text-navy text-left hover:underline inline-flex items-center min-h-[24px]"
                 >
                   {post.author?.full_name || tx('Parish Member')}
                 </button>
