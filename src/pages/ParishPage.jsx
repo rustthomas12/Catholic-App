@@ -31,7 +31,7 @@ import { canPurchaseInApp } from '../lib/platform'
 import { useTranslation } from 'react-i18next'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import { ParishWelcomeCard } from '../components/parish/ParishWelcome'
-import ParishBulletins from '../components/parish/ParishBulletins'
+import ParishBulletins, { LatestBulletinStrip } from '../components/parish/ParishBulletins'
 import { useNextLabel } from '../hooks/useNextLabel'
 import { openExternal } from '../lib/platform'
 
@@ -290,6 +290,7 @@ export default function ParishPage() {
         {activeTab === 'feed' && (isFollowing || isMyParish) && <ParishWelcomeCard parish={parish} className="mx-4 mt-4" />}
         {/* The next Mass up top, so even a brand-new parish's page is useful */}
         {activeTab === 'feed' && <NextMassStrip schedule={parish.mass_times} onOpen={() => setActiveTab('about')} />}
+        {activeTab === 'feed' && <LatestBulletinStrip parishId={id} />}
         {activeTab === 'feed' && (
           <Feed
             parishId={id}

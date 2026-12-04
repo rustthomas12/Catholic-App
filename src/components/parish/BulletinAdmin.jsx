@@ -48,7 +48,8 @@ export default function BulletinAdmin({ parishId, parish }) {
         parish_id: parishId,
         author_id: user.id,
         is_announcement: true,
-        content: `${bulletin.title}\n\nThis week's bulletin is up. Open ${parish?.name || 'the parish'} page and tap Bulletin to read it.`,
+        bulletin_id: bulletin.id,
+        content: `${bulletin.title}\n\nThis week's bulletin is up. Read it here, or any time on the ${parish?.name || 'parish'} page.`,
       })
       if (postErr) toast.error('The bulletin is up, but the announcement could not be sent.')
     }

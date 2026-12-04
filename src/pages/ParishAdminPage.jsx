@@ -29,6 +29,7 @@ import { apiUrl, isNative, openExternal, canPurchaseInApp, canEnterCard } from '
 import CardFromComputer from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { checkEmail, checkUrl } from '../utils/validate'
+import { locateAddress } from '../lib/geocode'
 import { toast } from '../components/shared/Toast'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
 import { format, parseISO } from 'date-fns'
@@ -1745,9 +1746,17 @@ function SettingsTab({ parishId, parish, setParish }) {
     const givingValue = giving.value ? giving.value.replace(/^http:\/\//i, 'https://') : null
     if (email.error || website.error || giving.error) { toast.error(email.error || website.error || giving.error); return }
     setSaving(true)
+    // Keep the map position in step with the address ("Use my location")
+    const moved = ['address', 'city', 'state', 'zip'].some(k => (form[k] || '').trim() !== (parish?.[k] || '').trim())
+    const place = {}
+    if (moved || parish?.latitude == null || parish?.longitude == null) {
+      const { position, failed } = await locateAddress(form)
+      if (position) Object.assign(place, position)
+      else if (moved && !failed) Object.assign(place, { latitude: null, longitude: null })
+    }
     const { data, error } = await supabase
       .from('parishes')
-      .update({ ...form, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null, giving_url: givingValue })
+      .update({ ...form, ...place, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null, giving_url: givingValue })
       .eq('id', parishId)
       .select()
       .single()
@@ -1756,6 +1765,7 @@ function SettingsTab({ parishId, parish, setParish }) {
     } else {
       setParish(data)
       toast.success('Parish profile updated.')
+      if (data.latitude == null) toast.error("We couldn't place this address on the map, so people can't find the parish by location. Please check the address and ZIP code.")
     }
     setSaving(false)
   }

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { FirebaseMessaging } from '@capacitor-firebase/messaging'
 import { supabase } from '../lib/supabase'
 import { platform } from '../lib/platform'
+import { reportError } from '../lib/errorReporting'
 
 // Native (iOS / Android) counterpart of the web-push hook. Returns the same
 // shape so PushPrompt, NotificationSettingsPage, etc. work unchanged.
@@ -71,9 +72,10 @@ export function useNativePushNotifications(userId) {
         if (cancelled) return
         if (token) {
           setIsSubscribed(true)
-          saveToken(token).catch(() => {})
+          saveToken(token).catch((err) => reportError('error', `Push sign-up: ${err?.message || err}`))
         }
       } catch (err) {
+        reportError('error', `Push sign-up: ${err?.message || err}`)
         console.error('[useNativePushNotifications] init error:', err)
       }
     })()
@@ -112,6 +114,7 @@ export function useNativePushNotifications(userId) {
       return true
     } catch (err) {
       console.error('[useNativePushNotifications] subscribe error:', err)
+      reportError('error', `Push sign-up: ${err?.message || err}`)
       setError('Failed to enable notifications. Please try again.')
     } finally {
       setIsLoading(false)

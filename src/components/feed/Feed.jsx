@@ -65,10 +65,24 @@ export default function Feed({
     return () => observer.disconnect()
   }, [loadMore, hasMore, loadingMore, feedLoading])
 
-  // Your own new post goes on top
+  // Your own new post goes on top of the posts, but announcements and events
+  // sit above those: bring it into view and mark it, or it looks unsent
+  const [justPosted, setJustPosted] = useState(null)
+  const justPostedRef = useRef(null)
   function handleNewPost(post) {
     feed.addPost(post)
+    setJustPosted(post.id)
   }
+  useEffect(() => {
+    if (!justPosted) return
+    // After the composer has closed and handed focus back
+    const scroll = setTimeout(() => {
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      justPostedRef.current?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+    }, 150)
+    const unmark = setTimeout(() => setJustPosted(null), 4000)
+    return () => { clearTimeout(scroll); clearTimeout(unmark) }
+  }, [justPosted])
 
   // Posts from others arrive live. At the top of the page they slide straight
   // in; further down a pill offers them, so the page never jumps under you.
@@ -197,12 +211,10 @@ export default function Feed({
 
       {/* Posts list */}
       {feed.posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          onDelete={handleDelete}
-          showSource
-        />
+        <div key={post.id} ref={post.id === justPosted ? justPostedRef : undefined}
+          className={`relative after:absolute after:inset-0 after:pointer-events-none after:ring-inset after:ring-gold after:transition-shadow after:duration-700 md:after:rounded-xl ${post.id === justPosted ? 'after:ring-4' : 'after:ring-0'}`}>
+          <PostCard post={post} onDelete={handleDelete} showSource />
+        </div>
       ))}
 
       {/* Load-more skeleton */}
