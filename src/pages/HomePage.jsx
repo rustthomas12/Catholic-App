@@ -18,6 +18,7 @@ import GroupCard from '../components/groups/GroupCard'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { LogoLockup } from '../components/shared/Logo'
 import TodayBand from '../components/home/TodayBand'
+import ProfileCard from '../components/home/ProfileCard'
 import GuideStrip from '../components/home/GuideStrip'
 import { HomeParishWelcome } from '../components/parish/ParishWelcome'
 import FollowMoreBanner from '../components/parish/FollowMoreBanner'
@@ -116,15 +117,8 @@ export default function HomePage() {
         {/* Home parish's next Mass */}
         <NextMassCard parishId={profile?.parish_id} className="mx-4 mt-3 rounded-2xl" />
 
-        {/* No username yet (e.g. lost before the signup fix): ask once */}
-        {profile && !profile.username && (
-          <Link to="/settings/profile"
-            className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-navy">
-            <span className="flex-1"><span className="font-semibold">{t('home.pick_username', 'Pick a username')}</span>{' '}
-              {t('home.pick_username_body', 'so people in your parish can find and mention you.')}</span>
-            <span aria-hidden="true">→</span>
-          </Link>
-        )}
+        {/* Photo, name, username, bio: whatever onboarding left out */}
+        <ProfileCard className="mx-4 mt-3" />
         <GuideStrip />
         <HomeParishWelcome parishIds={myParishes.map(p => p.id)} />
 
@@ -236,6 +230,7 @@ export default function HomePage() {
         <div className="w-80 flex-shrink-0 flex flex-col gap-4">
           {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
           <NextMassCard parishId={profile?.parish_id} className="rounded-2xl" />
+          <ProfileCard />
 
           {/* Admin quick access */}
           {hasAnyAdminAccess && <AdminQuickAccess

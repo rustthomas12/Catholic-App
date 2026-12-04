@@ -27,10 +27,11 @@ import LoadingSpinner from '../shared/LoadingSpinner'
 import { CommentSkeleton } from '../shared/skeletons'
 import { formatRelativeTime } from '../../utils/dates'
 import { toast } from '../shared/Toast'
-import { publicOrigin } from '../../lib/platform'
+import { publicOrigin, openExternal } from '../../lib/platform'
 import SacredIcon from '../shared/SacredIcon'
-import { PencilIcon, EyeSlashIcon, StarIcon } from '@heroicons/react/24/outline'
+import { PencilIcon, EyeSlashIcon, StarIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
 import { observeSeen } from '../../lib/postSeen'
+import { bulletinUrl } from '../../lib/bulletins'
 
 // ── Delete confirm modal ───────────────────────────────────
 function DeleteModal({ isOpen, onClose, onConfirm, loading }) {
@@ -677,6 +678,16 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               </button>
             )}
           </div>
+          )}
+
+          {/* Announcement of a bulletin: open it right here */}
+          {post.is_announcement && post.bulletin?.file_path && (
+            <a href={bulletinUrl(post.bulletin.file_path)}
+              onClick={(e) => { e.preventDefault(); openExternal(bulletinUrl(post.bulletin.file_path)) }}
+              className="mb-2 w-full min-h-[48px] rounded-xl bg-gold text-navy text-sm font-bold flex items-center justify-center gap-2">
+              <DocumentTextIcon className="w-5 h-5" aria-hidden="true" />
+              {t('feed:post.read_bulletin', 'Read the bulletin')}
+            </a>
           )}
 
           {/* Post image */}

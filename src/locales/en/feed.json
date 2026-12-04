@@ -48,7 +48,8 @@
     "prayer_badge": "Prayer Request",
     "at_place": "at {{name}}",
     "in_place": "in {{name}}",
-    "from_place": "from {{name}}"
+    "from_place": "from {{name}}",
+    "read_bulletin": "Read the bulletin"
   },
   "like": {
     "like": "Like",

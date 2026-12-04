@@ -262,8 +262,6 @@
     "my_parishes": "Mis parroquias",
     "get_connected": "Conéctate",
     "go_to_my_parish": "Ir a mi parroquia",
-    "pick_username": "Elige un nombre de usuario",
-    "pick_username_body": "para que la gente de tu parroquia pueda encontrarte y mencionarte.",
     "readings": "Lecturas",
     "parishes": "Parroquias",
     "follow_more_title": "Sigue más parroquias",
@@ -271,7 +269,14 @@
     "add_parish_body": "Ingresa el código de tu parroquia o tu código postal para ver aquí sus anuncios, eventos y horarios de Misa.",
     "find_parishes": "Buscar parroquias",
     "find_parish_title": "Busca tu parroquia",
-    "i_run_a_parish": "Dirijo una parroquia"
+    "i_run_a_parish": "Dirijo una parroquia",
+    "profile_title": "Completa tu perfil",
+    "profile_body": "Ayuda a tu parroquia a conocerte. Falta: {{list}}.",
+    "profile_photo": "una foto",
+    "profile_name": "tu nombre",
+    "profile_username": "un nombre de usuario",
+    "profile_bio": "una breve biografía",
+    "profile_dismiss": "Ocultar el recordatorio del perfil"
   },
   "season": {
     "advent": "Adviento",

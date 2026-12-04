@@ -90,6 +90,7 @@ export const POST_SELECT = `
   parish:parishes!parish_id(id, name, city, state),
   group:groups!group_id(id, name),
   org:organizations!org_id(id, name, org_type),
+  bulletin:parish_bulletins!bulletin_id(id, file_path),
   likes(user_id)
 `
 
@@ -121,6 +122,7 @@ export function normalisePost(raw, currentUserId) {
     group:            raw.group            ?? null,
     org:              raw.org              ?? null,
     org_id:           raw.org_id           ?? null,
+    bulletin:         raw.bulletin         ?? null,
     like_count:       raw.like_count    ?? likes.length,
     comment_count:    raw.comment_count ?? comments.length,
     is_liked_by_me:   likes.some((l) => l.user_id === currentUserId),

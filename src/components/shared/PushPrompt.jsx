@@ -65,9 +65,10 @@ export default function PushPrompt() {
     setTimeout(() => setHidden(true), 1800)
   }
 
+  // Below dialogs (z-40 and up): it used to cover "I agree, post"
   return (
     <div
-      className="fixed left-4 right-4 z-50 bg-white border border-gray-200 rounded-2xl shadow-xl p-4"
+      className="fixed left-4 right-4 z-[35] bg-white border border-gray-200 rounded-2xl shadow-xl p-4"
       style={{ bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
     >
       {success ? (

@@ -1,3 +1,4 @@
+import { locateAddress } from '../../lib/geocode'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -290,15 +291,9 @@ function ParishForm({ initial, application, onClose, onCreated }) {
       state: clean(f.state)?.toUpperCase() ?? null, zip: clean(f.zip), phone: clean(f.phone), email: clean(f.email),
       website: site.value, description: clean(f.description), is_official: f.is_official, data_source: 'admin',
     }
-    // Map pin (non-blocking)
-    const where = [row.address, row.city, row.state, row.zip].filter(Boolean)
-    if (where.length >= 2) {
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(where.join(', '))}&format=json&limit=1&countrycodes=us`)
-        const json = await res.json()
-        if (json?.[0]) { row.latitude = parseFloat(json[0].lat); row.longitude = parseFloat(json[0].lon) }
-      } catch { /* no pin is fine */ }
-    }
+    // Map position, so people can find it by location
+    const { position } = await locateAddress(row)
+    if (position) Object.assign(row, position)
     const { data, error } = await supabase.from('parishes').insert(row).select('id, name, city, state, email').single()
     if (error) { setSaving(false); toast.error('Could not create the parish: ' + error.message); return }
     if (application) {
@@ -306,6 +301,7 @@ function ParishForm({ initial, application, onClose, onCreated }) {
     }
     setSaving(false)
     toast.success(`${data.name} created.`)
+    if (!position) toast.error("We couldn't place this address on the map, so it won't show under \"Use my location\". Check the address and ZIP code in its dashboard settings.")
     onCreated(data)
   }
 
