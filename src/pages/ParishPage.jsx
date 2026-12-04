@@ -111,7 +111,7 @@ export default function ParishPage() {
         <button
           onClick={goBack}
           aria-label={t('parish:page.back', 'Back')}
-          className="absolute top-4 left-4 text-white/70 hover:text-white p-1 flex items-center gap-1 text-sm transition-colors"
+          className="absolute top-2 left-2 text-white/80 hover:text-white min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-sm transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span className="hidden sm:inline" aria-hidden="true">{t('parish:page.back', 'Back')}</span>
@@ -206,12 +206,13 @@ export default function ParishPage() {
             )}
 
             {isMyParish && (
-              <div className="flex items-center gap-2 bg-gold/20 rounded-xl px-3 py-2">
+              <div className="flex items-center gap-2 bg-black/20 rounded-xl px-3 py-2">
                 <CheckBadgeIcon className="w-4 h-4 text-gold flex-shrink-0" />
                 <span className="text-sm text-gold font-semibold">{t('parish:page.your_home_parish', 'Your home parish')}</span>
                 <button
                   onClick={unsetMyParish}
-                  className="ml-1 text-white/50 hover:text-white/90 transition-colors"
+                  className="-my-3 -mr-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors"
+                  aria-label={t('parish:page.remove_as_my_home_parish', 'Remove as my home parish')}
                   title={t('parish:page.remove_as_my_home_parish', 'Remove as my home parish')}
                 >
                   <XMarkIcon className="w-3.5 h-3.5" />

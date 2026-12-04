@@ -203,11 +203,13 @@ function SubscriptionPrompt({ onBilling, subscription }) {
       <BuildingOffice2Icon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
       <h3 className="text-lg font-semibold text-navy mb-2">Activate your organization dashboard</h3>
       <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-        Start your free 90-day trial to access member management, events, announcements, and more. No card needed.
+        {subscription?.status === 'canceled'
+          ? 'Restart your plan to use member management, events, announcements, and more again.'
+          : 'Start your free 90-day trial to access member management, events, announcements, and more. No card needed.'}
       </p>
       <button onClick={onBilling}
         className="bg-navy text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-navy/90 transition-colors">
-        Start Free Trial →
+        {subscription?.status === 'canceled' ? 'Go to Billing →' : 'Start Free Trial →'}
       </button>
     </div>
   )
@@ -218,18 +220,18 @@ function TierUpgradeBanner({ orgId, subscription, memberCount, chapterCount }) {
   if (!canPurchaseInApp || !isTierUpgradeNeeded(subscription, memberCount, chapterCount)) return null
   const isNational = subscription.billing_track === 'national'
   return (
-    <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 mb-4 flex items-start gap-3">
+    <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 mb-4 flex flex-wrap items-start gap-3">
       <ExclamationTriangleIcon className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-      <div className="flex-1">
+      <div className="flex-1 min-w-[9rem]">
         <p className="text-sm font-medium text-amber-800">
           {isNational
             ? `You have ${chapterCount} chapters — time to upgrade your plan.`
             : `Your organization has grown to ${memberCount} members — time to upgrade.`}
         </p>
-        <p className="text-xs text-amber-600 mt-0.5">14-day grace period. Upgrade to keep full access.</p>
+        <p className="text-xs text-amber-800 mt-0.5">14-day grace period. Upgrade to keep full access.</p>
       </div>
       <Link to={`/org-admin/${orgId}?tab=billing`}
-        className="text-xs font-semibold text-amber-800 underline flex-shrink-0">
+        className="tap-target text-sm font-semibold text-amber-800 underline">
         Review plans →
       </Link>
     </div>
@@ -350,7 +352,7 @@ export default function OrgAdminPage() {
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
             <button aria-label="Back" onClick={() => navigate(`/organization/${orgId}`)}
-              className="text-white/60 hover:text-white transition-colors p-0.5">
+              className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
               <ArrowLeftIcon className="w-5 h-5" />
             </button>
             <div>
@@ -623,7 +625,7 @@ function OrgAnnouncementsTab({ orgId, user }) {
               </div>
               <div className="flex items-center gap-3 mt-2 flex-wrap">
                 {post.published ? (
-                  <span className="flex items-center gap-1 text-xs text-green-600 font-semibold">
+                  <span className="flex items-center gap-1 text-xs text-green-700 font-semibold">
                     <CheckCircleIcon className="w-3.5 h-3.5" />
                     Published {post.published_at ? format(parseISO(post.published_at), 'MMM d, yyyy') : ''}
                   </span>

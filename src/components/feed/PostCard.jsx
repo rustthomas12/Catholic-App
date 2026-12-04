@@ -708,7 +708,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
           )}
 
           {/* Action row */}
-          <div className="flex items-center border-t border-gray-100 pt-2 mt-1 -mx-1">
+          <div className="flex flex-wrap items-center border-t border-gray-100 pt-2 mt-1 -mx-1">
             {/* Like */}
             <button
               onClick={handleLike}
@@ -724,7 +724,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               ) : (
                 <HeartIcon className="w-5 h-5 text-gray-500 group-hover:text-gold transition-colors" />
               )}
-              <span className={`text-xs font-medium ${post.is_liked_by_me ? 'text-gold' : 'text-gray-500'}`}>
+              <span className={`text-xs font-medium ${post.is_liked_by_me ? 'text-gold-deep' : 'text-gray-500'}`}>
                 {post.is_prayer_request
                   ? (post.like_count > 0
                       ? t('prayer.count', { count: post.like_count })

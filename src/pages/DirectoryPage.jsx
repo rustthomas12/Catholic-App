@@ -303,7 +303,7 @@ export default function DirectoryPage() {
           </div>
 
           {/* Action row */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex flex-wrap items-center gap-2 mt-3">
             <button
               onClick={requestLocation}
               disabled={locationLoading}

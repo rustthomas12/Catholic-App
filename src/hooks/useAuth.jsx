@@ -154,7 +154,7 @@ export function AuthProvider({ children }) {
 
     setStoredProfile(userId, profileData)
 
-    // Sync language preference from profile to local state
+    // The language they chose on another device; unset means this phone's own
     if (profileData?.language && (profileData.language === 'en' || profileData.language === 'es')) {
       try {
         const stored = localStorage.getItem('infold-language')

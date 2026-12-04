@@ -104,8 +104,8 @@ export default function HomePage() {
           </>}
         />
 
-        {/* Follow more parishes (or add one, if onboarding was skipped) */}
-        {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} />}
+        {/* No parish yet (onboarding was skipped): offer to add one */}
+        {showParishBanner && !myParishes.length && <FollowMoreBanner hasParish={false} />}
 
         {/* Today's Gospel and your parishes: one slim band, so the feed
             starts on the first screen */}
@@ -117,9 +117,12 @@ export default function HomePage() {
         {/* Home parish's next Mass */}
         <NextMassCard parishId={profile?.parish_id} className="mx-4 mt-3 rounded-2xl" />
 
-        {/* Photo, name, username, bio: whatever onboarding left out */}
-        <ProfileCard className="mx-4 mt-3" />
-        <GuideStrip />
+        {/* Suggestions take turns: only the first one that applies shows */}
+        <div className="[&>*:not(:first-child)]:hidden">
+          <ProfileCard className="mx-4 mt-3" />
+          <GuideStrip />
+          {showParishBanner && myParishes.length > 0 && <FollowMoreBanner hasParish className="mx-4 mt-3 rounded-2xl" />}
+        </div>
         <HomeParishWelcome parishIds={myParishes.map(p => p.id)} />
 
         {/* Feed section */}

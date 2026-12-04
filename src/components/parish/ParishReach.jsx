@@ -31,7 +31,7 @@ function Stat({ value, label, hint }) {
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <p className="text-2xl font-bold text-navy">{Number(value ?? 0).toLocaleString()}</p>
       <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      {hint && <p className="text-[11px] text-gray-400 mt-1">{hint}</p>}
+      {hint && <p className="text-[11px] text-gray-600 mt-1">{hint}</p>}
     </div>
   )
 }
@@ -108,11 +108,11 @@ export function ReachTab({ parishId }) {
                       <tr key={a.id}>
                         <td className="px-4 py-2.5">
                           <p className="text-navy line-clamp-1">{a.headline || 'Announcement'}</p>
-                          <p className="text-xs text-gray-400">{format(parseISO(a.created_at), 'MMM d')}</p>
+                          <p className="text-xs text-gray-600">{format(parseISO(a.created_at), 'MMM d')}</p>
                         </td>
                         <td className="px-2 py-2.5 text-right text-navy font-semibold">{a.seen}</td>
                         <td className="px-2 py-2.5 text-right text-gray-600">{a.pushed}</td>
-                        <td className="px-4 py-2.5 text-right text-gray-600">{a.opened} <span className="text-xs text-gray-400">({pct(a.opened, a.pushed)})</span></td>
+                        <td className="px-4 py-2.5 text-right text-gray-600">{a.opened} <span className="text-xs text-gray-600">({pct(a.opened, a.pushed)})</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -120,7 +120,7 @@ export function ReachTab({ parishId }) {
               </div>
             )}
           </div>
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-gray-600">
             "Saw it" counts people who had the announcement on screen in the app. Opens are counted from {format(new Date(2026, 10, 21), 'MMM d, yyyy')}; pushes held for quiet hours or over a person's daily limit aren't sent.
           </p>
         </>

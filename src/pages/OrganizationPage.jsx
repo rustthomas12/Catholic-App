@@ -194,7 +194,8 @@ export default function OrganizationPage() {
       <div className="bg-navy relative">
         <button
           onClick={goBack}
-          className="absolute top-4 left-4 text-white/70 hover:text-white p-1 flex items-center gap-1 text-sm transition-colors"
+          aria-label="Back"
+          className="absolute top-2 left-2 text-white/80 hover:text-white min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-sm transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span className="hidden sm:inline">Organizations</span>

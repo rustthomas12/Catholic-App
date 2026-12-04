@@ -894,7 +894,7 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-navy truncate">
+                    <p className="text-sm font-semibold text-navy break-words">
                       {profile?.full_name ?? 'Unknown'}
                       {isMe && <span className="text-gray-500 font-normal"> (you)</span>}
                     </p>

@@ -302,7 +302,7 @@ export default function ConfessionTrackerPage() {
           <div className="bg-navy/5 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-navy">{t('examination_title')}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{t('examination_subtitle')}</p>
+              <p className="text-xs text-gray-700 mt-0.5">{t('examination_subtitle')}</p>
             </div>
             <Link
               to="/faith/examination"

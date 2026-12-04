@@ -274,7 +274,7 @@ export default function ParishAdminPage() {
       <div className="bg-navy px-4 pt-5 pb-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
-            <Link aria-label="Back" to={`/parish/${parishId}`} className="text-white/60 hover:text-white transition-colors">
+            <Link aria-label="Back" to={`/parish/${parishId}`} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
               <ArrowLeftIcon className="w-5 h-5" />
             </Link>
             <div>
@@ -614,7 +614,7 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="font-bold text-navy">Announcements</h2>
         <button
           onClick={() => setComposing(true)}
@@ -702,14 +702,14 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
                   title="Delete this announcement?"
                   message="It will be removed from the parish feed. This can't be undone."
                   onConfirm={() => handleDelete(post.id, post.published)}
-                  className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
+                  className="-mr-2 -mt-2 w-11 h-11 flex items-center justify-center text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
                 >
                   <TrashIcon className="w-4 h-4" />
                 </ConfirmDeleteButton>
               </div>
               <div className="flex items-center gap-3 mt-2 flex-wrap">
                 {post.published ? (
-                  <span className="flex items-center gap-1 text-xs text-green-600 font-semibold">
+                  <span className="flex items-center gap-1 text-xs text-green-700 font-semibold">
                     <CheckCircleIcon className="w-3.5 h-3.5" /> Published
                   </span>
                 ) : (
@@ -1469,7 +1469,7 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
 
       <div className="bg-navy/5 border border-navy/10 rounded-2xl p-4">
         <p className="text-sm font-semibold text-navy mb-1">Parish Page</p>
-        <p className="text-xs text-gray-500 mb-2">View how your parish appears to the community.</p>
+        <p className="text-xs text-gray-600 mb-2">View how your parish appears to the community.</p>
         <Link
           to={`/parish/${parishId}`}
           className="text-sm font-semibold text-navy hover:underline"
