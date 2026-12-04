@@ -396,7 +396,7 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
       const [followRes, postRes, eventRes, msgRes] = await Promise.all([
         // Same count as the parish page; leaves out deleted accounts (083)
         supabase.rpc('parish_follower_counts', { p_parish_ids: [parishId] }),
-        supabase.from('posts').select('id', { count: 'exact', head: true }).eq('parish_id', parishId).is('deleted_at', null),
+        supabase.from('posts').select('id', { count: 'exact', head: true }).eq('parish_id', parishId).is('deleted_at', null).eq('is_removed', false),
         supabase.from('events').select('id', { count: 'exact', head: true }).eq('parish_id', parishId),
         supabase.from('parish_messages').select('id', { count: 'exact', head: true }).eq('parish_id', parishId).eq('is_read', false),
       ])
@@ -418,6 +418,7 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
       .select('id, content, created_at, like_count, comment_count, is_announcement')
       .eq('parish_id', parishId)
       .is('deleted_at', null)
+      .eq('is_removed', false)
       .order('created_at', { ascending: false })
       .limit(5)
       .then(({ data }) => setRecentPosts(data ?? []))
@@ -427,7 +428,7 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
 
   const statCards = [
     { label: tx('Parishioners'), value: stats.followers, color: 'bg-navy' },
-    { label: 'Posts', value: stats.posts, color: 'bg-gold' },
+    { label: tx('Posts'), value: stats.posts, color: 'bg-gold' },
     { label: tx('Events'), value: stats.events, color: 'bg-green-600' },
     { label: tx('Unread Messages'), value: stats.unreadMessages, color: 'bg-red-500' },
   ]
@@ -903,7 +904,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
           </div>
         ) : (
           <div className="p-6 text-center">
-            <p className="text-gray-500 text-sm">No {noun} set. Click Edit to add them.</p>
+            <p className="text-gray-500 text-sm">{tx('Nothing here yet. Tap Edit to add {{what}}.', { what: noun })}</p>
           </div>
         )}
       </div>

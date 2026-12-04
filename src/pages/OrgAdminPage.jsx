@@ -226,7 +226,7 @@ function TierUpgradeBanner({ orgId, subscription, memberCount, chapterCount }) {
         <p className="text-sm font-medium text-amber-800">
           {isNational
             ? `You have ${chapterCount} chapters — time to upgrade your plan.`
-            : `Your organization has grown to ${memberCount} members — time to upgrade.`}
+            : `Your organization has grown to ${memberCount} ${memberCount === 1 ? 'member' : 'members'} — time to upgrade.`}
         </p>
         <p className="text-xs text-amber-800 mt-0.5">14-day grace period. Upgrade to keep full access.</p>
       </div>
