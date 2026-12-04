@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPinIcon, CalendarIcon } from '@heroicons/react/24/outline'
@@ -27,7 +28,7 @@ export default function NearbyEventSuggestionCard({ event, onDismiss, onFollowed
 
   const parish = event.parish
   const distanceText = typeof parish?.distance === 'number'
-    ? parish.distance < 1 ? 'Less than 1 mile away' : `${parish.distance.toFixed(1)} miles away`
+    ? parish.distance < 1 ? tx('Less than 1 mile away') : `${parish.distance.toFixed(1)} miles away`
     : null
 
   let eventDate = null
@@ -58,7 +59,7 @@ export default function NearbyEventSuggestionCard({ event, onDismiss, onFollowed
       )}
 
       <p className="text-xs text-gray-500 italic leading-relaxed">
-        You're not following {parish?.name} yet. Follow them to stay updated on this event and future ones.
+        {tx("You're not following")}{' '}{parish?.name}{' '}{tx('yet. Follow them to stay updated on this event and future ones.')}
       </p>
 
       <div className="flex gap-2 pt-1">
@@ -67,7 +68,7 @@ export default function NearbyEventSuggestionCard({ event, onDismiss, onFollowed
             to={`/parish/${event.parish_id}`}
             className="flex-1 text-center text-xs font-semibold py-2 px-3 bg-navy text-white rounded-lg hover:bg-navy/90 transition-colors"
           >
-            View Parish →
+            {tx('View Parish →')}
           </Link>
         ) : (
           <button
@@ -75,14 +76,14 @@ export default function NearbyEventSuggestionCard({ event, onDismiss, onFollowed
             disabled={following}
             className="flex-1 text-xs font-semibold py-2 px-3 bg-navy text-white rounded-lg hover:bg-navy/90 disabled:opacity-60 transition-colors"
           >
-            {following ? 'Following…' : 'Follow & View Event'}
+            {following ? 'Following…' : tx('Follow & View Event')}
           </button>
         )}
         <button
           onClick={() => onDismiss?.(event.id)}
           className="text-xs text-gray-500 py-2 px-3 rounded-lg border border-gray-200 hover:border-gray-300 hover:text-gray-600 transition-colors"
         >
-          Not interested
+          {tx('Not interested')}
         </button>
       </div>
     </div>

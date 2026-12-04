@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import Modal from '../components/shared/Modal'
 import { useEffect, useState } from 'react'
 import TopBar from '../components/shared/TopBar'
@@ -136,7 +137,7 @@ export default function PrayerJournalPage() {
             onClick={openNew}
             className="w-full py-3 bg-gold text-navy font-bold rounded-xl hover:bg-gold/90 transition-colors"
           >
-            + New Entry
+            {tx('+ New Entry')}
           </button>
 
           {/* Compose / Edit form */}
@@ -183,7 +184,7 @@ export default function PrayerJournalPage() {
                   disabled={!content.trim() || saving}
                   className="flex-1 py-2.5 bg-navy text-white text-sm font-bold rounded-xl disabled:opacity-50 hover:bg-navy/90 transition-colors"
                 >
-                  {saving ? 'Saving…' : editingId ? t('faith:journal.save_changes', 'Save changes') : t('faith:journal.save_entry', 'Save entry')}
+                  {saving ? tx('Saving…') : editingId ? t('faith:journal.save_changes', 'Save changes') : t('faith:journal.save_entry', 'Save entry')}
                 </button>
                 <button
                   onClick={() => setComposing(false)}

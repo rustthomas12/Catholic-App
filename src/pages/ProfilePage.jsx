@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import MeShortcuts from '../components/profile/MeShortcuts'
 import ReportModal from '../components/shared/ReportModal'
 import { reportContent } from '../lib/reports'
@@ -153,7 +154,7 @@ export default function ProfilePage() {
   const blocked = isBlocked(targetId)
 
   async function handleBlockToggle() {
-    const name = profile?.full_name || 'Parish Member'
+    const name = profile?.full_name || tx('Parish Member')
     setBlockLoading(true)
     const { error } = blocked ? await unblock(targetId) : await block(targetId)
     setBlockLoading(false)
@@ -177,10 +178,10 @@ export default function ProfilePage() {
           <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
         </svg>
       </div>
-      <h1 className="text-lg font-bold text-navy">Profile not found</h1>
-      <p className="text-gray-500 text-sm text-center">This user does not exist or has been removed.</p>
+      <h1 className="text-lg font-bold text-navy">{tx('Profile not found')}</h1>
+      <p className="text-gray-500 text-sm text-center">{tx('This user does not exist or has been removed.')}</p>
       <Button variant="secondary" onClick={goBack}>
-        <ArrowLeftIcon className="w-4 h-4" /> Go back
+        <ArrowLeftIcon className="w-4 h-4" />{' '}{tx('Go back')}
       </Button>
     </div>
   )
@@ -192,8 +193,8 @@ export default function ProfilePage() {
           <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
         </svg>
       </div>
-      <p className="text-navy font-semibold">[Account removed]</p>
-      <p className="text-gray-500 text-sm">This account is no longer available.</p>
+      <p className="text-navy font-semibold">{tx('[Account removed]')}</p>
+      <p className="text-gray-500 text-sm">{tx('This account is no longer available.')}</p>
     </div>
   )
 
@@ -207,7 +208,7 @@ export default function ProfilePage() {
         <div className="relative">
           {/* Back button (mobile) — not on the Me tab itself, which is a tab root */}
           {!isMeTab && (
-            <button aria-label="Back" onClick={goBack}
+            <button aria-label={tx('Back')} onClick={goBack}
               className="absolute top-3 left-3 z-10 w-11 h-11 bg-white/80 backdrop-blur rounded-full flex items-center justify-center shadow-sm md:hidden">
               <ArrowLeftIcon className="w-5 h-5 text-navy" />
             </button>
@@ -219,11 +220,11 @@ export default function ProfilePage() {
               <Link to="/settings/profile"
                 className="flex items-center gap-1.5 bg-white/90 backdrop-blur text-navy text-sm font-medium px-3.5 min-h-[44px] rounded-full shadow-sm hover:bg-white transition-colors">
                 <PencilIcon className="w-4 h-4" />
-                Edit profile
+                {tx('Edit profile')}
               </Link>
               <Link to="/settings"
                 className="flex items-center justify-center w-11 h-11 bg-white/90 backdrop-blur text-navy rounded-full shadow-sm hover:bg-white transition-colors"
-                aria-label="Settings">
+                aria-label={tx('Settings')}>
                 <Cog6ToothIcon className="w-6 h-6" />
               </Link>
             </div>
@@ -238,7 +239,7 @@ export default function ProfilePage() {
                   className="flex items-center gap-1.5 bg-white/90 backdrop-blur text-sm font-medium px-3 py-1.5 min-h-[36px] rounded-full shadow-sm hover:bg-white transition-colors text-navy"
                 >
                   <ChatBubbleLeftRightIcon className="w-4 h-4" aria-hidden="true" />
-                  Message
+                  {tx('Message')}
                 </Link>
               )}
               <button
@@ -252,7 +253,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setShowReportModal(true)}
-                aria-label="Report this person"
+                aria-label={tx('Report this person')}
                 className="flex items-center justify-center bg-white/90 backdrop-blur w-9 h-9 rounded-full shadow-sm hover:bg-white transition-colors text-navy"
               >
                 <FlagIcon className="w-4 h-4" />
@@ -260,7 +261,7 @@ export default function ProfilePage() {
               <ReportModal
                 isOpen={showReportModal}
                 onClose={() => setShowReportModal(false)}
-                title="Report this person"
+                title={tx('Report this person')}
                 onSubmit={(reason, notes) => reportContent('profile', targetId, reason, notes)}
               />
             </div>
@@ -282,7 +283,7 @@ export default function ProfilePage() {
               {profile.is_verified_clergy && <Badge variant="clergy" />}
             </div>
 
-            <h1 className="text-xl font-bold text-navy mt-1">{profile.full_name || 'Parish Member'}</h1>
+            <h1 className="text-xl font-bold text-navy mt-1">{profile.full_name || tx('Parish Member')}</h1>
             {profile.username && (
               <p className="text-sm text-gray-500 font-medium">@{profile.username}</p>
             )}
@@ -308,10 +309,9 @@ export default function ProfilePage() {
         <div className="px-4 flex flex-col gap-4">
           {profile.limited && (
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center">
-              <p className="text-sm font-semibold text-navy mb-1">This profile is private</p>
+              <p className="text-sm font-semibold text-navy mb-1">{tx('This profile is private')}</p>
               <p className="text-xs text-gray-500 leading-relaxed">
-                {greetingName(profile.full_name) || 'This member'} shares their profile with people
-                in the same parish, group or organization.
+                {greetingName(profile.full_name) || tx('This member')}{' '}{tx('shares their profile with people in the same parish, group or organization.')}
               </p>
             </div>
           )}
@@ -324,7 +324,7 @@ export default function ProfilePage() {
           ) : isOwnProfile ? (
             <Link to="/settings/profile"
               className="block bg-white rounded-xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-500 hover:border-navy hover:text-navy transition-colors">
-              + Add a bio
+              {tx('+ Add a bio')}
             </Link>
           ) : null}
 
@@ -351,7 +351,7 @@ export default function ProfilePage() {
           {/* Posts feed */}
           {profile.limited ? null : blocked ? (
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 text-center text-sm text-gray-500">
-              You blocked this account. Their posts are hidden.
+              {tx('You blocked this account. Their posts are hidden.')}
             </div>
           ) : (
           <div className="-mx-4">

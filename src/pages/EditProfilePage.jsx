@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeftIcon, BuildingLibraryIcon, XMarkIcon, CameraIcon, CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
@@ -323,7 +324,7 @@ export default function EditProfilePage() {
                 value={username}
                 onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))}
                 maxLength={20}
-                placeholder="yourname"
+                placeholder={tx('yourname')}
                 className={`w-full rounded-lg border bg-white pl-7 pr-10 py-2.5 text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold ${
                   usernameStatus === 'taken' || usernameStatus === 'invalid'
                     ? 'border-red-400'
@@ -346,8 +347,8 @@ export default function EditProfilePage() {
               usernameStatus === 'available' ? 'text-green-600' :
               'text-gray-500'
             }`}>
-              {usernameStatus === 'taken' && 'This username is already taken.'}
-              {usernameStatus === 'invalid' && 'Must be 3–20 characters: letters, numbers, or underscores.'}
+              {usernameStatus === 'taken' && tx('This username is already taken.')}
+              {usernameStatus === 'invalid' && tx('Must be 3–20 characters: letters, numbers, or underscores.')}
               {usernameStatus === 'available' && 'Available!'}
               {!usernameStatus && t('common:editprofile.letters_numbers_and_underscores_only_3', 'Letters, numbers, and underscores only. 3–20 characters.')}
             </p>

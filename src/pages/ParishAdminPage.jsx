@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import LinkedText from '../components/shared/LinkedText'
 import { readAccess } from '../lib/membership'
@@ -76,7 +77,7 @@ async function openAddCard(parishId) {
     body: JSON.stringify({ parishId, action: 'add-card' }),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'Could not open Stripe')
+  if (!res.ok) throw new Error(data.error || tx('Could not open Stripe'))
   await openExternal(data.url)
 }
 
@@ -137,9 +138,9 @@ function LoadFailed({ onRetry }) {
   return (
     <div className="min-h-screen bg-cream md:pl-60 flex items-center justify-center p-8">
       <div className="text-center">
-        <p className="font-bold text-navy mb-1">Couldn't load this dashboard</p>
-        <p className="text-gray-500 text-sm mb-4">Check your connection and try again.</p>
-        <button onClick={onRetry} className="bg-navy text-white text-sm font-semibold px-4 min-h-[44px] rounded-xl">Try again</button>
+        <p className="font-bold text-navy mb-1">{tx("Couldn't load this dashboard")}</p>
+        <p className="text-gray-500 text-sm mb-4">{tx('Check your connection and try again.')}</p>
+        <button onClick={onRetry} className="bg-navy text-white text-sm font-semibold px-4 min-h-[44px] rounded-xl">{tx('Try again')}</button>
       </div>
     </div>
   )
@@ -232,7 +233,7 @@ export default function ParishAdminPage() {
   const cardAdded = searchParams.get('card') === 'added'
   useEffect(() => {
     if (!cardAdded) return
-    toast.success('Card saved. Your parish plan is on monthly autopay.')
+    toast.success(tx('Card saved. Your parish plan is on monthly autopay.'))
     const timer = setTimeout(loadSubscription, 4000)
     return () => clearTimeout(timer)
   }, [cardAdded, loadSubscription])
@@ -274,11 +275,11 @@ export default function ParishAdminPage() {
       <div className="bg-navy px-4 pt-5 pb-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
-            <Link aria-label="Back" to={`/parish/${parishId}`} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
+            <Link aria-label={tx('Back')} to={`/parish/${parishId}`} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
               <ArrowLeftIcon className="w-5 h-5" />
             </Link>
             <div>
-              <p className="text-gold text-xs font-semibold uppercase tracking-widest">Parish Admin</p>
+              <p className="text-gold text-xs font-semibold uppercase tracking-widest">{tx('Parish Admin')}</p>
               <h1 className="text-white font-bold text-lg leading-tight">{parish?.name}</h1>
             </div>
           </div>
@@ -287,11 +288,11 @@ export default function ParishAdminPage() {
 
       {/* ── Sections ── */}
       <SectionTabs
-        tabs={TABS}
+        tabs={TABS.map(x => ({ ...x, label: tx(x.label) }))}
         active={activeTab}
         onChange={setActiveTab}
         isLocked={(id) => isPending && !PENDING_TABS.includes(id)}
-        label="Parish dashboard sections"
+        label={tx('Parish dashboard sections')}
       />
 
       {/* ── Content ── */}
@@ -310,11 +311,9 @@ export default function ParishAdminPage() {
         )}
         {isPending && (
           <div className="mb-5 bg-blue-50 border border-blue-200 rounded-2xl p-4">
-            <p className="text-sm font-bold text-navy">We're verifying your role</p>
+            <p className="text-sm font-bold text-navy">{tx("We're verifying your role")}</p>
             <p className="text-sm text-gray-600 mt-0.5">
-              Your parish page is live. Set up Mass times and parish details now. Announcements, events,
-              notifications, parishioners and messages unlock once we confirm you serve this parish,
-              usually within 1–2 business days.
+              {tx('Your parish page is live. Set up Mass times and parish details now. Announcements, events, notifications, parishioners and messages unlock once we confirm you serve this parish, usually within 1–2 business days.')}
             </p>
           </div>
         )}
@@ -322,24 +321,23 @@ export default function ParishAdminPage() {
         {daysLeft !== null && daysLeft <= 15 && canPurchaseInApp && (
           <div className="mb-5 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center gap-3">
             <p className="flex-1 min-w-[12rem] text-sm text-amber-900">
-              <span className="font-bold">Your free trial ends {daysLeft === 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`}.</span>{' '}
-              Add a card so announcements and notifications keep running on autopay. You won't be charged before the trial ends.
+              <span className="font-bold">{tx('Your free trial ends')}{' '}{daysLeft === 0 ? tx('today') : daysLeft === 1 ? tx('tomorrow') : tx('in {{n}} days', { n: daysLeft })}.</span>{' '}
+              {tx("Add a card so announcements and notifications keep running on autopay. You won't be charged before the trial ends.")}
             </p>
-            <AddCardButton parishId={parishId} label="Add a card"
+            <AddCardButton parishId={parishId} label={tx('Add a card')}
               className="bg-navy text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-navy/90 disabled:opacity-60" />
           </div>
         )}
         {lockedForPending ? (
           <div className="text-center py-16 px-4">
             <LockClosedIcon className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-            <h3 className="font-bold text-navy text-lg mb-2">Unlocks after verification</h3>
+            <h3 className="font-bold text-navy text-lg mb-2">{tx('Unlocks after verification')}</h3>
             <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-              To protect parishioners, this opens once we've confirmed your role at the parish.
-              We'll notify you as soon as you're verified.
+              {tx("To protect parishioners, this opens once we've confirmed your role at the parish. We'll notify you as soon as you're verified.")}
             </p>
             <button onClick={() => setActiveTab('masstimes')}
               className="bg-navy text-white font-bold px-6 py-3 rounded-xl hover:bg-navy/90 transition-colors">
-              Set up Mass times →
+              {tx('Set up Mass times →')}
             </button>
           </div>
         ) : !FREE_TABS.includes(activeTab) && !subLoading && !hasActiveSub && !isAdmin ? (
@@ -347,26 +345,25 @@ export default function ParishAdminPage() {
           subscription?.status === 'paused' ? (
             <div className="text-center py-16 px-4">
               <CreditCardIcon className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-              <h3 className="font-bold text-navy text-lg mb-2">Your free trial has ended</h3>
+              <h3 className="font-bold text-navy text-lg mb-2">{tx('Your free trial has ended')}</h3>
               <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-                Your parish page and everything your parishioners posted are still here. Add a card to turn
-                announcements, events and notifications back on. Billing starts today on monthly autopay.
+                {tx('Your parish page and everything your parishioners posted are still here. Add a card to turn announcements, events and notifications back on. Billing starts today on monthly autopay.')}
               </p>
-              <AddCardButton parishId={parishId} label="Add a card to resume →"
+              <AddCardButton parishId={parishId} label={tx('Add a card to resume →')}
                 className="bg-gold text-navy font-bold px-6 py-3 rounded-xl hover:bg-gold/90 disabled:opacity-60 transition-colors" />
             </div>
           ) :
           <div className="text-center py-16 px-4">
             <CreditCardIcon className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-            <h3 className="font-bold text-navy text-lg mb-2">Activate your parish dashboard</h3>
+            <h3 className="font-bold text-navy text-lg mb-2">{tx('Activate your parish dashboard')}</h3>
             <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-              Start your free 90-day trial to access announcements, events, mass times, and more.
+              {tx('Start your free 90-day trial to access announcements, events, mass times, and more.')}
             </p>
             <button
               onClick={() => setActiveTab('billing')}
               className="bg-gold text-navy font-bold px-6 py-3 rounded-xl hover:bg-gold/90 transition-colors"
             >
-              Start Free Trial →
+              {tx('Start Free Trial →')}
             </button>
           </div>
         ) : (
@@ -429,10 +426,10 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
   if (loading) return <LoadingSpinner />
 
   const statCards = [
-    { label: 'Parishioners', value: stats.followers, color: 'bg-navy' },
+    { label: tx('Parishioners'), value: stats.followers, color: 'bg-navy' },
     { label: 'Posts', value: stats.posts, color: 'bg-gold' },
-    { label: 'Events', value: stats.events, color: 'bg-green-600' },
-    { label: 'Unread Messages', value: stats.unreadMessages, color: 'bg-red-500' },
+    { label: tx('Events'), value: stats.events, color: 'bg-green-600' },
+    { label: tx('Unread Messages'), value: stats.unreadMessages, color: 'bg-red-500' },
   ]
 
   return (
@@ -441,7 +438,7 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
       {adminRole !== 'pending' && (
         <TrialSummary parishId={parishId} subscription={subscription}
           addCard={trialDaysLeft(subscription) !== null && canPurchaseInApp
-            ? <AddCardButton parishId={parishId} label="Keep it running: add a card"
+            ? <AddCardButton parishId={parishId} label={tx('Keep it running: add a card')}
                 className="bg-navy text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-navy/90 disabled:opacity-60" />
             : null} />
       )}
@@ -470,11 +467,11 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
       {/* Recent posts */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between">
-          <h2 className="font-bold text-navy text-sm">Recent Posts</h2>
-          <Link to={`/parish/${parishId}`} className="text-xs text-gold font-semibold hover:underline inline-flex items-center min-h-[24px]">View feed →</Link>
+          <h2 className="font-bold text-navy text-sm">{tx('Recent Posts')}</h2>
+          <Link to={`/parish/${parishId}`} className="text-xs text-gold font-semibold hover:underline inline-flex items-center min-h-[24px]">{tx('View feed →')}</Link>
         </div>
         {recentPosts.length === 0 ? (
-          <p className="text-gray-500 text-sm p-4">No posts yet.</p>
+          <p className="text-gray-500 text-sm p-4">{tx('No posts yet.')}</p>
         ) : (
           <div className="divide-y divide-gray-50">
             {recentPosts.map(post => (
@@ -566,8 +563,8 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
         published: false,
         scheduled_for: new Date(scheduleFor).toISOString(),
       })
-      if (error) { toast.error('Could not schedule announcement.') }
-      else { toast.success('Announcement scheduled.'); setTitle(''); setDraft(''); setScheduleFor(''); setShowSchedule(false); setComposing(false); load() }
+      if (error) { toast.error(tx('Could not schedule announcement.')) }
+      else { toast.success(tx('Announcement scheduled.')); setTitle(''); setDraft(''); setScheduleFor(''); setShowSchedule(false); setComposing(false); load() }
     } else {
       const { error } = await supabase.from('posts').insert({
         parish_id: parishId,
@@ -575,8 +572,8 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
         content,
         is_announcement: true,
       })
-      if (error) { toast.error('Could not publish announcement.') }
-      else { toast.success('Announcement published.'); setTitle(''); setDraft(''); setScheduleFor(''); setShowSchedule(false); setComposing(false); load() }
+      if (error) { toast.error(tx('Could not publish announcement.')) }
+      else { toast.success(tx('Announcement published.')); setTitle(''); setDraft(''); setScheduleFor(''); setShowSchedule(false); setComposing(false); load() }
     }
     setSaving(false)
   }
@@ -585,9 +582,9 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
     const table = isPublished ? 'posts' : 'scheduled_posts'
     // RLS turns a refused delete into 0 rows rather than an error
     const { data, error } = await supabase.from(table).delete().eq('id', id).select('id')
-    if (error || !data?.length) { toast.error('Could not delete.'); return }
+    if (error || !data?.length) { toast.error(tx('Could not delete.')); return }
     setPosts(prev => prev.filter(p => p.id !== id))
-    toast.success('Deleted.')
+    toast.success(tx('Deleted.'))
   }
 
   async function handleSendNow(scheduledPost) {
@@ -598,7 +595,7 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
       image_url:       scheduledPost.image_url || null,
       is_announcement: true,
     })
-    if (insertError) { toast.error('Could not send announcement.'); return }
+    if (insertError) { toast.error(tx('Could not send announcement.')); return }
     // Remove the scheduled copy so the scheduler doesn't send it again.
     // (Marking it published was silently refused by RLS, which only lets
     // authors edit unpublished rows, so every "Send now" went out twice.)
@@ -607,21 +604,21 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
       .delete()
       .eq('id', scheduledPost.id)
       .select('id')
-    if (!removed?.length) toast.error('Sent, but the scheduled copy could not be removed. Delete it so it is not sent again.')
-    else toast.success('Announcement sent to parish feed.')
+    if (!removed?.length) toast.error(tx('Sent, but the scheduled copy could not be removed. Delete it so it is not sent again.'))
+    else toast.success(tx('Announcement sent to parish feed.'))
     load()
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="font-bold text-navy">Announcements</h2>
+        <h2 className="font-bold text-navy">{tx('Announcements')}</h2>
         <button
           onClick={() => setComposing(true)}
           className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-navy/90 transition-colors"
         >
           <PlusIcon className="w-4 h-4" />
-          New
+          {tx('New')}
         </button>
       </div>
 
@@ -630,14 +627,14 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
           <input
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="Title (optional)"
+            placeholder={tx('Title (optional)')}
             maxLength={120}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold text-navy focus:outline-none focus:border-navy"
           />
           <textarea
             value={draft}
             onChange={e => setDraft(e.target.value)}
-            placeholder="Write your announcement…"
+            placeholder={tx('Write your announcement…')}
             rows={4}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-navy resize-none focus:outline-none focus:border-navy"
           />
@@ -648,8 +645,8 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
             <div className="flex items-center gap-2 flex-1 min-w-0">
               {showSchedule ? (
                 <>
-                  <label className="text-xs text-gray-500 font-medium whitespace-nowrap">Schedule for:</label>
-                  <input aria-label="Schedule for:"
+                  <label className="text-xs text-gray-500 font-medium whitespace-nowrap">{tx('Schedule for:')}</label>
+                  <input aria-label={tx('Schedule for:')}
                     type="datetime-local"
                     value={scheduleFor}
                     min={localDateTimeInput(new Date(Date.now() + 60000))}
@@ -658,13 +655,13 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
                   />
                   <button type="button" onClick={() => { setScheduleFor(''); setShowSchedule(false) }}
                     className="text-xs font-semibold text-gray-500 hover:text-navy whitespace-nowrap min-h-[32px] px-1">
-                    Post now instead
+                    {tx('Post now instead')}
                   </button>
                 </>
               ) : (
                 <button type="button" onClick={() => setShowSchedule(true)}
                   className="flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-navy min-h-[32px]">
-                  <ClockIcon className="w-3.5 h-3.5" /> Schedule for later
+                  <ClockIcon className="w-3.5 h-3.5" />{' '}{tx('Schedule for later')}
                 </button>
               )}
             </div>
@@ -673,14 +670,14 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
                 onClick={() => { setComposing(false); setTitle(''); setDraft(''); setScheduleFor(''); setShowSchedule(false) }}
                 className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
               >
-                Cancel
+                {tx('Cancel')}
               </button>
               <button
                 onClick={handlePublish}
                 disabled={saving || !draft.trim()}
                 className="px-4 py-1.5 bg-gold text-navy text-sm font-bold rounded-xl hover:bg-gold/90 disabled:opacity-50 transition-colors"
               >
-                {saving ? 'Saving…' : showSchedule && scheduleFor ? `Schedule for ${format(new Date(scheduleFor), 'MMM d, h:mm a')}` : 'Publish Now'}
+                {saving ? tx('Saving…') : showSchedule && scheduleFor ? tx('Schedule for {{when}}', { when: format(new Date(scheduleFor), 'MMM d, h:mm a') }) : tx('Publish Now')}
               </button>
             </div>
           </div>
@@ -689,7 +686,7 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
 
       {loading ? <LoadingSpinner /> : posts.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
-          <p className="text-gray-500 text-sm">No announcements yet.</p>
+          <p className="text-gray-500 text-sm">{tx('No announcements yet.')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -698,9 +695,9 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-navy flex-1 whitespace-pre-line">{post.content}</p>
                 <ConfirmDeleteButton
-                  aria-label="Delete announcement"
-                  title="Delete this announcement?"
-                  message="It will be removed from the parish feed. This can't be undone."
+                  aria-label={tx('Delete announcement')}
+                  title={tx('Delete this announcement?')}
+                  message={tx("It will be removed from the parish feed. This can't be undone.")}
                   onConfirm={() => handleDelete(post.id, post.published)}
                   className="-mr-2 -mt-2 w-11 h-11 flex items-center justify-center text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
                 >
@@ -710,19 +707,19 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
               <div className="flex items-center gap-3 mt-2 flex-wrap">
                 {post.published ? (
                   <span className="flex items-center gap-1 text-xs text-green-700 font-semibold">
-                    <CheckCircleIcon className="w-3.5 h-3.5" /> Published
+                    <CheckCircleIcon className="w-3.5 h-3.5" />{' '}{tx('Published')}
                   </span>
                 ) : (
                   <>
                     <span className="flex items-center gap-1 text-xs text-orange-500 font-semibold">
                       <ClockIcon className="w-3.5 h-3.5" />
-                      Scheduled {post.scheduled_for ? format(parseISO(post.scheduled_for), 'MMM d, h:mm a') : ''}
+                      {tx('Scheduled')}{' '}{post.scheduled_for ? format(parseISO(post.scheduled_for), 'MMM d, h:mm a') : ''}
                     </span>
                     <button
                       onClick={() => handleSendNow(post)}
                       className="text-xs font-semibold text-navy border border-navy rounded-lg px-2.5 py-1 hover:bg-navy hover:text-white transition-colors"
                     >
-                      Send now
+                      {tx('Send now')}
                     </button>
                   </>
                 )}
@@ -747,14 +744,14 @@ function MassAndConfessionTab(props) {
     <div className="space-y-6">
       <MassTimesTab {...props} />
       {/* Same rows as Mass times (migration 122 made confession_times jsonb) */}
-      <MassTimesTab {...props} field="confession_times" title="Confession Times" noun="Confession times"
+      <MassTimesTab {...props} field="confession_times" title={tx('Confession Times')} noun="Confession times"
         defaults={['Saturday', 'Weekdays', 'By appointment']}
         timePlaceholder="e.g. 3:00–3:45 PM, or call the parish office" />
     </div>
   )
 }
 
-function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title = 'Mass Times', noun = 'Mass times',
+function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title = tx('Mass Times'), noun = tx('Mass times'),
   defaults = ['Sunday', 'Saturday', 'Weekdays', 'Holy Day'], timePlaceholder = 'e.g. 7:00 AM, 10:00 AM, 12:00 PM' }) {
   // Stored as a JSON object { day: times } (older rows: array or plain text)
   const value = parish?.[field]
@@ -803,7 +800,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
 
   async function handleSave() {
     // A time without a day used to be thrown away silently
-    if (rows.some(r => r.time.trim() && !r.day.trim())) { toast.error('Choose a day for each time, or remove the row.'); return }
+    if (rows.some(r => r.time.trim() && !r.day.trim())) { toast.error(tx('Choose a day for each time, or remove the row.')); return }
     setSaving(true)
     // Two rows for the same day are combined (one used to overwrite the
     // other), and an empty list is saved as "not listed" rather than {},
@@ -841,7 +838,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
             className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-navy/90 transition-colors"
           >
             <PencilIcon className="w-4 h-4" />
-            Edit
+            {tx('Edit')}
           </button>
         )}
       </div>
@@ -852,7 +849,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
             <datalist id={`${field}-days`}>
               {['Sunday', 'Saturday Vigil', 'Saturday', 'Weekdays', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Daily', 'Holy Days', 'By appointment'].map(d => <option key={d} value={d} />)}
             </datalist>
-            <p className="text-xs text-gray-500">Write times like <span className="font-semibold">8:00 AM, 10:30 AM</span> so inFold can show parishioners the next one.</p>
+            <p className="text-xs text-gray-500">{tx('Write times like')}{' '}<span className="font-semibold">{tx('8:00 AM, 10:30 AM')}</span>{' '}{tx('so inFold can show parishioners the next one.')}</p>
             {rows.map((row, i) => (
               <div key={i}>
               <div className="flex gap-2 items-center">
@@ -860,7 +857,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
                   value={row.day}
                   list={`${field}-days`}
                   onChange={e => updateRow(i, 'day', e.target.value)}
-                  placeholder="Day"
+                  placeholder={tx('Day')}
                   aria-label={`${title}: day, row ${i + 1}`}
                   className="w-24 sm:w-32 flex-shrink-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
@@ -871,27 +868,27 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
                   aria-label={`${title}: times, row ${i + 1}`}
                   className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-navy"
                 />
-                <button onClick={() => removeRow(i)} aria-label="Remove this row" className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
+                <button onClick={() => removeRow(i)} aria-label={tx('Remove this row')} className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center">
                   <XCircleIcon className="w-5 h-5" />
                 </button>
               </div>
               {/* A weekday row whose time inFold can't read won't show as "Next Mass" */}
               {row.time.trim() && dayIndexes(row.day).length > 0 && parseTimes(row.time).length === 0 && (
-                <p className="text-xs text-amber-700 mt-1">Add AM or PM (like 9:00 AM) so this shows as the next Mass.</p>
+                <p className="text-xs text-amber-700 mt-1">{tx('Add AM or PM (like 9:00 AM) so this shows as the next Mass.')}</p>
               )}
               </div>
             ))}
             <button onClick={addRow} className="text-sm text-navy font-semibold hover:underline flex items-center gap-1">
-              <PlusIcon className="w-4 h-4" /> Add row
+              <PlusIcon className="w-4 h-4" />{' '}{tx('Add row')}
             </button>
             <div className="flex gap-2 justify-end pt-2">
-              <button onClick={() => setEditMode(false)} className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors">Cancel</button>
+              <button onClick={() => setEditMode(false)} className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors">{tx('Cancel')}</button>
               <button
                 onClick={handleSave}
                 disabled={saving}
                 className="px-4 py-1.5 bg-gold text-navy text-sm font-bold rounded-xl hover:bg-gold/90 disabled:opacity-50 transition-colors"
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? tx('Saving…') : tx('Save')}
               </button>
             </div>
           </div>
@@ -899,7 +896,7 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
           <div className="divide-y divide-gray-50">
             {Object.entries(value).map(([day, time]) => (
               <div key={day} className="px-4 py-3 flex items-start gap-4">
-                <span className="text-xs font-bold text-gray-500 uppercase w-24 flex-shrink-0 pt-0.5">{day}</span>
+                <span className="text-xs font-bold text-gray-500 uppercase w-24 flex-shrink-0 pt-0.5">{tx(day)}</span>
                 <span className="text-sm text-navy">{String(time)}</span>
               </div>
             ))}
@@ -981,21 +978,21 @@ function MessagesTab({ parishId, parish }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-navy">
-          Messages {unreadCount > 0 && <span className="ml-2 text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold">{unreadCount} unread</span>}
+          {tx('Messages')}{' '}{unreadCount > 0 && <span className="ml-2 text-xs bg-red-600 text-white px-2 py-0.5 rounded-full font-semibold">{unreadCount}{' '}{tx('unread')}</span>}
         </h2>
         {unreadCount > 0 && (
           <button
             onClick={markAllRead}
             className="text-sm text-navy font-semibold hover:underline"
           >
-            Mark all as read
+            {tx('Mark all as read')}
           </button>
         )}
       </div>
 
       {loading ? <LoadingSpinner /> : messages.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
-          <p className="text-gray-500 text-sm">No messages yet.</p>
+          <p className="text-gray-500 text-sm">{tx('No messages yet.')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -1033,7 +1030,7 @@ function MessagesTab({ parishId, parish }) {
                     onClick={() => { if (!msg.is_read) markRead(msg.id) }}
                     className="text-xs text-navy font-semibold hover:underline min-h-[24px] inline-flex items-center"
                   >
-                    Reply
+                    {tx('Reply')}
                   </Link>
                 )}
                 {!msg.is_read && (
@@ -1041,7 +1038,7 @@ function MessagesTab({ parishId, parish }) {
                     onClick={() => markRead(msg.id)}
                     className="text-xs text-navy font-semibold hover:underline min-h-[24px]"
                   >
-                    Mark as read
+                    {tx('Mark as read')}
                   </button>
                 )}
               </div>
@@ -1065,7 +1062,7 @@ const PARISH_TIERS = [
 function ModerationTab({ parishId, adminRole }) {
   return (
     <div className="space-y-8">
-      <h2 className="font-bold text-navy">Community</h2>
+      <h2 className="font-bold text-navy">{tx('Community')}</h2>
       <FlagQueue parishId={parishId} />
       <PromptsPanel parishId={parishId} />
       {/* Only the parish admin (not staff) appoints moderators */}
@@ -1134,21 +1131,21 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
 
   function statusBadge(status) {
     const map = {
-      trialing: { label: 'Trial', cls: 'bg-blue-100 text-blue-700' },
-      active:   { label: 'Active', cls: 'bg-green-100 text-green-700' },
-      past_due: { label: 'Past Due', cls: 'bg-amber-100 text-amber-700' },
-      canceled: { label: 'Canceled', cls: 'bg-red-100 text-red-600' },
-      paused:   { label: 'Paused', cls: 'bg-amber-100 text-amber-700' },
+      trialing: { label: tx('Trial'), cls: 'bg-blue-100 text-blue-700' },
+      active:   { label: tx('Active'), cls: 'bg-green-100 text-green-700' },
+      past_due: { label: tx('Past Due'), cls: 'bg-amber-100 text-amber-700' },
+      canceled: { label: tx('Canceled'), cls: 'bg-red-100 text-red-600' },
+      paused:   { label: tx('Paused'), cls: 'bg-amber-100 text-amber-700' },
     }
     const s = map[status] || { label: status, cls: 'bg-gray-100 text-gray-600' }
     return <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${s.cls}`}>{s.label}</span>
   }
 
   function humanizeEvent(type) {
-    if (type.includes('checkout.session.completed')) return 'Subscription started'
-    if (type.includes('subscription.updated')) return 'Subscription updated'
-    if (type.includes('subscription.deleted')) return 'Subscription canceled'
-    if (type.includes('payment_failed')) return 'Payment failed'
+    if (type.includes('checkout.session.completed')) return tx('Subscription started')
+    if (type.includes('subscription.updated')) return tx('Subscription updated')
+    if (type.includes('subscription.deleted')) return tx('Subscription canceled')
+    if (type.includes('payment_failed')) return tx('Payment failed')
     return type
   }
 
@@ -1156,10 +1153,10 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
     return (
       <div className="space-y-4">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <p className="text-gold text-xs font-bold tracking-widest uppercase mb-1">Your plan</p>
-          <h2 className="font-bold text-navy text-lg">Covered by the {dioceseCover.name} plan</h2>
+          <p className="text-gold text-xs font-bold tracking-widest uppercase mb-1">{tx('Your plan')}</p>
+          <h2 className="font-bold text-navy text-lg">{tx('Covered by the')}{' '}{dioceseCover.name} plan</h2>
           <p className="text-sm text-gray-600 mt-1">
-            Your diocese pays for your parish's inFold plan, so everything is unlocked and there's nothing to pay here.
+            {tx("Your diocese pays for your parish's inFold plan, so everything is unlocked and there's nothing to pay here.")}
             {subscription && ['trialing', 'active', 'past_due'].includes(subscription.status)
               ? " Your parish's own subscription ends at the end of the period you already paid for, so you're never charged twice."
               : ''}
@@ -1171,7 +1168,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
 
   return (
     <div className="space-y-6">
-      <h2 className="font-bold text-navy">Billing</h2>
+      <h2 className="font-bold text-navy">{tx('Billing')}</h2>
 
       {/* ── Subscription status ── */}
       {needsPlan && !canPurchaseInApp ? (
@@ -1180,19 +1177,19 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
         </div>
       ) : needsPlan ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <p className="text-xs font-bold text-gold uppercase tracking-widest mb-3">Parish Plan</p>
+          <p className="text-xs font-bold text-gold uppercase tracking-widest mb-3">{tx('Parish Plan')}</p>
           {subscription && (
-            <p className="text-sm text-gray-500 mb-3">Your previous plan was canceled. Choose a plan to reactivate your parish dashboard.</p>
+            <p className="text-sm text-gray-500 mb-3">{tx('Your previous plan was canceled. Choose a plan to reactivate your parish dashboard.')}</p>
           )}
           {returning ? (
             <>
-              <p className="font-bold text-navy text-lg mb-1">Restart your plan</p>
-              <p className="text-sm text-gray-600 mb-5">Your parish already had its free trial, so monthly billing starts today.</p>
+              <p className="font-bold text-navy text-lg mb-1">{tx('Restart your plan')}</p>
+              <p className="text-sm text-gray-600 mb-5">{tx('Your parish already had its free trial, so monthly billing starts today.')}</p>
             </>
           ) : (
             <>
-              <p className="font-bold text-navy text-lg mb-1">Start your free 90-day trial</p>
-              <p className="text-sm text-gray-500 mb-5">No card needed to start. Add one any time before day 91 to keep things running on monthly autopay. Choose the plan that fits your parish.</p>
+              <p className="font-bold text-navy text-lg mb-1">{tx('Start your free 90-day trial')}</p>
+              <p className="text-sm text-gray-500 mb-5">{tx('No card needed to start. Add one any time before day 91 to keep things running on monthly autopay. Choose the plan that fits your parish.')}</p>
             </>
           )}
 
@@ -1210,12 +1207,12 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               >
                 {tier.suggested && (
                   <span className="absolute -top-2.5 left-3 bg-gold text-navy text-[10px] font-bold px-2 py-0.5 rounded-full">
-                    Most common
+                    {tx('Most common')}
                   </span>
                 )}
-                <p className="font-bold text-navy text-sm">{tier.label}</p>
-                <p className="text-2xl font-black text-navy leading-tight">${tier.price}<span className="text-xs font-normal text-gray-500">/mo</span></p>
-                <p className="text-xs text-gray-500 mt-1">{tier.size}</p>
+                <p className="font-bold text-navy text-sm">{tx(tier.label)}</p>
+                <p className="text-2xl font-black text-navy leading-tight">${tier.price}<span className="text-xs font-normal text-gray-500">{tx('/mo')}</span></p>
+                <p className="text-xs text-gray-500 mt-1">{tx(tier.size)}</p>
                 {selectedTier === tier.key && (
                   <span className="absolute top-2 right-2 w-4 h-4 bg-gold rounded-full flex items-center justify-center">
                     <svg viewBox="0 0 10 8" className="w-2.5 h-2 fill-navy"><path d="M1 4l3 3 5-5-1-1-4 4-2-2z"/></svg>
@@ -1229,7 +1226,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             {['Announcements & events', 'Mass times editor', 'Parishioner directory', 'Messages inbox'].map(f => (
               <li key={f} className="flex items-center gap-2 text-sm text-navy">
                 <CheckCircleIcon className="w-4 h-4 text-gold flex-shrink-0" />
-                {f}
+                {tx(f)}
               </li>
             ))}
           </ul>
@@ -1239,7 +1236,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             disabled={checkoutLoading}
             className="w-full bg-gold text-navy font-bold py-3.5 rounded-xl hover:bg-gold/90 disabled:opacity-60 transition-colors"
           >
-            {checkoutLoading ? 'Opening Stripe…' : returning
+            {checkoutLoading ? tx('Opening Stripe…') : returning
               ? `Restart — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo →`
               : `Start Free Trial — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo after →`}
           </button>}
@@ -1253,24 +1250,24 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             <p className="font-bold text-navy">
               {PARISH_TIERS.find(t => t.key === subscription.tier_key)
                 ? `${PARISH_TIERS.find(t => t.key === subscription.tier_key).label} Plan${canPurchaseInApp ? ` — $${PARISH_TIERS.find(t => t.key === subscription.tier_key).price}/mo` : ''}`
-                : 'Parish Plan'}
+                : tx('Parish Plan')}
             </p>
             {statusBadge(subscription.status)}
           </div>
           {subscription.status === 'trialing' && subscription.trial_ends_at && (
             <p className="text-sm text-gray-500">
-              Trial ends {format(parseISO(subscription.trial_ends_at), 'MMMM d, yyyy')}
+              {tx('Trial ends')}{' '}{format(parseISO(subscription.trial_ends_at), 'MMMM d, yyyy')}
               {subscription.has_payment_method ? ' · Card on file for autopay' : ''}
             </p>
           )}
           {subscription.status === 'paused' && (
             <p className="text-sm text-gray-500">
-              Your free trial ended without a card, so the plan is paused. Nothing has been deleted.
+              {tx('Your free trial ended without a card, so the plan is paused. Nothing has been deleted.')}
             </p>
           )}
           {subscription.cancels_at && ['trialing', 'active', 'past_due'].includes(subscription.status) && (
             <p className="mt-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              Cancelled. Your plan ends on {format(parseISO(subscription.cancels_at), 'MMMM d, yyyy')} and won't renew.
+              {tx('Cancelled. Your plan ends on')}{' '}{format(parseISO(subscription.cancels_at), 'MMMM d, yyyy')}{' '}{tx("and won't renew.")}
               {canPurchaseInApp ? ' Changed your mind? Use Manage subscription to renew it.' : ''}
             </p>
           )}
@@ -1279,17 +1276,17 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
             <div className="mt-4 bg-lightbg rounded-xl p-4">
               <p className="text-sm text-navy mb-3">
                 {subscription.status === 'paused'
-                  ? 'Add a card to resume. Billing starts today on monthly autopay.'
-                  : "Add a card now for autopay. You won't be charged until the trial ends."}
+                  ? tx('Add a card to resume. Billing starts today on monthly autopay.')
+                  : tx("Add a card now for autopay. You won't be charged until the trial ends.")}
               </p>
               <AddCardButton parishId={parishId}
-                label={subscription.status === 'paused' ? 'Add a card to resume →' : 'Add a card for autopay →'}
+                label={subscription.status === 'paused' ? tx('Add a card to resume →') : tx('Add a card for autopay →')}
                 className="bg-navy text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-navy/90 disabled:opacity-60" />
             </div>
           )}
           {subscription.status === 'active' && subscription.current_period_end && (
             <p className="text-sm text-gray-500">
-              Next billing date: {format(parseISO(subscription.current_period_end), 'MMMM d, yyyy')}
+              {tx('Next billing date:')}{' '}{format(parseISO(subscription.current_period_end), 'MMMM d, yyyy')}
             </p>
           )}
           {subscription.stripe_customer_id && canPurchaseInApp && (canEnterCard() ? (
@@ -1298,7 +1295,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               disabled={portalLoading}
               className="mt-3 text-sm font-semibold text-navy hover:underline disabled:opacity-60"
             >
-              {portalLoading ? 'Opening Stripe…' : 'Manage subscription →'}
+              {portalLoading ? tx('Opening Stripe…') : tx('Manage subscription →')}
             </button>
           ) : <CardFromComputer action="manage billing or your card" className="mt-3" />)}
           {billingError && (
@@ -1311,7 +1308,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
       {billingEvents.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-50">
-            <p className="font-bold text-navy text-sm">Billing History</p>
+            <p className="font-bold text-navy text-sm">{tx('Billing History')}</p>
           </div>
           <div className="divide-y divide-gray-50">
             {billingEvents.map((ev, i) => (
@@ -1385,29 +1382,29 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
       .select()
       .single()
     if (error) {
-      toast.error(friendlyError(error, 'Could not save settings.'))
+      toast.error(friendlyError(error, tx('Could not save settings.')))
     } else {
       setParish(data)
-      toast.success('Parish profile updated.')
-      if (data.latitude == null) toast.error("We couldn't place this address on the map, so people can't find the parish by location. Please check the address and ZIP code.")
+      toast.success(tx('Parish profile updated.'))
+      if (data.latitude == null) toast.error(tx("We couldn't place this address on the map, so people can't find the parish by location. Please check the address and ZIP code."))
     }
     setSaving(false)
   }
 
   const fields = [
-    { key: 'name', label: 'Parish Name', required: true },
-    { key: 'address', label: 'Street Address' },
-    { key: 'city', label: 'City' },
-    { key: 'state', label: 'State' },
-    { key: 'zip', label: 'ZIP Code' },
-    { key: 'phone', label: 'Phone' },
-    { key: 'email', label: 'Email' },
-    { key: 'website', label: 'Website' },
+    { key: 'name', label: tx('Parish Name'), required: true },
+    { key: 'address', label: tx('Street Address') },
+    { key: 'city', label: tx('City') },
+    { key: 'state', label: tx('State') },
+    { key: 'zip', label: tx('ZIP Code') },
+    { key: 'phone', label: tx('Phone') },
+    { key: 'email', label: tx('Email') },
+    { key: 'website', label: tx('Website') },
   ]
 
   return (
     <div className="space-y-4">
-      <h2 className="font-bold text-navy">Parish Settings</h2>
+      <h2 className="font-bold text-navy">{tx('Parish Settings')}</h2>
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {fields.map(({ key, label, required }) => (
@@ -1422,14 +1419,14 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy disabled:bg-gray-50 disabled:text-gray-500"
               />
               {key === 'website' && adminRole === 'pending' && (
-                <p className="text-xs text-gray-600 mt-1">You can change this once we've verified your role.</p>
+                <p className="text-xs text-gray-600 mt-1">{tx("You can change this once we've verified your role.")}</p>
               )}
             </div>
           ))}
         </div>
         <div>
-          <label className="text-xs font-semibold text-gray-500 mb-1 block">About / Description</label>
-          <textarea aria-label="About / Description"
+          <label className="text-xs font-semibold text-gray-500 mb-1 block">{tx('About / Description')}</label>
+          <textarea aria-label={tx('About / Description')}
             value={form.description}
             onChange={e => handleChange('description', e.target.value)}
             rows={4}
@@ -1437,23 +1434,23 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
           />
         </div>
         <div>
-          <label htmlFor="parish-giving" className="text-xs font-semibold text-gray-500 mb-1 block">Online giving link</label>
+          <label htmlFor="parish-giving" className="text-xs font-semibold text-gray-500 mb-1 block">{tx('Online giving link')}</label>
           <input id="parish-giving" type="url" value={form.giving_url} onChange={e => handleChange('giving_url', e.target.value)}
-            placeholder="https://… (your WeShare, Pushpay, OSV or other giving page)"
+            placeholder={tx('https://… (your WeShare, Pushpay, OSV or other giving page)')}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy" />
-          <p className="text-xs text-gray-500 mt-1">Adds a Give button to your parish page that opens this link. inFold never handles the money.</p>
+          <p className="text-xs text-gray-500 mt-1">{tx('Adds a Give button to your parish page that opens this link. inFold never handles the money.')}</p>
         </div>
         <div>
-          <label htmlFor="parish-welcome" className="text-xs font-semibold text-gray-500 mb-1 block">Welcome message for newcomers</label>
+          <label htmlFor="parish-welcome" className="text-xs font-semibold text-gray-500 mb-1 block">{tx('Welcome message for newcomers')}</label>
           <textarea id="parish-welcome"
             value={form.welcome_message}
             onChange={e => handleChange('welcome_message', e.target.value.slice(0, 1000))}
             rows={4}
-            placeholder="e.g. Welcome to St. Joseph! We're so glad you're here. Mass times are under About, and Father would love to meet you after Sunday Mass."
+            placeholder={tx("e.g. Welcome to St. Joseph! We're so glad you're here. Mass times are under About, and Father would love to meet you after Sunday Mass.")}
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
           />
           <p className="text-xs text-gray-500 mt-1">
-            Shown at the top of a person's feed when they follow the parish, until they close it. Leave empty for none. {form.welcome_message.length}/1000
+            {tx("Shown at the top of a person's feed when they follow the parish, until they close it. Leave empty for none.")}{' '}{form.welcome_message.length}/1000
           </p>
         </div>
         <div className="flex justify-end">
@@ -1462,19 +1459,19 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
             disabled={saving || !form.name.trim()}
             className="px-6 py-2 bg-gold text-navy text-sm font-bold rounded-xl hover:bg-gold/90 disabled:opacity-50 transition-colors"
           >
-            {saving ? 'Saving…' : 'Save Changes'}
+            {saving ? tx('Saving…') : tx('Save Changes')}
           </button>
         </div>
       </div>
 
       <div className="bg-navy/5 border border-navy/10 rounded-2xl p-4">
-        <p className="text-sm font-semibold text-navy mb-1">Parish Page</p>
-        <p className="text-xs text-gray-600 mb-2">View how your parish appears to the community.</p>
+        <p className="text-sm font-semibold text-navy mb-1">{tx('Parish Page')}</p>
+        <p className="text-xs text-gray-600 mb-2">{tx('View how your parish appears to the community.')}</p>
         <Link
           to={`/parish/${parishId}`}
           className="text-sm font-semibold text-navy hover:underline"
         >
-          View parish page →
+          {tx('View parish page →')}
         </Link>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useState, useEffect, useCallback } from 'react'
 import { format, parseISO } from 'date-fns'
 import { SunIcon, MapPinIcon, TrashIcon, PlusIcon } from '@heroicons/react/24/outline'
@@ -14,9 +15,9 @@ import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WE
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
 function when(s) {
-  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}${isOvernight(s) ? ' (next day)' : ''}`
+  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}${isOvernight(s) ? ` ${tx('(next day)')}` : ''}`
   return s.weekday != null
-    ? `Every ${WEEKDAYS[s.weekday]} · ${span}`
+    ? `${tx('Every {{day}}', { day: tx(WEEKDAYS[s.weekday]) })} · ${span}`
     : `${format(parseISO(s.on_date), 'EEEE, MMMM d')} · ${span}`
 }
 
@@ -73,11 +74,11 @@ export function AdorationSignup({ parishId }) {
       ? await supabase.from('adoration_signups').delete().match({ schedule_id: s.id, slot_index: slot.index, user_id: user.id })
       : await supabase.from('adoration_signups').insert({ schedule_id: s.id, slot_index: slot.index, user_id: user.id })
     if (res.error) {
-      toast.error(/full/i.test(res.error.message) ? 'Sorry, that hour just filled up.' : 'Could not update your sign-up. Please try again.')
+      toast.error(/full/i.test(res.error.message) ? tx('Sorry, that hour just filled up.') : tx('Could not update your sign-up. Please try again.'))
     } else if (!mine.has(k)) {
       toast.success(s.weekday != null
-        ? `You're signed up for ${formatClock(slot.start)} every ${WEEKDAYS[s.weekday]}.`
-        : `You're signed up for ${formatClock(slot.start)} on ${format(parseISO(s.on_date), 'MMMM d')}.`)
+        ? tx("You're signed up for {{time}} every {{day}}.", { time: formatClock(slot.start), day: tx(WEEKDAYS[s.weekday]) })
+        : tx("You're signed up for {{time}} on {{day}}.", { time: formatClock(slot.start), day: format(parseISO(s.on_date), 'MMMM d') }))
     }
     await reload()
     setBusy(null)
@@ -104,7 +105,7 @@ export function AdorationSignup({ parishId }) {
             <div className="p-4">
               {s.notes && <p className="text-sm text-gray-600 mb-3 whitespace-pre-wrap">{s.notes}</p>}
               <p className="text-xs text-gray-500 mb-2">
-                {s.weekday != null ? 'Pick an hour to keep each week.' : 'Pick a time to keep watch.'} Tap again to cancel.
+                {s.weekday != null ? tx('Pick an hour to keep each week.') : tx('Pick a time to keep watch.')}{' '}{tx('Tap again to cancel.')}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {slots.map(slot => {
@@ -115,14 +116,14 @@ export function AdorationSignup({ parishId }) {
                   return (
                     <button key={slot.index} type="button" disabled={full || busy === k} onClick={() => toggle(s, slot)}
                       aria-pressed={isMine}
-                      aria-label={`${formatClock(slot.start)} to ${formatClock(slot.end)}, ${taken} of ${s.capacity} signed up${isMine ? ', including you' : ''}`}
+                      aria-label={`${formatClock(slot.start)} – ${formatClock(slot.end)}, ${tx('{{taken}} of {{capacity}} signed up', { taken, capacity: s.capacity })}${isMine ? tx(', including you') : ''}`}
                       className={`min-h-[52px] rounded-xl border px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed ${
                         isMine ? 'bg-gold/15 border-gold text-navy'
                           : full ? 'bg-gray-50 border-gray-100 text-gray-400'
                           : 'bg-white border-gray-200 text-navy hover:border-navy/40'}`}>
                       <span className="block text-sm font-semibold">{formatClock(slot.start)}</span>
                       <span className="block text-[11px] mt-0.5">
-                        {isMine ? 'You’re signed up ✓' : full ? 'Full' : taken === 0 ? 'Open' : `${taken} of ${s.capacity}`}
+                        {isMine ? tx('You’re signed up ✓') : full ? tx('Full') : taken === 0 ? tx('Open') : `${taken} / ${s.capacity}`}
                       </span>
                     </button>
                   )
@@ -148,8 +149,8 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
 
   async function save(e) {
     e.preventDefault()
-    if (!validWindow(form.start_time, form.end_time)) { toast.error('The start and end times can\'t be the same.'); return }
-    if (form.kind === 'once' && (!form.on_date || form.on_date < today())) { toast.error('Pick a date from today on.'); return }
+    if (!validWindow(form.start_time, form.end_time)) { toast.error(tx("The start and end times can't be the same.")); return }
+    if (form.kind === 'once' && (!form.on_date || form.on_date < today())) { toast.error(tx('Pick a date from today on.')); return }
     setSaving(true)
     const { error } = await supabase.from('adoration_schedules').insert({
       parish_id: parishId,
@@ -165,16 +166,16 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
       created_by: user?.id,
     })
     setSaving(false)
-    if (error) { toast.error('Could not save the schedule. Please try again.'); return }
-    toast.success('Adoration schedule added. Parishioners can sign up on the parish page under Events.')
+    if (error) { toast.error(tx('Could not save the schedule. Please try again.')); return }
+    toast.success(tx('Adoration schedule added. Parishioners can sign up on the parish page under Events.'))
     setForm(null)
     reload()
   }
 
   async function remove(s) {
     const { error } = await supabase.from('adoration_schedules').delete().eq('id', s.id)
-    if (error) { toast.error('Could not delete. Please try again.'); return }
-    toast.success('Schedule deleted.')
+    if (error) { toast.error(tx('Could not delete. Please try again.')); return }
+    toast.success(tx('Schedule deleted.'))
     reload()
   }
 
@@ -185,80 +186,80 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-navy">Adoration</h2>
-          <p className="text-xs text-gray-500 mt-0.5">Set up holy hours. Parishioners sign up on the parish page under Events.</p>
+          <h2 className="font-bold text-navy">{tx('Adoration')}</h2>
+          <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours. Parishioners sign up on the parish page under Events.')}</p>
         </div>
         {!form && (
           <button type="button" onClick={() => setForm(EMPTY)}
             className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-navy/90 min-h-[40px] flex-shrink-0">
-            <PlusIcon className="w-4 h-4" aria-hidden="true" /> New schedule
+            <PlusIcon className="w-4 h-4" aria-hidden="true" />{' '}{tx('New schedule')}
           </button>
         )}
       </div>
 
       {form && (
         <form onSubmit={save} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Schedule type">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx('Schedule type')}>
             {[['weekly', 'Weekly', 'Same hours every week'], ['once', 'One time', 'A single date, e.g. First Friday']].map(([v, t, d]) => (
               <button key={v} type="button" role="radio" aria-checked={form.kind === v} onClick={() => setForm(f => ({ ...f, kind: v }))}
                 className={`text-left rounded-xl border px-3 py-2.5 ${form.kind === v ? 'border-navy bg-navy/5' : 'border-gray-200'}`}>
-                <span className="block text-sm font-semibold text-navy">{t}</span>
-                <span className="block text-xs text-gray-500">{d}</span>
+                <span className="block text-sm font-semibold text-navy">{tx(t)}</span>
+                <span className="block text-xs text-gray-500">{tx(d)}</span>
               </button>
             ))}
           </div>
           <div>
-            <label className={label} htmlFor="ad-title">Title</label>
+            <label className={label} htmlFor="ad-title">{tx('Title')}</label>
             <input id="ad-title" className={input} maxLength={80} value={form.title} onChange={set('title')} />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
               {form.kind === 'weekly' ? (<>
-                <label className={label} htmlFor="ad-day">Day</label>
+                <label className={label} htmlFor="ad-day">{tx('Day')}</label>
                 <select id="ad-day" className={input} value={form.weekday} onChange={set('weekday')}>
-                  {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  {WEEKDAYS.map((d, i) => <option key={d} value={i}>{tx(d)}</option>)}
                 </select>
               </>) : (<>
-                <label className={label} htmlFor="ad-date">Date</label>
+                <label className={label} htmlFor="ad-date">{tx('Date')}</label>
                 <input id="ad-date" type="date" className={input} min={today()} value={form.on_date} onChange={set('on_date')} required />
               </>)}
             </div>
             <div>
-              <label className={label} htmlFor="ad-start">Starts</label>
+              <label className={label} htmlFor="ad-start">{tx('Starts')}</label>
               <input id="ad-start" type="time" step="900" className={input} value={form.start_time} onChange={set('start_time')} required />
             </div>
             <div>
-              <label className={label} htmlFor="ad-end">Ends</label>
+              <label className={label} htmlFor="ad-end">{tx('Ends')}</label>
               <input id="ad-end" type="time" step="900" className={input} value={form.end_time} onChange={set('end_time')} required />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={label} htmlFor="ad-slot">Sign-up slots</label>
+              <label className={label} htmlFor="ad-slot">{tx('Sign-up slots')}</label>
               <select id="ad-slot" className={input} value={form.slot_minutes} onChange={set('slot_minutes')}>
-                <option value="60">1 hour</option>
-                <option value="30">30 minutes</option>
-                <option value="15">15 minutes</option>
+                <option value="60">{tx('1 hour')}</option>
+                <option value="30">{tx('30 minutes')}</option>
+                <option value="15">{tx('15 minutes')}</option>
               </select>
             </div>
             <div>
-              <label className={label} htmlFor="ad-cap">Adorers per slot</label>
+              <label className={label} htmlFor="ad-cap">{tx('Adorers per slot')}</label>
               <input id="ad-cap" type="number" min="1" max="20" className={input} value={form.capacity} onChange={set('capacity')} required />
             </div>
           </div>
           <div>
-            <label className={label} htmlFor="ad-loc">Where (optional)</label>
-            <input id="ad-loc" className={input} maxLength={120} placeholder="e.g. Adoration chapel" value={form.location} onChange={set('location')} />
+            <label className={label} htmlFor="ad-loc">{tx('Where (optional)')}</label>
+            <input id="ad-loc" className={input} maxLength={120} placeholder={tx('e.g. Adoration chapel')} value={form.location} onChange={set('location')} />
           </div>
           <div>
-            <label className={label} htmlFor="ad-notes">Notes for adorers (optional)</label>
-            <textarea id="ad-notes" rows={2} className={input} maxLength={500} placeholder="e.g. Use the side door after 6pm" value={form.notes} onChange={set('notes')} />
+            <label className={label} htmlFor="ad-notes">{tx('Notes for adorers (optional)')}</label>
+            <textarea id="ad-notes" rows={2} className={input} maxLength={500} placeholder={tx('e.g. Use the side door after 6pm')} value={form.notes} onChange={set('notes')} />
           </div>
-          <p className="text-xs text-gray-500">An end time of 12:00 AM means until midnight.</p>
+          <p className="text-xs text-gray-500">{tx('An end time of 12:00 AM means until midnight.')}</p>
           <div className="flex gap-3">
-            <button type="button" onClick={() => setForm(null)} className="flex-1 min-h-[44px] border border-gray-200 rounded-xl text-sm font-semibold text-gray-600">Cancel</button>
+            <button type="button" onClick={() => setForm(null)} className="flex-1 min-h-[44px] border border-gray-200 rounded-xl text-sm font-semibold text-gray-600">{tx('Cancel')}</button>
             <button type="submit" disabled={saving} className="flex-1 min-h-[44px] bg-gold text-navy rounded-xl text-sm font-bold disabled:opacity-60">
-              {saving ? 'Saving…' : 'Add schedule'}
+              {saving ? tx('Saving…') : tx('Add schedule')}
             </button>
           </div>
         </form>
@@ -267,8 +268,8 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
       {loading ? null : !schedules.length && !form ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
           <SunIcon className="w-10 h-10 text-gold/60 mx-auto mb-3" aria-hidden="true" />
-          <p className="text-sm text-navy font-semibold">No adoration scheduled</p>
-          <p className="text-xs text-gray-500 mt-1">Add a weekly holy hour schedule or a one-time adoration, and parishioners can sign up for slots.</p>
+          <p className="text-sm text-navy font-semibold">{tx('No adoration scheduled')}</p>
+          <p className="text-xs text-gray-500 mt-1">{tx('Add a weekly holy hour schedule or a one-time adoration, and parishioners can sign up for slots.')}</p>
         </div>
       ) : schedules.map(s => {
         const slots = adorationSlots(s)
@@ -294,12 +295,12 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                   })}
                   className="text-xs font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] hover:border-navy/40 flex-shrink-0"
                 >
-                  Announce
+                  {tx('Announce')}
                 </button>
               )}
               <ConfirmDeleteButton
-                title="Delete this schedule?"
-                message="Everyone's sign-ups for it will be removed. This can't be undone."
+                title={tx('Delete this schedule?')}
+                message={tx("Everyone's sign-ups for it will be removed. This can't be undone.")}
                 aria-label={`Delete ${s.title}`}
                 onConfirm={() => remove(s)}
                 className="text-gray-400 hover:text-red-600 p-1"

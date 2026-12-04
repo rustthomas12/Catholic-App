@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
@@ -252,7 +253,7 @@ export default function GroupPage() {
           <button
             type="button"
             onClick={() => setReportGroupOpen(true)}
-            aria-label="Report this group"
+            aria-label={tx('Report this group')}
             className="absolute top-2 right-2 text-white/80 hover:text-white w-11 h-11 flex items-center justify-center"
           >
             <FlagIcon className="w-5 h-5" />
@@ -261,7 +262,7 @@ export default function GroupPage() {
         <ReportModal
           isOpen={reportGroupOpen}
           onClose={() => setReportGroupOpen(false)}
-          title="Report this group"
+          title={tx('Report this group')}
           onSubmit={(reason, notes) => reportContent('group', id, reason, notes)}
         />
 
@@ -402,7 +403,7 @@ export default function GroupPage() {
             onClick={() => setLeaveOpen(false)}
             className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
           >
-            Cancel
+            {tx('Cancel')}
           </button>
           <button
             onClick={handleLeave}
@@ -416,7 +417,7 @@ export default function GroupPage() {
       {/* ── Delete modal ── */}
       <Modal isOpen={deleteOpen} onClose={() => { setDeleteOpen(false); setDeleteConfirmText('') }} title={t('delete_group')} size="sm">
         <p className="text-sm text-gray-600 mb-3">{t('delete_confirm', { name: group.name })}</p>
-        <p className="text-xs text-gray-500 mb-2">Type <strong>{group.name}</strong> to confirm:</p>
+        <p className="text-xs text-gray-500 mb-2">{tx('Type')}{' '}<strong>{group.name}</strong>{' '}{tx('to confirm:')}</p>
         <input
           type="text"
           value={deleteConfirmText}
@@ -429,7 +430,7 @@ export default function GroupPage() {
             onClick={() => { setDeleteOpen(false); setDeleteConfirmText('') }}
             className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
           >
-            Cancel
+            {tx('Cancel')}
           </button>
           <button
             onClick={handleDelete}
@@ -607,7 +608,7 @@ function GroupChat({ groupId, userId, isMember, members }) {
       <ReportModal
         isOpen={!!reportId}
         onClose={() => setReportId(null)}
-        title="Report this message"
+        title={tx('Report this message')}
         onSubmit={(reason, notes) => reportContent('group_message', reportId, reason, notes)}
       />
       {/* Messages */}
@@ -654,8 +655,8 @@ function GroupChat({ groupId, userId, isMember, members }) {
                       onClick={() => deleteMessage(msg.id)}
                       disabled={deletingId === msg.id}
                       className="md:opacity-0 md:group-hover/msg:opacity-100 focus:opacity-100 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-red-600 transition-all"
-                      title="Delete message"
-                      aria-label="Delete message"
+                      title={tx('Delete message')}
+                      aria-label={tx('Delete message')}
                     >
                       <TrashIcon className="w-4 h-4" />
                     </button>
@@ -663,7 +664,7 @@ function GroupChat({ groupId, userId, isMember, members }) {
                     <button
                       onClick={() => setReportId(msg.id)}
                       className="md:opacity-0 md:group-hover/msg:opacity-100 focus:opacity-100 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-navy transition-all"
-                      title="Report message"
+                      title={tx('Report message')}
                       aria-label={`Report message from ${name}`}
                     >
                       <FlagIcon className="w-4 h-4" />
@@ -702,7 +703,7 @@ function GroupChat({ groupId, userId, isMember, members }) {
           className="flex-1 resize-none border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy max-h-28 overflow-y-auto"
           style={{ minHeight: '40px' }}
         />
-        <button aria-label="Send"
+        <button aria-label={tx('Send')}
           type="submit"
           disabled={!draft.trim() || sending}
           className="w-11 h-11 bg-navy text-white rounded-xl flex items-center justify-center flex-shrink-0 hover:bg-navy/90 transition-colors disabled:opacity-40"
@@ -813,8 +814,8 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
       .eq('user_id', userId)
       .select('user_id')
     // RLS turns a disallowed change into "0 rows" rather than an error
-    if (error || !data?.length) { toast.error('Could not remove member.'); return }
-    toast.success('Removed from the group.')
+    if (error || !data?.length) { toast.error(tx('Could not remove member.')); return }
+    toast.success(tx('Removed from the group.'))
     setOpenMenuId(null)
     setRemoving(null)
     onRefresh()
@@ -896,7 +897,7 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-navy break-words">
                       {profile?.full_name ?? 'Unknown'}
-                      {isMe && <span className="text-gray-500 font-normal"> (you)</span>}
+                      {isMe && <span className="text-gray-500 font-normal">{' '}{tx('(you)')}</span>}
                     </p>
                     {member.role !== 'member' && (
                       <p className="text-xs text-gold font-semibold">{t(`role_${member.role}`)}</p>
@@ -968,7 +969,7 @@ function GroupAbout({ group, isAdmin, onDeleteClick, t }) {
       {/* Description */}
       {group.description && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <h2 className="text-xs font-bold text-gold uppercase tracking-widest mb-2">About</h2>
+          <h2 className="text-xs font-bold text-gold uppercase tracking-widest mb-2">{tx('About')}</h2>
           <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words"><LinkedText>{group.description}</LinkedText></p>
         </div>
       )}
@@ -976,7 +977,7 @@ function GroupAbout({ group, isAdmin, onDeleteClick, t }) {
       {/* Details */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="bg-navy px-4 py-3">
-          <h2 className="text-white font-bold text-sm">Details</h2>
+          <h2 className="text-white font-bold text-sm">{tx('Details')}</h2>
         </div>
         <div className="divide-y divide-gray-50">
           <DetailRow label={t('about_category')} value={t(`category_${group.category}`)} />

@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { containsIlike } from '../utils/search'
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -92,7 +93,7 @@ function StepParish({ onSelect }) {
 
   return (
     <div>
-      <label htmlFor="pastor-parish-search" className="block text-sm font-bold text-navy mb-2">Find your parish by name or city</label>
+      <label htmlFor="pastor-parish-search" className="block text-sm font-bold text-navy mb-2">{tx('Find your parish by name or city')}</label>
 
       <div className="relative mb-4">
         <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
@@ -102,12 +103,12 @@ function StepParish({ onSelect }) {
           type="text"
           value={query}
           onChange={e => { setQuery(e.target.value); setSelected(null) }}
-          placeholder="St. Patrick's Parish, Worcester..."
+          placeholder={tx("St. Patrick's Parish, Worcester...")}
           className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-navy"
         />
       </div>
 
-      {loading && <p className="text-center text-gray-500 text-sm py-4">Searching…</p>}
+      {loading && <p className="text-center text-gray-500 text-sm py-4">{tx('Searching…')}</p>}
 
       {results.length > 0 && (
         <div className="space-y-2 mb-6 max-h-64 overflow-y-auto">
@@ -138,15 +139,14 @@ function StepParish({ onSelect }) {
 
       {query.length >= 2 && !loading && results.length === 0 && (
         <p className="text-center text-gray-500 text-sm py-4">
-          No parishes found. Try a different name or city, or{' '}
-          <a href="https://getinfold.app/parishes#apply" className="text-navy font-semibold underline">apply to add yours</a>.
+          {tx('No parishes found. Try a different name or city, or')}{' '}
+          <a href="https://getinfold.app/parishes#apply" className="text-navy font-semibold underline">{tx('apply to add yours')}</a>.
         </p>
       )}
 
       {selectedIsManaged && (
         <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
-          {selected.name} is already managed on inFold. If you're its new pastor, contact
-          info@getinfold.app and we'll transfer it to you.
+          {selected.name}{' '}{tx("is already managed on inFold. If you're its new pastor, contact info@getinfold.app and we'll transfer it to you.")}
         </p>
       )}
 
@@ -155,7 +155,7 @@ function StepParish({ onSelect }) {
         disabled={!selected || selectedIsManaged || checking}
         className="w-full bg-navy text-white font-bold py-4 rounded-2xl disabled:opacity-40 hover:bg-navy/90 transition-colors"
       >
-        {selected ? `Continue with ${selected.name}` : 'Select a parish to continue'}
+        {selected ? tx('Continue with {{name}}', { name: selected.name }) : tx('Select a parish to continue')}
       </button>
     </div>
   )
@@ -221,9 +221,9 @@ function StepStart({ parish, onChangeParish }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-black text-navy mb-1">Start your free trial</h1>
+      <h1 className="text-2xl font-black text-navy mb-1">{tx('Start your free trial')}</h1>
       <p className="text-gray-500 text-sm mb-5">
-        90 days free. <span className="font-semibold text-navy">No card needed.</span>
+        {tx('90 days free.')}{' '}<span className="font-semibold text-navy">{tx('No card needed.')}</span>
       </p>
 
       {/* Parish */}
@@ -236,51 +236,51 @@ function StepStart({ parish, onChangeParish }) {
           <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
         </div>
         <button type="button" onClick={onChangeParish} className="text-xs font-semibold text-navy underline underline-offset-2 min-h-[44px] px-1">
-          Change
+          {tx('Change')}
         </button>
       </div>
 
       {/* Role */}
-      <p className="text-sm font-bold text-navy mb-2">1. Your role at the parish</p>
-      <div className="grid grid-cols-3 gap-2 mb-1" role="radiogroup" aria-label="Your role">
+      <p className="text-sm font-bold text-navy mb-2">{tx('1. Your role at the parish')}</p>
+      <div className="grid grid-cols-3 gap-2 mb-1" role="radiogroup" aria-label={tx('Your role')}>
         {ROLES.map(r => (
           <button key={r.key} type="button" role="radio" aria-checked={role === r.key} onClick={() => setRole(r.key)} className={chip(role === r.key)}>
-            {r.label}
+            {tx(r.label)}
           </button>
         ))}
       </div>
-      <p className="text-xs text-gray-500 mb-5">{ROLES.find(r => r.key === role)?.desc}</p>
+      <p className="text-xs text-gray-500 mb-5">{tx(ROLES.find(r => r.key === role)?.desc ?? '')}</p>
 
       {isStaff && (
         <div className="mb-5 space-y-2.5">
           <p className="text-xs text-gray-500 leading-relaxed">
-            We'll email your pastor an invite to manage the parish with you. Leave the email blank and our team confirms your role with the parish office instead.
+            {tx("We'll email your pastor an invite to manage the parish with you. Leave the email blank and our team confirms your role with the parish office instead.")}
           </p>
           <input value={staffTitle} onChange={e => setStaffTitle(e.target.value)} maxLength={80}
-            placeholder="Your title (e.g. Parish secretary)" aria-label="Your title"
+            placeholder={tx('Your title (e.g. Parish secretary)')} aria-label={tx('Your title')}
             className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20" />
           <input value={pastorName} onChange={e => setPastorName(e.target.value)} maxLength={120}
-            placeholder="Pastor's name (e.g. Fr. John Smith)" aria-label="Pastor's name"
+            placeholder={tx("Pastor's name (e.g. Fr. John Smith)")} aria-label={tx("Pastor's name")}
             className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20" />
           <input value={pastorEmail} onChange={e => setPastorEmail(e.target.value)} maxLength={254} type="email"
-            placeholder="Pastor's email (optional)" aria-label="Pastor's email"
+            placeholder={tx("Pastor's email (optional)")} aria-label={tx("Pastor's email")}
             className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20" />
         </div>
       )}
 
       {/* Size = plan */}
-      <p className="text-sm font-bold text-navy mb-2">2. About how many parishioners?</p>
-      <div className="grid grid-cols-2 gap-2 mb-3" role="radiogroup" aria-label="Parish size">
+      <p className="text-sm font-bold text-navy mb-2">{tx('2. About how many parishioners?')}</p>
+      <div className="grid grid-cols-2 gap-2 mb-3" role="radiogroup" aria-label={tx('Parish size')}>
         {SIZES.map(s => (
           <button key={s.tier} type="button" role="radio" aria-checked={tierKey === s.tier} onClick={() => pickSize(s.tier)} className={chip(tierKey === s.tier)}>
-            {s.label}
+            {tx(s.label)}
           </button>
         ))}
       </div>
       <p className="text-sm text-gray-600 mb-5 min-h-[20px]">
         {tier
-          ? <>Free for 90 days, then <span className="font-bold text-navy">{tier.price}/month</span>. If you don't add a card, the plan just pauses; nothing is deleted.</>
-          : 'Your price depends on the size of your parish.'}
+          ? <>{tx('Free for 90 days, then')}{' '}<span className="font-bold text-navy">{tier.price}{tx('/month')}</span>{tx(". If you don't add a card, the plan just pauses; nothing is deleted.")}</>
+          : tx('Your price depends on the size of your parish.')}
       </p>
 
       <button
@@ -288,13 +288,13 @@ function StepStart({ parish, onChangeParish }) {
         disabled={loading}
         className="w-full bg-navy text-white font-bold py-4 rounded-2xl hover:bg-navy/90 disabled:opacity-60 transition-colors"
       >
-        {loading ? 'Opening Stripe…' : 'Start my free trial →'}
+        {loading ? tx('Opening Stripe…') : tx('Start my free trial →')}
       </button>
       {errorMsg && (
         <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{errorMsg}</p>
       )}
       <p className="text-center text-gray-500 text-xs mt-3">
-        Next you'll confirm on Stripe (no card needed). We then verify your role, usually within 1–2 business days.
+        {tx("Next you'll confirm on Stripe (no card needed). We then verify your role, usually within 1–2 business days.")}
       </p>
     </div>
   )
@@ -342,7 +342,7 @@ export default function PastorOnboardingPage() {
         <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <IosPlanNotice kind="parish" />
           <button onClick={() => navigate('/', { replace: true })} className="w-full bg-navy text-white font-bold py-3 rounded-2xl hover:bg-navy/90 transition-colors">
-            Back to home
+            {tx('Back to home')}
           </button>
         </div>
       </div>
@@ -357,7 +357,7 @@ export default function PastorOnboardingPage() {
             <div key={n} className={`h-1 flex-1 rounded-full transition-all duration-300 ${n <= step ? 'bg-navy' : 'bg-gray-200'}`} />
           ))}
         </div>
-        <p className="text-xs text-gray-500 text-right">Step {step} of 2</p>
+        <p className="text-xs text-gray-500 text-right">{tx('Step')}{' '}{step}{' '}{tx('of 2')}</p>
       </div>
 
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -367,14 +367,14 @@ export default function PastorOnboardingPage() {
               <div className="w-14 h-14 bg-navy rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <BuildingLibraryIcon className="w-7 h-7 text-gold" />
               </div>
-              <h1 className="text-2xl font-black text-navy mb-1">Set up your parish on inFold</h1>
-              <p className="text-gray-500 text-sm">Announcements, events and Mass times for your parishioners, in one app.</p>
+              <h1 className="text-2xl font-black text-navy mb-1">{tx('Set up your parish on inFold')}</h1>
+              <p className="text-gray-500 text-sm">{tx('Announcements, events and Mass times for your parishioners, in one app.')}</p>
             </div>
             <StepParish
               onSelect={parish => { setSelectedParish(parish); recordStep('parish_chosen', parish.id); setStep(2) }}
             />
             <button onClick={() => navigate('/', { replace: true })} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-2 min-h-[44px]">
-              Not right now
+              {tx('Not right now')}
             </button>
           </>
         )}

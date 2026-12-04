@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
@@ -129,7 +130,7 @@ export default function SaintPage() {
             onClick={() => navigate('/saints')}
             className="text-gold text-sm font-semibold hover:underline"
           >
-            ← Back to Saints
+            {tx('← Back to Saints')}
           </button>
         </div>
       </div>

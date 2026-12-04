@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { BuildingOffice2Icon, CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline'
@@ -81,8 +82,8 @@ export default function JoinPage() {
             <div className="w-16 h-16 bg-navy/5 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
               <BuildingOffice2Icon className="w-8 h-8 text-navy/30" />
             </div>
-            <p className="font-bold text-navy text-lg mb-1">Checking invite…</p>
-            <p className="text-gray-500 text-sm">Just a moment.</p>
+            <p className="font-bold text-navy text-lg mb-1">{tx('Checking invite…')}</p>
+            <p className="text-gray-500 text-sm">{tx('Just a moment.')}</p>
           </>
         )}
 
@@ -91,10 +92,10 @@ export default function JoinPage() {
             <div className="w-16 h-16 bg-navy/5 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <BuildingOffice2Icon className="w-8 h-8 text-navy" />
             </div>
-            <p className="text-xs font-semibold text-gold uppercase tracking-widest mb-1">You're invited</p>
+            <p className="text-xs font-semibold text-gold uppercase tracking-widest mb-1">{tx("You're invited")}</p>
             <p className="font-bold text-navy text-lg mb-1">{org.name}</p>
             <p className="text-gray-500 text-sm mb-5">
-              Join to see the organization's announcements and events, and to post with its members.
+              {tx("Join to see the organization's announcements and events, and to post with its members.")}
             </p>
             <button
               type="button"
@@ -105,7 +106,7 @@ export default function JoinPage() {
               {status === 'joining' ? 'Joining…' : `Join ${org.name}`}
             </button>
             <Link to="/" className="mt-3 inline-block text-sm text-gray-500 hover:text-navy min-h-[44px] leading-[44px]">
-              Not now
+              {tx('Not now')}
             </Link>
           </>
         )}
@@ -115,16 +116,16 @@ export default function JoinPage() {
             <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <CheckCircleIcon className="w-9 h-9 text-green-500" />
             </div>
-            <p className="font-bold text-navy text-lg mb-1">You joined!</p>
+            <p className="font-bold text-navy text-lg mb-1">{tx('You joined!')}</p>
             <p className="text-gray-500 text-sm mb-4">
-              Welcome to <span className="font-semibold text-navy">{org.name}</span>.
+              {tx('Welcome to')}{' '}<span className="font-semibold text-navy">{org.name}</span>.
             </p>
-            <p className="text-gray-500 text-xs">Redirecting you now…</p>
+            <p className="text-gray-500 text-xs">{tx('Redirecting you now…')}</p>
             <Link
               to={`/organization/${org.id}`}
               className="mt-4 inline-block text-sm font-semibold text-navy hover:underline"
             >
-              Go to organization →
+              {tx('Go to organization →')}
             </Link>
           </>
         )}
@@ -134,15 +135,15 @@ export default function JoinPage() {
             <div className="w-16 h-16 bg-navy/5 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <BuildingOffice2Icon className="w-8 h-8 text-navy" />
             </div>
-            <p className="font-bold text-navy text-lg mb-1">Already a member</p>
+            <p className="font-bold text-navy text-lg mb-1">{tx('Already a member')}</p>
             <p className="text-gray-500 text-sm mb-4">
-              You are already a member of <span className="font-semibold text-navy">{org.name}</span>.
+              {tx('You are already a member of')}{' '}<span className="font-semibold text-navy">{org.name}</span>.
             </p>
             <Link
               to={`/organization/${org.id}`}
               className="inline-block bg-navy text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-navy/90 transition-colors"
             >
-              Go to organization
+              {tx('Go to organization')}
             </Link>
           </>
         )}
@@ -152,13 +153,13 @@ export default function JoinPage() {
             <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <XCircleIcon className="w-9 h-9 text-red-400" />
             </div>
-            <p className="font-bold text-navy text-lg mb-1">Invite not valid</p>
+            <p className="font-bold text-navy text-lg mb-1">{tx('Invite not valid')}</p>
             <p className="text-gray-500 text-sm mb-4">{errorMsg}</p>
             <Link
               to="/organizations"
               className="inline-block text-sm font-semibold text-navy hover:underline"
             >
-              Browse organizations
+              {tx('Browse organizations')}
             </Link>
           </>
         )}

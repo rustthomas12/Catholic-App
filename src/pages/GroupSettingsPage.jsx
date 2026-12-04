@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Navigate } from 'react-router-dom'
@@ -208,7 +209,7 @@ export default function GroupSettingsPage() {
           disabled={saving || !name.trim()}
           className="w-full py-3.5 bg-gold text-navy font-bold rounded-xl text-sm disabled:opacity-50 hover:bg-gold/90 transition-colors"
         >
-          {saving ? 'Saving…' : 'Save Changes'}
+          {saving ? tx('Saving…') : tx('Save Changes')}
         </button>
 
         <div className="pt-4 border-t border-gray-200">
@@ -224,7 +225,7 @@ export default function GroupSettingsPage() {
 
       <Modal isOpen={deleteOpen} onClose={() => { setDeleteOpen(false); setDeleteConfirmText('') }} title={t('delete_group')} size="sm">
         <p className="text-sm text-gray-600 mb-3">{t('delete_confirm', { name: group?.name })}</p>
-        <p className="text-xs text-gray-500 mb-2">Type <strong>{group?.name}</strong> to confirm:</p>
+        <p className="text-xs text-gray-500 mb-2">{tx('Type')}{' '}<strong>{group?.name}</strong>{' '}{tx('to confirm:')}</p>
         <input
           type="text"
           value={deleteConfirmText}
@@ -237,7 +238,7 @@ export default function GroupSettingsPage() {
             onClick={() => { setDeleteOpen(false); setDeleteConfirmText('') }}
             className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
           >
-            Cancel
+            {tx('Cancel')}
           </button>
           <button
             onClick={handleDelete}

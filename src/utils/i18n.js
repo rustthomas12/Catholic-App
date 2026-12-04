@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { setDefaultOptions } from 'date-fns'
 
 // English
 import commonEn  from '../locales/en/common.json'
@@ -54,8 +55,12 @@ i18n.on('languageChanged', syncHtmlLang)
 // Spanish is fetched only when needed. Switch languages through
 // setLanguage(), which loads the strings before switching.
 let esPromise = null
+let spanishDates = null
+// Month and day names in dates follow the language too
+i18n.on('languageChanged', (lng) => setDefaultOptions({ locale: lng === 'es' && spanishDates ? spanishDates : undefined }))
 function loadSpanish() {
-  esPromise ??= import('../locales/es/index.js').then(({ default: bundles }) => {
+  esPromise ??= import('../locales/es/index.js').then(({ default: bundles, dates }) => {
+    spanishDates = dates
     for (const [ns, strings] of Object.entries(bundles)) i18n.addResourceBundle('es', ns, strings, true, true)
   }).catch((err) => { esPromise = null; throw err })
   return esPromise

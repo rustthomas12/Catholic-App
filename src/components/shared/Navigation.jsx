@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { memo, useState, useEffect, useCallback } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -204,7 +205,7 @@ function Navigation() {
   return (
     <>
       {/* ── Mobile bottom tab bar ── */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-navy border-t border-white/10 safe-bottom" aria-label="Main">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-navy border-t border-white/10 safe-bottom" aria-label={tx('Main')}>
         <div className="flex items-center justify-around h-[64px]">
           {mobileTabs.map((tab) => {
             const active = tab.active(location.pathname)
@@ -270,7 +271,7 @@ function Navigation() {
 
 
       {/* ── Desktop left sidebar ── */}
-      <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-40 w-60 bg-navy flex-col py-6 px-3 overflow-y-auto overscroll-contain" aria-label="Main">
+      <nav className="hidden md:flex fixed left-0 top-0 bottom-0 z-40 w-60 bg-navy flex-col py-6 px-3 overflow-y-auto overscroll-contain" aria-label={tx('Main')}>
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 px-3 mb-8">
           <LogoLockup onDark className="h-9 w-auto" />
@@ -416,7 +417,7 @@ function Navigation() {
             <Avatar src={profile?.avatar_url} name={profile?.full_name || 'Me'} size="sm"
               isVerifiedClergy={profile?.is_verified_clergy} />
             <div className="flex-1 min-w-0">
-              <p className="text-white text-sm font-medium truncate">{profile?.full_name || 'Parish Member'}</p>
+              <p className="text-white text-sm font-medium truncate">{profile?.full_name || tx('Parish Member')}</p>
               <p className="text-gray-300 text-xs truncate">
                 {t(isPlatformAdmin ? 'nav.role_platform_admin'
                   : profile?.is_verified_clergy ? 'nav.role_clergy'

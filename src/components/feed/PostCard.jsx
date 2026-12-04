@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useDialog } from '../../hooks/useDialog'
 import { memo, useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -91,9 +92,9 @@ function ImageModal({ src, onClose }) {
   // Escape closes, focus stays inside and returns afterwards, no page scroll
   const ref = useDialog(true, onClose)
   return (
-    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Photo"
+    <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tx('Photo')}
       className="fixed inset-0 z-50 bg-black flex items-center justify-center outline-none" onClick={onClose}>
-      <button aria-label="Close" onClick={onClose}
+      <button aria-label={tx('Close')} onClick={onClose}
         className="absolute right-2 w-11 h-11 flex items-center justify-center text-white rounded-full hover:bg-white/10"
         style={{ top: 'calc(var(--app-safe-top, 0px) + 8px)' }}>
         <XMarkIcon className="w-6 h-6" />
@@ -136,7 +137,7 @@ function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
             className="text-xs font-semibold text-navy hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
-            {comment.author?.full_name || 'Parish Member'}
+            {comment.author?.full_name || tx('Parish Member')}
           </Link>
           <span className="text-xs text-gray-500">{formatRelativeTime(comment.created_at)}</span>
         </div>
@@ -399,7 +400,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
         {post.is_announcement && (
           <div className="bg-navy px-4 py-2 flex items-center gap-2">
             <MegaphoneIcon className="w-4 h-4 text-gold flex-shrink-0" />
-            <span className="text-xs font-bold text-white uppercase tracking-wide">Parish Announcement</span>
+            <span className="text-xs font-bold text-white uppercase tracking-wide">{tx('Parish Announcement')}</span>
             {post.parish?.name && (
               <span className="text-xs text-white/60 ml-auto">{post.parish.name}</span>
             )}
@@ -442,7 +443,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                   onClick={() => navigate(`/profile/${post.author?.id}`)}
                   className="text-sm font-semibold text-navy hover:underline inline-flex items-center min-h-[24px]"
                 >
-                  {post.author?.full_name || 'Parish Member'}
+                  {post.author?.full_name || tx('Parish Member')}
                 </button>
                 {post.author?.username && (
                   <span className="text-xs text-gray-500">@{post.author.username}</span>
@@ -483,7 +484,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               {/* National org inherited post badge */}
               {post.org?.org_type === 'national' && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-purple-600 bg-purple-50 border border-purple-100 rounded-full px-2 py-0.5 mt-0.5">
-                  National Org
+                  {tx('National Org')}
                 </span>
               )}
 
@@ -696,7 +697,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
             <button
               onClick={() => setShowImageModal(true)}
               className="w-full mb-2 rounded-lg overflow-hidden block"
-              aria-label="View full image"
+              aria-label={tx('View full image')}
             >
               <img
                 src={post.image_url}
@@ -715,7 +716,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg hover:bg-lightbg transition-colors group"
               aria-label={post.is_prayer_request
                 ? (post.is_liked_by_me ? t('prayer.praying') : t('prayer.pray'))
-                : (post.is_liked_by_me ? 'Unlike' : 'Like')}
+                : (post.is_liked_by_me ? tx('Unlike') : tx('Like'))}
             >
               {post.is_liked_by_me ? (
                 <HeartIconSolid
@@ -739,7 +740,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
             <button
               onClick={toggleComments}
               className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-lg hover:bg-lightbg transition-colors group"
-              aria-label="Comments"
+              aria-label={tx('Comments')}
             >
               <ChatBubbleLeftIcon className="w-5 h-5 text-gray-500 group-hover:text-navy transition-colors" />
               <span className="text-xs font-medium text-gray-500">
@@ -847,7 +848,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
         onClose={() => setShowBlockModal(false)}
         onConfirm={handleBlockAuthor}
         loading={blockLoading}
-        name={post.author?.full_name || 'Parish Member'}
+        name={post.author?.full_name || tx('Parish Member')}
       />
       {showImageModal && post.image_url && (
         <ImageModal src={post.image_url} onClose={() => setShowImageModal(false)} />

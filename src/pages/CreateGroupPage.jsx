@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -284,7 +285,7 @@ export default function CreateGroupPage() {
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="e.g. St. Michael's Men's Rosary"
+                placeholder={tx("e.g. St. Michael's Men's Rosary")}
                 maxLength={80}
                 className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold"
               />
@@ -359,7 +360,7 @@ export default function CreateGroupPage() {
         {step === 2 && (
           <div className="flex flex-col items-center gap-6 py-4">
             <p className="text-gray-500 text-sm text-center">
-              Add a photo for your group (optional). If you skip this, a default icon will be used.
+              {tx('Add a photo for your group (optional). If you skip this, a default icon will be used.')}
             </p>
 
             <label className="cursor-pointer group">

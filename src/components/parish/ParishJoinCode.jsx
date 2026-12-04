@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { supabase } from '../../lib/supabase'
@@ -44,7 +45,7 @@ export default function ParishJoinCode({ parishId, parishName, compact = false, 
       toast.success(`${what} copied`)
       onShared?.()
     } catch {
-      toast.error('Copy failed. Select the text and copy it instead.')
+      toast.error(tx('Copy failed. Select the text and copy it instead.'))
     }
   }
 
@@ -59,7 +60,7 @@ export default function ParishJoinCode({ parishId, parishName, compact = false, 
   // A bulletin insert / poster, printed from a new window
   function printInsert() {
     const w = window.open('', '_blank')
-    if (!w) { toast.error('Allow pop-ups to print the insert.'); return }
+    if (!w) { toast.error(tx('Allow pop-ups to print the insert.')); return }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(name)} on inFold</title>
 <style>
   @page { size: letter; margin: 0.5in }
@@ -91,8 +92,8 @@ export default function ParishJoinCode({ parishId, parishName, compact = false, 
   if (compact) {
     return (
       <span className="inline-flex items-center gap-2 text-sm">
-        <span className="text-gray-500">Join code</span>
-        <button type="button" onClick={() => copy(code, 'Code')} title="Copy code"
+        <span className="text-gray-500">{tx('Join code')}</span>
+        <button type="button" onClick={() => copy(code, 'Code')} title={tx('Copy code')}
           className="font-mono font-bold tracking-widest text-navy bg-lightbg rounded-lg px-2 py-0.5 hover:bg-gold/20">
           {code}
         </button>
@@ -105,9 +106,9 @@ export default function ParishJoinCode({ parishId, parishName, compact = false, 
       {qr && <img src={qr} alt={`QR code that opens ${name} on inFold`} className="w-32 h-32 rounded-lg border border-gray-100 self-center flex-shrink-0" />}
       <div className="flex-1 min-w-0 space-y-2">
         <div>
-          <h2 className="font-bold text-navy text-sm">Invite your parishioners</h2>
+          <h2 className="font-bold text-navy text-sm">{tx('Invite your parishioners')}</h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            Put the QR code in the bulletin or on a poster, or share the link. Scanning it opens inFold straight into your parish. No app yet? They can enter the code instead.
+            {tx('Put the QR code in the bulletin or on a poster, or share the link. Scanning it opens inFold straight into your parish. No app yet? They can enter the code instead.')}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -117,19 +118,19 @@ export default function ParishJoinCode({ parishId, parishName, compact = false, 
         <div className="flex gap-2 flex-wrap">
           <button type="button" onClick={printInsert} disabled={!qr}
             className="text-sm font-semibold bg-navy text-white rounded-xl px-3 py-2 hover:bg-navy/90 min-h-[40px] disabled:opacity-50">
-            Print bulletin insert
+            {tx('Print bulletin insert')}
           </button>
           <button type="button" onClick={downloadQr} disabled={!qr}
             className="text-sm font-semibold border border-gray-200 rounded-xl px-3 py-2 hover:border-navy min-h-[40px] disabled:opacity-50">
-            Download QR
+            {tx('Download QR')}
           </button>
           <button type="button" onClick={() => copy(invite, 'Invite message')}
             className="text-sm font-semibold border border-gray-200 rounded-xl px-3 py-2 hover:border-navy min-h-[40px]">
-            Copy invite message
+            {tx('Copy invite message')}
           </button>
           <button type="button" onClick={() => copy(code, 'Code')}
             className="text-sm font-semibold border border-gray-200 rounded-xl px-3 py-2 hover:border-navy min-h-[40px]">
-            Copy code
+            {tx('Copy code')}
           </button>
         </div>
       </div>

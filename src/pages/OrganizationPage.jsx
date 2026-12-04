@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import LinkedText from '../components/shared/LinkedText'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useCallback } from 'react'
@@ -160,10 +161,10 @@ export default function OrganizationPage() {
 
   const tabs = org ? [
     { id: 'feed', label: 'Feed' },
-    { id: 'events', label: 'Events' },
-    { id: 'about', label: 'About' },
+    { id: 'events', label: tx('Events') },
+    { id: 'about', label: tx('About') },
     ...(org.org_type === 'national' ? [{ id: 'chapters', label: 'Chapters' }] : []),
-  ] : [{ id: 'feed', label: 'Feed' }, { id: 'about', label: 'About' }]
+  ] : [{ id: 'feed', label: 'Feed' }, { id: 'about', label: tx('About') }]
 
   if (loading) {
     return (
@@ -180,7 +181,7 @@ export default function OrganizationPage() {
           <BuildingOffice2Icon className="w-12 h-12 text-gray-200 mx-auto mb-3" />
           <p className="font-bold text-navy mb-1">{t('parish:org.organization_not_found', 'Organization not found')}</p>
           <Link to="/organizations" className="text-navy text-sm font-semibold hover:underline">
-            ← Back to organizations
+            {tx('← Back to organizations')}
           </Link>
         </div>
       </div>
@@ -194,11 +195,11 @@ export default function OrganizationPage() {
       <div className="bg-navy relative">
         <button
           onClick={goBack}
-          aria-label="Back"
+          aria-label={tx('Back')}
           className="absolute top-2 left-2 text-white/80 hover:text-white min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-sm transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          <span className="hidden sm:inline">Organizations</span>
+          <span className="hidden sm:inline">{tx('Organizations')}</span>
         </button>
 
         <div className="px-4 pt-14 pb-5 max-w-3xl mx-auto">
@@ -231,7 +232,7 @@ export default function OrganizationPage() {
               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                 {isSubscribed && (
                   <span className="inline-flex items-center gap-1 text-xs bg-gold/20 text-gold border border-gold/30 rounded-full px-2 py-0.5 font-semibold">
-                    ✓ inFold Member
+                    {tx('✓ inFold Member')}
                   </span>
                 )}
                 {org.org_type === 'national' && (
@@ -401,7 +402,7 @@ function OrgAnnouncements({ orgId }) {
     <div className="px-4 pt-4 space-y-3">
       {items.map(a => (
         <div key={a.id} className="bg-gold/10 border border-gold/30 rounded-2xl p-4">
-          <p className="text-xs font-semibold text-gold mb-1 flex items-center gap-1"><SacredIcon name="megaphone" className="w-3.5 h-3.5" />Announcement · {formatRelativeTime(a.published_at || a.created_at)}</p>
+          <p className="text-xs font-semibold text-gold mb-1 flex items-center gap-1"><SacredIcon name="megaphone" className="w-3.5 h-3.5" />{tx('Announcement ·')}{' '}{formatRelativeTime(a.published_at || a.created_at)}</p>
           {a.title && <p className="font-semibold text-navy text-sm mb-1">{a.title}</p>}
           <p className="text-sm text-gray-700 whitespace-pre-line break-words"><LinkedText>{a.content}</LinkedText></p>
         </div>
@@ -436,7 +437,7 @@ function OrgAbout({ org, parentOrg }) {
 
       {org.description && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <h2 className="font-bold text-navy text-sm mb-2">About</h2>
+          <h2 className="font-bold text-navy text-sm mb-2">{tx('About')}</h2>
           <p className="text-sm text-gray-700 whitespace-pre-line break-words"><LinkedText>{org.description}</LinkedText></p>
         </div>
       )}
@@ -553,7 +554,7 @@ function OrgContactModal({ org, onClose }) {
   return (
     <Modal isOpen onClose={onClose} title={t('parish:page.contact_name', 'Contact {{name}}', { name: org.name })}>
       {profile?.full_name && (
-          <p className="text-xs text-gray-500 mb-4">Sent as {profile.full_name}.</p>
+          <p className="text-xs text-gray-500 mb-4">{tx('Sent as')}{' '}{profile.full_name}.</p>
         )}
         <input
           value={subject}

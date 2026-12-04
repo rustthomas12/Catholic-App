@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import TopBar from '../components/shared/TopBar'
@@ -39,7 +40,7 @@ export default function PostPage() {
   return (
     <div className="min-h-screen bg-cream md:pl-60">
       <div className="max-w-2xl mx-auto pb-24">
-        <TopBar title="Post" back />
+        <TopBar title={tx('Post')} back />
 
         <div className="pt-3">
           {status === 'loading' && <PostCardSkeleton />}
@@ -48,11 +49,11 @@ export default function PostPage() {
           )}
           {status === 'missing' && (
             <div className="mx-4 mt-6 bg-white rounded-xl border border-gray-100 shadow-sm p-6 text-center">
-              <p className="text-navy font-semibold mb-1">This post isn't available</p>
+              <p className="text-navy font-semibold mb-1">{tx("This post isn't available")}</p>
               <p className="text-sm text-gray-500 mb-4">
-                It may have been deleted, or it was shared in a group you're not part of.
+                {tx("It may have been deleted, or it was shared in a group you're not part of.")}
               </p>
-              <Link to="/" className="text-sm font-semibold text-navy underline">Go to your feed</Link>
+              <Link to="/" className="text-sm font-semibold text-navy underline">{tx('Go to your feed')}</Link>
             </div>
           )}
         </div>

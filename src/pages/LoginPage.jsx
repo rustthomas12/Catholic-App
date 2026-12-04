@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EnvelopeIcon, LockClosedIcon, EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
@@ -93,7 +94,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={tx('you@example.com')}
             icon={EnvelopeIcon}
             required
             autoComplete="email"

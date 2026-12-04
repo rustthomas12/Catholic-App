@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { LockClosedIcon } from '@heroicons/react/24/outline'
 
 /**
@@ -11,7 +12,7 @@ import { LockClosedIcon } from '@heroicons/react/24/outline'
  *   onChange:  (id) => void
  *   isLocked:  optional (id) => boolean — shows a lock (pending verification)
  */
-export default function SectionTabs({ tabs, active, onChange, isLocked, label = 'Sections', className = '' }) {
+export default function SectionTabs({ tabs, active, onChange, isLocked, label = tx('Sections'), className = '' }) {
   return (
     <nav aria-label={label} className={`bg-white border-b border-gray-100 ${className}`}>
       <div role="tablist" className="max-w-4xl mx-auto grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] sm:flex sm:flex-wrap gap-2 px-4 py-3">
@@ -33,7 +34,7 @@ export default function SectionTabs({ tabs, active, onChange, isLocked, label = 
             >
               {Icon && <Icon className={`hidden sm:block w-4 h-4 ${selected ? 'text-gold' : 'text-gray-500'}`} aria-hidden="true" />}
               {text}
-              {locked && <LockClosedIcon className="w-3.5 h-3.5 opacity-70" aria-label="Unlocks after verification" />}
+              {locked && <LockClosedIcon className="w-3.5 h-3.5 opacity-70" aria-label={tx('Unlocks after verification')} />}
             </button>
           )
         })}

@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { EnvelopeIcon, LockClosedIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
@@ -62,7 +63,7 @@ export default function ForgotPasswordPage() {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={tx('you@example.com')}
               icon={EnvelopeIcon}
               required
               autoComplete="email"

@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { Link } from 'react-router-dom'
 import { CalendarDaysIcon } from '@heroicons/react/24/outline'
 import { EventCard } from '../parish/ParishEvents'
@@ -10,7 +11,7 @@ export default function MyEvents() {
   const { events, error } = useMyUpcomingEvents()
 
   if (error) {
-    return <p className="text-gray-500 text-sm text-center py-8">Could not load events.</p>
+    return <p className="text-gray-500 text-sm text-center py-8">{tx('Could not load events.')}</p>
   }
 
   if (!events) {
@@ -25,10 +26,10 @@ export default function MyEvents() {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
         <CalendarDaysIcon className="w-12 h-12 text-gray-200 mb-3" />
-        <p className="font-semibold text-navy mb-1">No upcoming events</p>
-        <p className="text-gray-500 text-sm mb-4">Events from your parishes, groups and organizations show up here.</p>
+        <p className="font-semibold text-navy mb-1">{tx('No upcoming events')}</p>
+        <p className="text-gray-500 text-sm mb-4">{tx('Events from your parishes, groups and organizations show up here.')}</p>
         <Link to="/directory" className="bg-navy text-white px-4 py-2 rounded-lg text-sm font-semibold min-h-[44px] inline-flex items-center">
-          Find a parish
+          {tx('Find a parish')}
         </Link>
       </div>
     )

@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useDialog } from '../../hooks/useDialog'
 import { friendlyError } from '../../utils/errors'
 import { useState, useRef, useEffect } from 'react'
@@ -316,7 +317,7 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
                 size="md"
                 isVerifiedClergy={profile?.is_verified_clergy}
               />
-              <span className="text-sm font-semibold text-navy">{profile?.full_name || 'Parish Member'}</span>
+              <span className="text-sm font-semibold text-navy">{profile?.full_name || tx('Parish Member')}</span>
             </div>
 
             {/* Text area */}

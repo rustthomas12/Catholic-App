@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { askForPush } from '../lib/pushAsk'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
@@ -393,7 +394,7 @@ export function useGroupJoin() {
       .insert({ group_id: groupId, user_id: user.id, role: 'member' })
 
     if (error) {
-      toast.error('Could not join group. Please try again.')
+      toast.error(tx('Could not join group. Please try again.'))
       return { error }
     }
 
@@ -438,7 +439,7 @@ export function useGroupJoin() {
         .eq('group_id', groupId)
         .eq('role', 'admin')
       if ((data ?? []).length <= 1) {
-        toast.error('You are the only admin. Promote another member before leaving.')
+        toast.error(tx('You are the only admin. Promote another member before leaving.'))
         return { error: 'only_admin' }
       }
     }
@@ -471,7 +472,7 @@ export function useGroupJoin() {
       .maybeSingle()
 
     if (existing?.status === 'pending') {
-      toast.error('Request already sent.')
+      toast.error(tx('Request already sent.'))
       return { error: 'already_requested' }
     }
 
@@ -486,7 +487,7 @@ export function useGroupJoin() {
       .insert({ group_id: groupId, user_id: user.id, status: 'pending' })
 
     if (error) {
-      toast.error('Could not send request. Please try again.')
+      toast.error(tx('Could not send request. Please try again.'))
       return { error }
     }
 
@@ -524,7 +525,7 @@ export function useGroupJoin() {
 
     if (insertErr && insertErr.code !== '23505') {
       console.error('approveRequest insert error:', insertErr.message)
-      toast.error('Could not approve the request. Please try again.')
+      toast.error(tx('Could not approve the request. Please try again.'))
       return
     }
 
@@ -561,7 +562,7 @@ export function useGroupJoin() {
       .select('id')
 
     if (error || !data?.length) {
-      toast.error('Could not deny the request. Please try again.')
+      toast.error(tx('Could not deny the request. Please try again.'))
       return
     }
 
@@ -587,7 +588,7 @@ export function useGroupJoin() {
       .select('id')
 
     if (error || !data?.length) {
-      toast.error('Could not cancel your request. Please try again.')
+      toast.error(tx('Could not cancel your request. Please try again.'))
       return { error: error ?? 'not_found' }
     }
 
@@ -596,7 +597,7 @@ export function useGroupJoin() {
       next.delete(groupId)
       return next
     })
-    toast.success('Request cancelled.')
+    toast.success(tx('Request cancelled.'))
     return { error: null }
   }, [user])
 

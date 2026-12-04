@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useState } from 'react'
 import Modal from './Modal'
 
@@ -5,13 +6,13 @@ import Modal from './Modal'
 export default function ConfirmDeleteButton({
   title,
   message,
-  confirmLabel = 'Delete',
-  busyLabel = 'Deleting…',
-  cancelLabel = 'Cancel',
+  confirmLabel = tx('Delete'),
+  busyLabel = tx('Deleting…'),
+  cancelLabel = tx('Cancel'),
   onConfirm,
   className = '',
   children,
-  'aria-label': ariaLabel = 'Delete',
+  'aria-label': ariaLabel = tx('Delete'),
 }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)

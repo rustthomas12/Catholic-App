@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { BuildingLibraryIcon, UserGroupIcon, XMarkIcon, BuildingOffice2Icon, ShieldExclamationIcon, MagnifyingGlassIcon, ChatBubbleLeftRightIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
@@ -137,9 +138,9 @@ export default function HomePage() {
               </div>
             </div>
             <div>
-              <p className="font-bold text-navy text-base mb-1">Your feed is waiting</p>
+              <p className="font-bold text-navy text-base mb-1">{tx('Your feed is waiting')}</p>
               <p className="text-gray-500 text-sm leading-relaxed">
-                Join a parish or group to see posts, announcements, and connect with your community.
+                {tx('Join a parish or group to see posts, announcements, and connect with your community.')}
               </p>
             </div>
             <div className="flex flex-col gap-2 w-full max-w-xs">
@@ -190,9 +191,9 @@ export default function HomePage() {
                 </div>
               </div>
               <div>
-                <p className="font-bold text-navy text-lg mb-1">Your feed is waiting</p>
+                <p className="font-bold text-navy text-lg mb-1">{tx('Your feed is waiting')}</p>
                 <p className="text-gray-500 text-sm leading-relaxed max-w-sm">
-                  Join a parish or group to see posts, announcements, and connect with your community.
+                  {tx('Join a parish or group to see posts, announcements, and connect with your community.')}
                 </p>
               </div>
               <div className="flex gap-3 mt-1">

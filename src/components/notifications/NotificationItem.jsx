@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useRef, useState } from 'react'
 import {
   ShieldCheckIcon,
@@ -96,7 +97,7 @@ export default function NotificationItem({ notification, onTap, onDismiss }) {
       {/* Red dismiss background shown during swipe */}
       {showDismissBg && (
         <div className="absolute inset-y-0 right-0 w-full bg-red-500 flex items-center justify-end pr-5">
-          <span className="text-white text-sm font-semibold">Dismiss</span>
+          <span className="text-white text-sm font-semibold">{tx('Dismiss')}</span>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useState, useCallback, useEffect } from 'react'
 import { SparklesIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../../hooks/useAuth.jsx'
@@ -40,8 +41,8 @@ export default function NearbyEventSuggestions({ userLocation }) {
     <section className="mt-6">
       <div className="flex items-center gap-2 mb-3">
         <SparklesIcon className="w-4 h-4 text-gold flex-shrink-0" />
-        <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Happening near you</h2>
-        <span className="text-xs text-gray-500 normal-case font-normal">· parishes you don't follow yet</span>
+        <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider">{tx('Happening near you')}</h2>
+        <span className="text-xs text-gray-500 normal-case font-normal">{tx("· parishes you don't follow yet")}</span>
       </div>
 
       {loading ? (
@@ -64,7 +65,7 @@ export default function NearbyEventSuggestions({ userLocation }) {
       )}
 
       <p className="text-xs text-gray-500 mt-3 text-center italic">
-        These suggestions are based on your location. They never appear in your home feed — only here in the Directory.
+        {tx('These suggestions are based on your location. They never appear in your home feed — only here in the Directory.')}
       </p>
     </section>
   )

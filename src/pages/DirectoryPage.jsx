@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import TopBar from '../components/shared/TopBar'
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
 import { MagnifyingGlassIcon, MapPinIcon, ListBulletIcon, MapIcon, XMarkIcon, FunnelIcon } from '@heroicons/react/24/outline'
@@ -525,7 +526,7 @@ export default function DirectoryPage() {
               {geocodedLocation ? (
                 <>
                   <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                    Parishes near {cityQuery.trim()}
+                    {tx('Parishes near')}{' '}{cityQuery.trim()}
                     {filteredGeoParishes.length > 0 && ` (${filteredGeoParishes.length})`}
                   </h2>
                   {geoLoading ? (
@@ -564,7 +565,7 @@ export default function DirectoryPage() {
                   <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
                     {stateFilter && !query
                       ? `${US_STATES.find(([c]) => c === stateFilter)?.[1] ?? stateFilter} parishes`
-                      : 'Search results'}
+                      : tx('Search results')}
                     {results.length > 0 && (hasMore ? ` (first ${results.length})` : ` (${results.length})`)}
                   </h2>
                   {searchLoading ? (

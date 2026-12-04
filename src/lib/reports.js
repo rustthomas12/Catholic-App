@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { supabase } from './supabase'
 
 // Report a comment, direct message, group chat message, prayer request,
@@ -13,5 +14,5 @@ export async function reportContent(type, id, reason, notes) {
   })
   // Reporting the same thing twice is fine — it's already in the queue
   if (error?.code === '23505') return { error: null }
-  return { error: error ? (error.code === 'P0001' ? error.message : 'Could not send the report. Please try again.') : null }
+  return { error: error ? (error.code === 'P0001' ? error.message : tx('Could not send the report. Please try again.')) : null }
 }

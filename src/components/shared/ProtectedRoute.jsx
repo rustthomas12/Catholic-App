@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { Navigate, useLocation } from 'react-router-dom'
 import { needsOnboarding } from '../../lib/onboarding'
 import { useAuth } from '../../hooks/useAuth.jsx'
@@ -32,13 +33,13 @@ export default function ProtectedRoute({ children }) {
           <div className="w-14 h-14 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <ExclamationTriangleIcon className="w-7 h-7 text-amber-600" />
           </div>
-          <h2 className="font-bold text-navy text-lg mb-2">Account under review</h2>
+          <h2 className="font-bold text-navy text-lg mb-2">{tx('Account under review')}</h2>
           <p className="text-gray-500 text-sm leading-relaxed">
-            Your account is temporarily suspended. Please contact{' '}
+            {tx('Your account is temporarily suspended. Please contact')}{' '}
             <a href="mailto:info@getinfold.app" className="text-navy font-semibold hover:underline">
               info@getinfold.app
             </a>{' '}
-            if you believe this is an error.
+            {tx('if you believe this is an error.')}
           </p>
         </div>
       </div>

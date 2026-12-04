@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
@@ -95,7 +96,7 @@ export default function ParishPage() {
           <p className="font-bold text-navy mb-1">{t('parish:page.parish_not_found', 'Parish not found')}</p>
           <p className="text-gray-500 text-sm mb-4">{t('parish:page.this_parish_may_have_been_removed', 'This parish may have been removed.')}</p>
           <Link to="/directory" className="text-navy text-sm font-semibold hover:underline">
-            ← Back to directory
+            {tx('← Back to directory')}
           </Link>
         </div>
       </div>
@@ -142,7 +143,7 @@ export default function ParishPage() {
               {cluster && (
                 <p className="inline-flex items-center gap-1 text-gold/80 text-xs mt-1">
                   <LinkIcon className="w-3 h-3" />
-                  Part of {cluster.name}
+                  {tx('Part of')}{' '}{cluster.name}
                 </p>
               )}
             </div>
@@ -408,9 +409,9 @@ function ParishAbout({ parish, cluster, isManaged }) {
               {t('parish:page.this_parish_listing_comes_from_public', 'This parish listing comes from public IRS records. Phone, website, and Mass times may not be listed yet.')}
             </p>
             <p className="text-amber-700 text-xs mt-0.5">
-              Know the details? Help us improve — <a
+              {tx('Know the details? Help us improve —')}{' '}<a
                 href={`mailto:info@getinfold.app?subject=${encodeURIComponent(`Correction: ${parish.name} (${parish.city}, ${parish.state})`)}&body=${encodeURIComponent(`Parish ID: ${parish.id}\n\nWhat should change:\n`)}`}
-                className="underline font-semibold">send a correction</a>.
+                className="underline font-semibold">{tx('send a correction')}</a>.
             </p>
           </div>
         </div>

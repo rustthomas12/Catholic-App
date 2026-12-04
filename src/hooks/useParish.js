@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
@@ -383,7 +384,7 @@ export function useParish(parishId) {
           setIsMyParish(false)
         }
       } else {
-        toast.error('Could not unfollow this parish. Please try again.')
+        toast.error(tx('Could not unfollow this parish. Please try again.'))
       }
     } else {
       const { error: err } = await supabase
@@ -397,9 +398,9 @@ export function useParish(parishId) {
         // Parish admins are notified by a database trigger (migration 034)
       } else if (err.code === '42501') {
         // Refused by the database (e.g. blocked by the parish): retrying won't help
-        toast.error("You can't follow this parish.")
+        toast.error(tx("You can't follow this parish."))
       } else {
-        toast.error('Could not follow this parish. Please try again.')
+        toast.error(tx('Could not follow this parish. Please try again.'))
       }
     }
 
