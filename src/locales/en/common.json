@@ -83,7 +83,11 @@
     "no_messages_hint": "Start a conversation with another member.",
     "message_placeholder": "Message…",
     "search_placeholder": "Search by name…",
-    "you": "You"
+    "you": "You",
+    "older": "Show older messages",
+    "yesterday": "Yesterday",
+    "refused": "You can't send messages to {{name}}.",
+    "not_sent": "Message not sent. Please try again."
   },
   "chat": {
     "members_only": "Members only",
@@ -189,5 +193,24 @@
     "group_body": "Get a notification when your group adds an event.",
     "message_title": "Know when they write back?",
     "message_body": "Get a notification when a message arrives."
+  },
+  "eventpage": {
+    "event": "Event",
+    "over": "This event is over.",
+    "load_failed": "Couldn't load this event. Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "rsvp": {
+    "going": "Going",
+    "maybe": "Maybe",
+    "cant": "Can't go",
+    "count_one": "{{count}} going",
+    "count_other": "{{count}} going",
+    "failed": "Could not save your reply. Please try again.",
+    "none": "No replies yet.",
+    "see": "See replies",
+    "hide": "Hide replies",
+    "upcoming": "Upcoming",
+    "past": "Past"
   }
 }

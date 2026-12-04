@@ -1,3 +1,5 @@
+import { friendlyError } from '../utils/errors'
+import LinkedText from '../components/shared/LinkedText'
 import { readAccess } from '../lib/membership'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
@@ -34,7 +36,8 @@ import { toast } from '../components/shared/Toast'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
 import { format, parseISO } from 'date-fns'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
-import EventRsvpButtons from '../components/shared/EventRsvpButtons'
+import Parishioners from '../components/parish/Parishioners'
+import EventsManager from '../components/events/EventsManager'
 import IntegrationsTab from '../components/parish/IntegrationsTab'
 import { FlagQueue, ModeratorsPanel, PromptsPanel } from '../components/parish/ParishModeration'
 import { ReachTab, TrialSummary } from '../components/parish/ParishReach'
@@ -733,221 +736,8 @@ function AnnouncementsTab({ parishId, announcePrefill, clearAnnouncePrefill }) {
 }
 
 // ── Events Tab ──────────────────────────────────────────────
-function AttendeeList({ eventId }) {
-  const [attendees, setAttendees] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    supabase
-      .from('event_rsvps')
-      .select('response, profiles(id, full_name)')
-      .eq('event_id', eventId)
-      .then(({ data }) => { setAttendees(data || []); setLoading(false) })
-  }, [eventId])
-
-  const going    = attendees.filter(a => a.response === 'yes')
-  const maybe    = attendees.filter(a => a.response === 'maybe')
-  const notGoing = attendees.filter(a => a.response === 'no')
-
-  if (loading) return <p className="text-xs text-gray-500 mt-2">Loading RSVPs…</p>
-  if (attendees.length === 0) return <p className="text-xs text-gray-500 mt-2">No RSVPs yet.</p>
-
-  return (
-    <div className="mt-3 border-t border-gray-100 pt-3 space-y-2">
-      {going.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-green-600 mb-1">Going ({going.length})</p>
-          {going.map(a => <p key={a.profiles.id} className="text-xs text-gray-700 pl-2">{a.profiles.full_name}</p>)}
-        </div>
-      )}
-      {maybe.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-yellow-600 mb-1">Maybe ({maybe.length})</p>
-          {maybe.map(a => <p key={a.profiles.id} className="text-xs text-gray-700 pl-2">{a.profiles.full_name}</p>)}
-        </div>
-      )}
-      {notGoing.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-gray-500 mb-1">Can't go ({notGoing.length})</p>
-          {notGoing.map(a => <p key={a.profiles.id} className="text-xs text-gray-500 pl-2">{a.profiles.full_name}</p>)}
-        </div>
-      )}
-    </div>
-  )
-}
-
 function EventsTab({ parishId }) {
-  const { user } = useAuth()
-  const [events, setEvents] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ title: '', description: '', start_time: '', end_time: '', location: '' })
-  const [saving, setSaving] = useState(false)
-  const [openRsvpId, setOpenRsvpId] = useState(null)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const { data } = await supabase
-      .from('events')
-      .select('id, title, description, start_time, end_time, location, rsvp_count')
-      .eq('parish_id', parishId)
-      .order('start_time', { ascending: false })
-      .limit(20)
-    setEvents(data ?? [])
-    setLoading(false)
-  }, [parishId])
-
-  useEffect(() => { load() }, [load])
-
-  function handleChange(field, value) {
-    setForm(prev => ({ ...prev, [field]: value }))
-  }
-
-  async function handleCreate() {
-    if (!form.title.trim() || !form.start_time || !user) return
-    if (form.end_time && new Date(form.end_time) < new Date(form.start_time)) {
-      toast.error('The end time must be after the start time.')
-      return
-    }
-    setSaving(true)
-    const { error } = await supabase.from('events').insert({
-      parish_id: parishId,
-      creator_id: user.id,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      start_time: new Date(form.start_time).toISOString(),
-      end_time: form.end_time ? new Date(form.end_time).toISOString() : null,
-      location: form.location.trim() || null,
-    })
-    if (error) {
-      toast.error('Could not create event.')
-    } else {
-      toast.success('Event created.')
-      setForm({ title: '', description: '', start_time: '', end_time: '', location: '' })
-      setShowForm(false)
-      load()
-    }
-    setSaving(false)
-  }
-
-  async function handleDelete(id) {
-    // RLS turns a refused delete into 0 rows rather than an error
-    const { data, error } = await supabase.from('events').delete().eq('id', id).select('id')
-    if (error || !data?.length) { toast.error('Could not delete event.'); return }
-    setEvents(prev => prev.filter(e => e.id !== id))
-    toast.success('Deleted.')
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold text-navy">Events</h2>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl hover:bg-navy/90 transition-colors"
-        >
-          <PlusIcon className="w-4 h-4" />
-          New Event
-        </button>
-      </div>
-
-      {showForm && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
-          <h3 className="font-bold text-navy text-sm">Create Event</h3>
-          <input
-            value={form.title}
-            onChange={e => handleChange('title', e.target.value)}
-            placeholder="Event title *"
-            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
-          />
-          <textarea
-            value={form.description}
-            onChange={e => handleChange('description', e.target.value)}
-            placeholder="Description (optional)"
-            rows={3}
-            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">Start *</label>
-              <input aria-label="Start time"
-                type="datetime-local"
-                value={form.start_time}
-                onChange={e => handleChange('start_time', e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">End</label>
-              <input aria-label="End time"
-                type="datetime-local"
-                value={form.end_time}
-                onChange={e => handleChange('end_time', e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
-              />
-            </div>
-          </div>
-          <input
-            value={form.location}
-            onChange={e => handleChange('location', e.target.value)}
-            placeholder="Location (optional)"
-            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
-          />
-          <div className="flex gap-2 justify-end">
-            <button onClick={() => setShowForm(false)} className="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors">Cancel</button>
-            <button
-              onClick={handleCreate}
-              disabled={saving || !form.title.trim() || !form.start_time}
-              className="px-4 py-1.5 bg-gold text-navy text-sm font-bold rounded-xl hover:bg-gold/90 disabled:opacity-50 transition-colors"
-            >
-              {saving ? 'Creating…' : 'Create Event'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {loading ? <LoadingSpinner /> : events.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
-          <p className="text-gray-500 text-sm">No events yet.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {events.map(ev => (
-            <div key={ev.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1">
-                  <p className="font-semibold text-navy text-sm">{ev.title}</p>
-                  {ev.start_time && (
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {format(parseISO(ev.start_time), 'EEE, MMM d · h:mm a')}
-                      {ev.end_time ? ` – ${format(parseISO(ev.end_time), 'h:mm a')}` : ''}
-                    </p>
-                  )}
-                  {ev.location && <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1"><MapPinIcon className="w-3.5 h-3.5" />{ev.location}</p>}
-                </div>
-                <ConfirmDeleteButton
-                  title="Delete this event?"
-                  message="Everyone's RSVPs will be removed too. This can't be undone."
-                  onConfirm={() => handleDelete(ev.id)}
-                  className="text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
-                >
-                  <TrashIcon className="w-4 h-4" />
-                </ConfirmDeleteButton>
-              </div>
-              <EventRsvpButtons eventId={ev.id} showCount={true} />
-              <button
-                onClick={() => setOpenRsvpId(openRsvpId === ev.id ? null : ev.id)}
-                className="mt-2 text-xs text-gray-500 hover:text-navy transition-colors"
-              >
-                {openRsvpId === ev.id ? 'Hide RSVPs' : `See RSVPs${ev.rsvp_count > 0 ? ` (${ev.rsvp_count})` : ''}`}
-              </button>
-              {openRsvpId === ev.id && <AttendeeList eventId={ev.id} />}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+  return <EventsManager target={{ parish_id: parishId }} />
 }
 
 // ── Mass Times Tab ──────────────────────────────────────────
@@ -1012,6 +802,8 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
   }
 
   async function handleSave() {
+    // A time without a day used to be thrown away silently
+    if (rows.some(r => r.time.trim() && !r.day.trim())) { toast.error('Choose a day for each time, or remove the row.'); return }
     setSaving(true)
     // Two rows for the same day are combined (one used to overwrite the
     // other), and an empty list is saved as "not listed" rather than {},
@@ -1123,191 +915,8 @@ function MassTimesTab({ parishId, parish, setParish, field = 'mass_times', title
 }
 
 // ── Parishioners Tab ────────────────────────────────────────
-function ParishionersTab({ parishId }) {
-  const { user } = useAuth()
-  const [parishioners, setParishioners] = useState([])
-  const [blocked, setBlocked] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [reload, setReload] = useState(0)
-
-  useEffect(() => {
-    async function load() {
-      // People blocked from the parish (migration 113)
-      const { data: bans } = await supabase.from('parish_bans')
-        .select('user_id, created_at').eq('parish_id', parishId).order('created_at', { ascending: false })
-      if (bans?.length) {
-        const { data: bp } = await supabase.from('profiles').select('id, full_name').in('id', bans.map(b => b.user_id))
-        const names = Object.fromEntries((bp ?? []).map(p => [p.id, p.full_name]))
-        setBlocked(bans.map(b => ({ ...b, full_name: names[b.user_id] ?? 'Former member' })))
-      } else setBlocked([])
-
-      const [{ data: follows }, { data: admins }] = await Promise.all([
-        supabase
-          .from('parish_follows')
-          .select('user_id, created_at')
-          .eq('parish_id', parishId)
-          .order('created_at', { ascending: false })
-          .limit(100),
-        supabase
-          .from('parish_admins')
-          .select('user_id, created_at')
-          .eq('parish_id', parishId)
-          .neq('role', 'pending'),
-      ])
-
-      // Build a merged, deduplicated list — admins first, then followers
-      const adminIds = new Set((admins ?? []).map(a => a.user_id))
-      const followerEntries = (follows ?? []).map(f => ({ user_id: f.user_id, created_at: f.created_at, isAdmin: adminIds.has(f.user_id) }))
-      const adminOnlyEntries = (admins ?? [])
-        .filter(a => !(follows ?? []).some(f => f.user_id === a.user_id))
-        .map(a => ({ user_id: a.user_id, created_at: a.created_at, isAdmin: true }))
-
-      const allEntries = [...adminOnlyEntries, ...followerEntries]
-      if (!allEntries.length) { setParishioners([]); setLoading(false); return }
-
-      const userIds = [...new Set(allEntries.map(e => e.user_id))]
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url, vocation_state, is_verified_clergy')
-        .in('id', userIds)
-
-      const profileMap = Object.fromEntries((profiles ?? []).map(p => [p.id, p]))
-      setParishioners(
-        allEntries
-          .map(e => ({ user_id: e.user_id, created_at: e.created_at, isAdmin: e.isAdmin, profiles: profileMap[e.user_id] ?? null }))
-          .filter(e => e.profiles)
-      )
-      setLoading(false)
-    }
-    load().catch(() => setLoading(false))
-  }, [parishId, reload])
-
-  async function block(p) {
-    const { error } = await supabase.rpc('block_from_parish', { p_parish_id: parishId, p_user_id: p.user_id })
-    if (error) { toast.error(error.message || 'Could not block this person.'); return }
-    toast.success(`${p.profiles.full_name ?? 'They'} can no longer join or post in this parish.`)
-    setReload(n => n + 1)
-  }
-
-  async function unblock(b) {
-    const { error } = await supabase.rpc('unblock_from_parish', { p_parish_id: parishId, p_user_id: b.user_id })
-    if (error) { toast.error('Could not unblock. Please try again.'); return }
-    toast.success(`${b.full_name} is unblocked. They can follow the parish again.`)
-    setReload(n => n + 1)
-  }
-
-  const filtered = parishioners.filter(p => {
-    const name = p.profiles?.full_name?.toLowerCase() ?? ''
-    return name.includes(search.toLowerCase())
-  })
-
-  const vocLabels = { single: 'Single', married: 'Married', religious: 'Religious', ordained: 'Ordained' }
-
-  function handleExportCSV() {
-    const rows = [['Name', 'Vocation', 'Role', 'Joined']]
-    parishioners.forEach(p => {
-      rows.push([
-        p.profiles.full_name ?? '',
-        vocLabels[p.profiles.vocation_state] ?? '',
-        p.isAdmin ? 'Admin' : 'Parishioner',
-        format(parseISO(p.created_at), 'yyyy-MM-dd'),
-      ])
-    })
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `parishioners-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-bold text-navy">Parishioners ({parishioners.length})</h2>
-        <div className="flex items-center gap-2">
-          {parishioners.length > 0 && (
-            <button
-              onClick={handleExportCSV}
-              className="text-xs font-semibold text-navy border border-navy/20 px-3 py-1.5 rounded-xl hover:bg-navy/5 transition-colors"
-            >
-              Export CSV
-            </button>
-          )}
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search…"
-            className="border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-navy w-40"
-          />
-        </div>
-      </div>
-
-      {loading ? <LoadingSpinner /> : filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
-          <p className="text-gray-500 text-sm">{search ? 'No results.' : 'No parishioners yet.'}</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
-          {filtered.map((p, i) => (
-            <div key={i} className="px-4 py-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-navy/10 flex items-center justify-center text-xs font-bold text-navy flex-shrink-0">
-                {p.profiles.full_name?.[0] ?? '?'}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-navy truncate">{p.profiles.full_name}</p>
-                {p.profiles.vocation_state && (
-                  <p className="text-xs text-gray-500">{vocLabels[p.profiles.vocation_state]}</p>
-                )}
-              </div>
-              {p.isAdmin && (
-                <span className="text-xs bg-gold/20 text-gold font-semibold px-2 py-0.5 rounded-full">Admin</span>
-              )}
-              {p.profiles.is_verified_clergy && (
-                <span className="text-xs bg-navy/10 text-navy font-semibold px-2 py-0.5 rounded-full">Clergy</span>
-              )}
-              <span className="text-xs text-gray-500 flex-shrink-0">{format(parseISO(p.created_at), 'MMM yyyy')}</span>
-              {!p.isAdmin && p.user_id !== user?.id && (
-                <ConfirmDeleteButton
-                  title={`Block ${p.profiles.full_name ?? 'this person'}?`}
-                  message="They'll be removed from this parish and won't be able to follow it again, or post, comment or RSVP here. Their posts in this parish will be hidden. They won't be notified, and you can unblock them later."
-                  confirmLabel="Block"
-                  busyLabel="Blocking…"
-                  aria-label={`Block ${p.profiles.full_name ?? 'this person'} from the parish`}
-                  onConfirm={() => block(p)}
-                  className="text-xs font-semibold text-red-600 hover:text-red-700 px-2 flex-shrink-0"
-                >
-                  Block
-                </ConfirmDeleteButton>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {blocked.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-bold text-navy">Blocked ({blocked.length})</h3>
-          <p className="text-xs text-gray-500">These people can't follow the parish or post, comment or RSVP here.</p>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
-            {blocked.map(b => (
-              <div key={b.user_id} className="px-4 py-3 flex items-center gap-3">
-                <p className="flex-1 min-w-0 text-sm text-navy truncate">{b.full_name}</p>
-                <span className="text-xs text-gray-500 flex-shrink-0">Blocked {format(parseISO(b.created_at), 'MMM d, yyyy')}</span>
-                <button type="button" onClick={() => unblock(b)}
-                  className="text-xs font-semibold text-navy border border-navy/20 px-3 py-1.5 rounded-xl hover:bg-navy/5 min-h-[36px] flex-shrink-0">
-                  Unblock
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
+function ParishionersTab({ parishId, adminRole }) {
+  return <Parishioners parishId={parishId} adminRole={adminRole} />
 }
 
 // ── Messages Tab ────────────────────────────────────────────
@@ -1411,7 +1020,7 @@ function MessagesTab({ parishId, parish }) {
                   {msg.subject && (
                     <p className="text-xs font-semibold text-gray-500 mb-1">{msg.subject}</p>
                   )}
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{msg.body}</p>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap break-words"><LinkedText>{msg.body}</LinkedText></p>
                 </div>
               </div>
               <div className="flex justify-end gap-4 mt-2">
@@ -1478,6 +1087,9 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
   // A canceled / expired plan can't be restarted from Stripe's portal, so
   // offer a fresh checkout instead of leaving the parish locked out.
   const needsPlan = !subscription || ['canceled', 'incomplete_expired'].includes(subscription.status)
+
+  // One free trial per parish (the server applies the same rule)
+  const returning = subscription?.status === 'canceled'
 
   useEffect(() => {
     if (!hasActiveSub || !subscription?.stripe_customer_id) return
@@ -1572,8 +1184,17 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
           {subscription && (
             <p className="text-sm text-gray-500 mb-3">Your previous plan was canceled. Choose a plan to reactivate your parish dashboard.</p>
           )}
-          <p className="font-bold text-navy text-lg mb-1">Start your free 90-day trial</p>
-          <p className="text-sm text-gray-500 mb-5">No card needed to start. Add one any time before day 91 to keep things running on monthly autopay. Choose the plan that fits your parish.</p>
+          {returning ? (
+            <>
+              <p className="font-bold text-navy text-lg mb-1">Restart your plan</p>
+              <p className="text-sm text-gray-600 mb-5">Your parish already had its free trial, so monthly billing starts today.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-bold text-navy text-lg mb-1">Start your free 90-day trial</p>
+              <p className="text-sm text-gray-500 mb-5">No card needed to start. Add one any time before day 91 to keep things running on monthly autopay. Choose the plan that fits your parish.</p>
+            </>
+          )}
 
           {/* Tier selector */}
           <div className="grid grid-cols-2 gap-3 mb-5">
@@ -1612,13 +1233,16 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               </li>
             ))}
           </ul>
-          <button
+          {/* Restarting needs a card, which is only entered on a computer */}
+          {returning && !canEnterCard() ? <CardFromComputer /> : <button
             onClick={handleStartTrial}
             disabled={checkoutLoading}
             className="w-full bg-gold text-navy font-bold py-3.5 rounded-xl hover:bg-gold/90 disabled:opacity-60 transition-colors"
           >
-            {checkoutLoading ? 'Opening Stripe…' : `Start Free Trial — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo after →`}
-          </button>
+            {checkoutLoading ? 'Opening Stripe…' : returning
+              ? `Restart — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo →`
+              : `Start Free Trial — $${PARISH_TIERS.find(t => t.key === selectedTier)?.price}/mo after →`}
+          </button>}
           {billingError && (
             <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{billingError}</p>
           )}
@@ -1719,7 +1343,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
 }
 
 // ── Settings Tab ────────────────────────────────────────────
-function SettingsTab({ parishId, parish, setParish }) {
+function SettingsTab({ parishId, parish, setParish, adminRole }) {
   const [form, setForm] = useState({
     name: parish?.name ?? '',
     address: parish?.address ?? '',
@@ -1761,7 +1385,7 @@ function SettingsTab({ parishId, parish, setParish }) {
       .select()
       .single()
     if (error) {
-      toast.error('Could not save settings.')
+      toast.error(friendlyError(error, 'Could not save settings.'))
     } else {
       setParish(data)
       toast.success('Parish profile updated.')
@@ -1794,8 +1418,12 @@ function SettingsTab({ parishId, parish, setParish }) {
               <input aria-label={label}
                 value={form[key]}
                 onChange={e => handleChange(key, e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy"
+                disabled={key === 'website' && adminRole === 'pending'}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy disabled:bg-gray-50 disabled:text-gray-500"
               />
+              {key === 'website' && adminRole === 'pending' && (
+                <p className="text-xs text-gray-600 mt-1">You can change this once we've verified your role.</p>
+              )}
             </div>
           ))}
         </div>

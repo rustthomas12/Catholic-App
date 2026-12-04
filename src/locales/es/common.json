@@ -130,7 +130,11 @@
     "message_to": "Mensaje a {{name}}",
     "send": "Enviar",
     "select": "Selecciona una conversación",
-    "or_new": "o inicia una nueva"
+    "or_new": "o inicia una nueva",
+    "older": "Ver mensajes anteriores",
+    "yesterday": "Ayer",
+    "refused": "No puedes enviar mensajes a {{name}}.",
+    "not_sent": "Mensaje no enviado. Inténtalo de nuevo."
   },
   "chat": {
     "members_only": "Solo miembros",
@@ -572,5 +576,24 @@
     "group_body": "Recibe una notificación cuando tu grupo agregue un evento.",
     "message_title": "¿Quieres saber cuando te respondan?",
     "message_body": "Recibe una notificación cuando llegue un mensaje."
+  },
+  "eventpage": {
+    "event": "Evento",
+    "over": "Este evento ya terminó.",
+    "load_failed": "No se pudo cargar el evento. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar"
+  },
+  "rsvp": {
+    "going": "Iré",
+    "maybe": "Quizás",
+    "cant": "No puedo ir",
+    "count_one": "{{count}} asistirá",
+    "count_other": "{{count}} asistirán",
+    "failed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+    "none": "Aún no hay respuestas.",
+    "see": "Ver respuestas",
+    "hide": "Ocultar respuestas",
+    "upcoming": "Próximos",
+    "past": "Pasados"
   }
 }

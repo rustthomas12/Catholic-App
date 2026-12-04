@@ -1,3 +1,4 @@
+import LinkedText from '../components/shared/LinkedText'
 import { friendlyError } from '../utils/errors'
 import ReportModal from '../components/shared/ReportModal'
 import { reportContent } from '../lib/reports'
@@ -345,7 +346,7 @@ function PrayerCard({ intention, onPray, onReport, onDelete, t }) {
         </div>
       </div>
 
-      <p className="text-sm text-gray-800 leading-relaxed my-2">{intention.content}</p>
+      <p className="text-sm text-gray-800 leading-relaxed my-2 break-words"><LinkedText>{intention.content}</LinkedText></p>
 
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
         <span className="text-xs text-gray-500 inline-flex items-center gap-1">

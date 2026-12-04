@@ -66,6 +66,7 @@ function fetchAdminAccess(userId, { force = false } = {}) {
         .filter((id) => !parishRows.some((r) => r.parish_id === id))
         .map((id) => ({ parish_id: id, parishes: parishMap[id] ?? null })),
       dioceseAdminRecords: m.dioceseAdmins ?? EMPTY,
+      groupModIds: m.groups.filter((g) => g.role !== 'member').map((g) => g.group_id),
       loaded: true,
     })
   })()
@@ -121,6 +122,8 @@ export function useAdminAccess() {
     !!isAdmin
     || parishAdminRecords.some((r) => r.parish_id === parishId && r.role !== 'pending')
     || moderatorParishIds.includes(parishId))
+  // Group admins and moderators (mirrors can_moderate_in_group(), migration 131)
+  const canModerateGroup = (groupId) => !!groupId && (!!isAdmin || (!!mine && !!snap.groupModIds?.includes(groupId)))
   // Feature posts: verified parish team or platform admin, not moderators
   // (mirrors feature_post(), migration 101)
   const canFeatureInParish = (parishId) => !!parishId && (
@@ -135,6 +138,7 @@ export function useAdminAccess() {
     moderatorRecords,
     dioceseAdminRecords,
     canModerateParish,
+    canModerateGroup,
     canFeatureInParish,
     loading: userId ? !(mine && snap.loaded) : false,
   }

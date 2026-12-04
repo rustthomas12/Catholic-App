@@ -21,10 +21,12 @@ export default function ForgotPasswordPage() {
     if (!email) return
     setError('')
     setLoading(true)
-    await resetPassword(email)
-    // Always show success — never reveal if email is registered
+    const { error: failed } = await resetPassword(email)
     setLoading(false)
-    setSubmitted(true)
+    // Only problems with the request itself (no connection, too many tries):
+    // whether the address has an account is never revealed
+    if (failed) setError(failed)
+    else setSubmitted(true)
   }
 
   return (
@@ -65,7 +67,7 @@ export default function ForgotPasswordPage() {
               required
               autoComplete="email"
             />
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <Button type="submit" loading={loading} fullWidth disabled={!email} className="min-h-[48px]">
               {t('forgot.submit')}
             </Button>

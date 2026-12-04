@@ -1,3 +1,4 @@
+import LinkedText from '../shared/LinkedText'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { XMarkIcon, BuildingLibraryIcon } from '@heroicons/react/24/outline'
@@ -30,7 +31,7 @@ function Card({ parish, onClose, showLink, className = '' }) {
         <BuildingLibraryIcon className="w-4 h-4" aria-hidden="true" />
         {t('welcome.kicker', 'Welcome from {{parish}}', { parish: parish.name })}
       </p>
-      <p className="mt-2 text-sm text-navy whitespace-pre-line leading-relaxed">{parish.welcome_message}</p>
+      <p className="mt-2 text-sm text-navy whitespace-pre-line leading-relaxed"><LinkedText>{parish.welcome_message}</LinkedText></p>
       {showLink && (
         <Link to={`/parish/${parish.id}`} className="mt-2 inline-block text-sm font-semibold text-navy underline underline-offset-2">
           {t('welcome.visit', 'Visit the parish page')}

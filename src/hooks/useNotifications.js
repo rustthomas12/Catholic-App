@@ -25,25 +25,26 @@ export function useNotifications() {
 
   const cached = _cache && _cache.userId === userId ? _cache : null
   const [notifications, setNotifications] = useState(cached?.rows ?? [])
-  const [unreadCount,   setUnreadCount]   = useState(cached ? cached.rows.filter(n => !n.is_read).length : 0)
+  const [unreadCount,   setUnreadCount]   = useState(cached?.unread ?? 0)
   const [loading,       setLoading]       = useState(!cached)
   const [loadingMore,   setLoadingMore]   = useState(false)
   const [hasMore,       setHasMore]       = useState(cached?.hasMore ?? false)
 
   useEffect(() => {
-    if (userId && !loading) _cache = { userId, rows: notifications.slice(0, PAGE_SIZE), hasMore }
-  }, [userId, loading, notifications, hasMore])
+    if (userId && !loading) _cache = { userId, rows: notifications.slice(0, PAGE_SIZE), hasMore, unread: unreadCount }
+  }, [userId, loading, notifications, hasMore, unreadCount])
 
   const listRef      = useRef([])
   useEffect(() => { listRef.current = notifications }, [notifications])
-  const offsetRef    = useRef(0)
   const channelRef   = useRef(null)
   const channelSuffix = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
   // ── Fetch a page ─────────────────────────────────────────
   const fetchNotifications = useCallback(async (reset = false) => {
     if (!userId) return
-    const offset = reset ? 0 : offsetRef.current
+    // Older ones continue from the last one shown: counting rows repeated some
+    // when a new alert had arrived in the meantime
+    const before = reset ? null : listRef.current[listRef.current.length - 1]?.created_at
     // With something already on screen, refresh quietly instead of flashing skeletons
     if (reset) { if (listRef.current.length === 0) setLoading(true) }
     else       setLoadingMore(true)
@@ -55,12 +56,18 @@ export function useNotifications() {
     }, 8000)
 
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('notifications')
         .select(NOTIFICATION_SELECT)
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .range(offset, offset + PAGE_SIZE - 1)
+        .limit(PAGE_SIZE)
+      if (before) query = query.lt('created_at', before)
+      // The badge counts every unread alert, not just the ones loaded
+      const [{ data, error }, unread] = await Promise.all([
+        query,
+        reset ? supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('is_read', false) : null,
+      ])
 
       clearTimeout(timeoutId)
 
@@ -72,12 +79,9 @@ export function useNotifications() {
       const rows = data ?? []
       if (reset) {
         setNotifications(rows)
-        setUnreadCount(rows.filter(n => !n.is_read).length)
-        offsetRef.current = rows.length
+        setUnreadCount(unread?.count ?? rows.filter(n => !n.is_read).length)
       } else {
-        setNotifications(prev => [...prev, ...rows])
-        setUnreadCount(prev => prev + rows.filter(n => !n.is_read).length)
-        offsetRef.current = offsetRef.current + rows.length
+        setNotifications(prev => [...prev, ...rows.filter(r => !prev.some(n => n.id === r.id))])
       }
 
       setHasMore(rows.length === PAGE_SIZE)
@@ -203,7 +207,6 @@ export function useNotifications() {
 
   // ── Refresh ──────────────────────────────────────────────
   const refresh = useCallback(() => {
-    offsetRef.current = 0
     fetchNotifications(true)
   }, [fetchNotifications])
 

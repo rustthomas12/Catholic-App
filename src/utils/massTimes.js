@@ -29,12 +29,32 @@ export function dayIndexes(label) {
   return [...found]
 }
 
+// "7, 9, 11 AM" means all three: a time without AM or PM takes it from the
+// one after it, choosing the one that keeps the list in order
+// ("10, 12 PM" is 10 AM and noon; "11, 1 PM" is 11 AM)
+function shareMeridiem(s) {
+  const mins = (h, m, pm) => (h % 12 + (pm ? 12 : 0)) * 60 + Number(m || 0)
+  const re = /(?<![\d:.\/-])(\d{1,2})(?::(\d{2}))?(\s*(?:,|&|;|\band\b|\by\b)(?:\s*(?:and|y|&)\b)?\s*)(?=(\d{1,2})(?::(\d{2}))?\s*(a|p)\.?\s?m\b)/g
+  for (let i = 0; i < 12; i++) {
+    const next = s.replace(re, (all, h, m, sep, h2, m2, half) => {
+      if (h < 1 || h > 12 || h2 < 1 || h2 > 12) return all
+      const pm = half === 'p'
+      const same = mins(h, m, pm) < mins(h2, m2, pm)
+      return `${h}${m ? `:${m}` : ''} ${same === pm ? 'pm' : 'am'}${sep}`
+    })
+    if (next === s) break
+    s = next
+  }
+  return s
+}
+
 /** "7:00 AM, 10:30am & noon" → minutes after midnight, sorted. Ranges count from their start. */
 export function parseTimes(text) {
   const out = new Set()
   let s = String(text || '').toLowerCase()
   // A range ("3:00–3:45 PM") means it starts at 3:00 PM: keep the start
   s = s.replace(/(\d{1,2}(?::\d{2})?)\s*(?:-|–|—|to)\s*\d{1,2}(?::\d{2})?\s*(a\.?\s?m\.?|p\.?\s?m\.?)/g, '$1 $2')
+  s = shareMeridiem(s)
   const re = /(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)|\bnoon\b/g
   let m
   while ((m = re.exec(s))) {

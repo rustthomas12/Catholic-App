@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDaysIcon, MapPinIcon, ClockIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
-import { format, isPast, isSameDay } from 'date-fns'
+import { format, isSameDay } from 'date-fns'
+import { isEventOver } from '../../utils/events'
 import EventRsvpButtons from '../shared/EventRsvpButtons'
 import { useTranslation } from 'react-i18next'
 
@@ -48,8 +49,8 @@ export default function ParishEvents({ parishId, orgId }) {
     )
   }
 
-  const upcoming = events.filter((e) => !isPast(new Date(e.start_time)))
-  const past = events.filter((e) => isPast(new Date(e.start_time)))
+  const upcoming = events.filter((e) => !isEventOver(e))
+  const past = events.filter((e) => isEventOver(e)).reverse()
   const displayed = showPast ? past : upcoming
 
   if (events.length === 0) {
@@ -75,7 +76,7 @@ export default function ParishEvents({ parishId, orgId }) {
               !showPast ? 'bg-white text-navy shadow-sm' : 'text-gray-500'
             }`}
           >
-            Upcoming ({upcoming.length})
+            {t('common:rsvp.upcoming')} ({upcoming.length})
           </button>
           <button
             onClick={() => setShowPast(true)}
@@ -83,7 +84,7 @@ export default function ParishEvents({ parishId, orgId }) {
               showPast ? 'bg-white text-navy shadow-sm' : 'text-gray-500'
             }`}
           >
-            Past ({past.length})
+            {t('common:rsvp.past')} ({past.length})
           </button>
         </div>
       )}
@@ -102,13 +103,14 @@ export default function ParishEvents({ parishId, orgId }) {
 }
 
 // source: optional "where it's from" line (the Home feed's Events filter)
-export function EventCard({ event, source = null }) {
+// actions: Edit and Delete, for whoever runs it
+export function EventCard({ event, source = null, actions = null }) {
   const start = new Date(event.start_time)
   const end = event.end_time ? new Date(event.end_time) : null
-  const past = isPast(start)
+  const past = isEventOver(event)
 
   return (
-    <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ${past ? 'opacity-60' : ''}`}>
+    <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ${past ? 'opacity-75' : ''}`}>
       <div className="flex">
         {/* Date block */}
         <div className="bg-navy w-16 flex-shrink-0 flex flex-col items-center justify-center py-4">
@@ -116,7 +118,7 @@ export function EventCard({ event, source = null }) {
             {format(start, 'MMM')}
           </p>
           <p className="text-white font-bold text-2xl leading-none">{format(start, 'd')}</p>
-          <p className="text-gray-500 text-xs">{format(start, 'EEE')}</p>
+          <p className="text-white/75 text-xs">{format(start, 'EEE')}</p>
         </div>
 
         {/* Content */}
@@ -126,23 +128,29 @@ export function EventCard({ event, source = null }) {
               {source.label}
             </Link>
           )}
-          <p className="font-bold text-navy text-sm leading-snug">{event.title}</p>
-          <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-            <span className="flex items-center gap-1 text-xs text-gray-500">
-              <ClockIcon className="w-3.5 h-3.5 text-gray-500" />
-              {format(start, 'h:mm a')}
-              {end && !isSameDay(start, end) ? ` – ${format(end, 'MMM d')}` : end ? ` – ${format(end, 'h:mm a')}` : ''}
-            </span>
-            {event.location && (
-              <span className="flex items-center gap-1 text-xs text-gray-500 truncate">
-                <MapPinIcon className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
-                <span className="truncate">{event.location}</span>
+          <div className="flex items-start gap-2">
+            {/* The whole summary opens the event's page */}
+            <Link to={`/event/${event.id}`} className="block flex-1 min-w-0 group">
+              <p className="font-bold text-navy text-sm leading-snug group-hover:underline break-words">{event.title}</p>
+              <span className="flex items-center gap-x-3 gap-y-1 mt-1.5 flex-wrap">
+                <span className="flex items-center gap-1 text-xs text-gray-500">
+                  <ClockIcon className="w-3.5 h-3.5 text-gray-500" />
+                  {format(start, 'h:mm a')}
+                  {end && !isSameDay(start, end) ? ` – ${format(end, 'MMM d')}` : end ? ` – ${format(end, 'h:mm a')}` : ''}
+                </span>
+                {event.location && (
+                  <span className="flex items-center gap-1 text-xs text-gray-500 min-w-0 max-w-full">
+                    <MapPinIcon className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
+                    <span className="truncate">{event.location}</span>
+                  </span>
+                )}
               </span>
-            )}
+              {event.description && (
+                <span className="text-xs text-gray-500 mt-1.5 line-clamp-2">{event.description}</span>
+              )}
+            </Link>
+            {actions}
           </div>
-          {event.description && (
-            <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{event.description}</p>
-          )}
           {!past && <EventRsvpButtons eventId={event.id} />}
         </div>
       </div>

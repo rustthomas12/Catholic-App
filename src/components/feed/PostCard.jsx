@@ -28,6 +28,7 @@ import { CommentSkeleton } from '../shared/skeletons'
 import { formatRelativeTime } from '../../utils/dates'
 import { toast } from '../shared/Toast'
 import { publicOrigin, openExternal } from '../../lib/platform'
+import LinkedText from '../shared/LinkedText'
 import SacredIcon from '../shared/SacredIcon'
 import { PencilIcon, EyeSlashIcon, StarIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
 import { observeSeen } from '../../lib/postSeen'
@@ -139,7 +140,7 @@ function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
           </Link>
           <span className="text-xs text-gray-500">{formatRelativeTime(comment.created_at)}</span>
         </div>
-        <p className="text-sm text-gray-800 leading-relaxed break-words">{comment.content}</p>
+        <p className="text-sm text-gray-800 leading-relaxed break-words"><LinkedText>{comment.content}</LinkedText></p>
       </div>
       {isOwn && (
         <button
@@ -237,7 +238,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
 
   const isOwnPost = user?.id === post.author?.id
   const { isBlocked, block } = useBlockedUsers()
-  const { canModerateParish, canFeatureInParish } = useAdminAccess()
+  const { canModerateParish, canModerateGroup, canFeatureInParish } = useAdminAccess()
   const isParishCommunityPost = !!post.parish?.id && !post.group && !post.org_id
   const canFeature = isParishCommunityPost && !post.is_announcement && canFeatureInParish(post.parish.id)
   const isOfficial = isParishCommunityPost && (post.is_announcement || !!post.featured_at)
@@ -259,8 +260,8 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
       ? t('feed:feature.featured_ok', 'Featured. It shows in "From the parish" for everyone who hasn\'t seen it.')
       : t('feed:feature.unfeatured_ok', 'No longer featured'))
   }
-  // Parish community posts only; group and org posts have their own admins
-  const canModerate = !isOwnPost && !!post.parish?.id && !post.group && !post.org_id && canModerateParish(post.parish.id)
+  // Parish posts: the parish team. Group posts: the group's admins and moderators
+  const canModerate = !isOwnPost && !post.org_id && (post.group ? canModerateGroup(post.group.id) : canModerateParish(post.parish?.id))
   const [showHideModal, setShowHideModal] = useState(false)
   const [hideLoading, setHideLoading] = useState(false)
 
@@ -270,7 +271,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
     setHideLoading(false)
     setShowHideModal(false)
     if (error) toast.error(error)
-    else toast.success(t('feed:moderate.post_hidden', 'Post hidden from the parish'))
+    else toast.success(post.group ? t('feed:moderate.group_post_hidden') : t('feed:moderate.post_hidden', 'Post hidden from the parish'))
   }
 
   async function handleModerateComment(commentId) {
@@ -543,7 +544,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                           className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 min-h-[44px]"
                         >
                           <EyeSlashIcon className="w-4 h-4" />
-                          {t('feed:moderate.hide_post', 'Hide from parish')}
+                          {post.group ? t('feed:moderate.hide_group_post') : t('feed:moderate.hide_post', 'Hide from parish')}
                         </button>
                       )}
                       <button
@@ -602,7 +603,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                           className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 min-h-[44px]"
                         >
                           <EyeSlashIcon className="w-4 h-4" />
-                          {t('feed:moderate.hide_post', 'Hide from parish')}
+                          {post.group ? t('feed:moderate.hide_group_post') : t('feed:moderate.hide_post', 'Hide from parish')}
                         </button>
                       )}
                       <button
@@ -652,7 +653,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                   </button>
                   <button
                     onClick={handleSaveEdit}
-                    disabled={editSaving || !editDraft.trim() || editDraft.trim() === post.content}
+                    disabled={editSaving || (!editDraft.trim() && !post.image_url) || editDraft.trim() === post.content}
                     className="px-4 py-2 text-sm font-semibold bg-navy text-white rounded-lg disabled:opacity-40 min-h-[40px]"
                   >
                     {t('common:actions.save')}
@@ -661,12 +662,12 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
               </div>
             </div>
           ) : (
-          <div className="mb-2">
+          post.content && <div className="mb-2">
             {announcementTitle && (
               <p className="text-base font-bold text-navy mb-1">{announcementTitle}</p>
             )}
             <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
-              {displayContent}
+              <LinkedText>{displayContent}</LinkedText>
               {!expanded && bodyText.length > TRUNCATE_LIMIT && '...'}
             </p>
             {bodyText.length > TRUNCATE_LIMIT && (
@@ -817,7 +818,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
       {canModerate && (
         <Modal isOpen={showHideModal} onClose={() => setShowHideModal(false)} title={t('feed:moderate.hide_title', 'Hide this post?')}>
           <p className="text-sm text-gray-600 mb-4">
-            {t('feed:moderate.hide_body', "It disappears from the parish for everyone and any reports on it are closed. The author isn't notified. You can restore it from the parish moderation page.")}
+            {post.group ? t('feed:moderate.hide_group_body') : t('feed:moderate.hide_body', "It disappears from the parish for everyone and any reports on it are closed. The author isn't notified. You can restore it from the parish moderation page.")}
           </p>
           <div className="flex gap-2 justify-end">
             <button onClick={() => setShowHideModal(false)} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-navy min-h-[44px]">

@@ -49,7 +49,11 @@
     "at_place": "at {{name}}",
     "in_place": "in {{name}}",
     "from_place": "from {{name}}",
-    "read_bulletin": "Read the bulletin"
+    "read_bulletin": "Read the bulletin",
+    "create_title": "New post",
+    "suspended": "Your account is under review, so you can't post right now.",
+    "image_type": "Please choose a JPEG, PNG, WebP or GIF image.",
+    "image_size": "The image is too large. Please choose a smaller one."
   },
   "like": {
     "like": "Like",
@@ -111,5 +115,10 @@
     "nowhere_title": "Join a parish or group to post",
     "nowhere_body": "Posts go to a parish, group or organization, so you'll need to follow your parish or join a group first.",
     "find_parish": "Find my parish"
+  },
+  "moderate": {
+    "hide_group_post": "Hide from group",
+    "group_post_hidden": "Post hidden from the group",
+    "hide_group_body": "It disappears from the group for everyone and any reports on it are closed. The author isn't notified."
   }
 }

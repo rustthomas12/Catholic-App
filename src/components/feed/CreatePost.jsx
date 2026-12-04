@@ -18,18 +18,19 @@ const WARN_CHARS = 4800
 
 // ── Destination selector sheet ─────────────────────────────
 function DestinationSheet({ isOpen, onClose, options, selected, onSelect }) {
+  const { t } = useTranslation('feed')
   const panelRef = useDialog(isOpen, onClose)
   if (!isOpen) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Post to"
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('post.destination_label')}
         className="relative bg-white rounded-t-2xl md:rounded-xl w-full md:max-w-sm shadow-xl outline-none safe-bottom">
         <div className="flex justify-center pt-3 pb-1 md:hidden">
           <div className="w-10 h-1 rounded-full bg-gray-300" />
         </div>
         <div className="p-4">
-          <p className="text-sm font-semibold text-navy mb-3">Post to</p>
+          <p className="text-sm font-semibold text-navy mb-3">{t('post.destination_label')}</p>
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -54,7 +55,19 @@ function DestinationSheet({ isOpen, onClose, options, selected, onSelect }) {
 }
 
 // ── Compose modal ──────────────────────────────────────────
-function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestination, orgId = null }) {
+// What you were writing is kept on this device until it's posted, so a Back
+// tap or a tap outside doesn't lose it
+function readDraft(key) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? {} } catch { return {} }
+}
+function writeDraft(key, draft) {
+  try {
+    if (draft.content.trim()) localStorage.setItem(key, JSON.stringify(draft))
+    else localStorage.removeItem(key)
+  } catch { /* storage blocked */ }
+}
+
+function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestination, orgId = null, place }) {
   const { t } = useTranslation('feed')
   const { user, profile, refreshProfile } = useAuth()
   const isSuspended = !!profile?.suspended_at
@@ -76,15 +89,17 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
 
   // Reset when modal opens (only then: the destinations can finish loading
   // after it opens, and that used to wipe what had been typed)
+  const draftKey = `infold-draft:${user?.id}:${place}`
   useEffect(() => {
     if (isOpen) {
-      setContent('')
+      const draft = readDraft(draftKey)
+      setContent(draft.content ?? '')
       setImage(null)
       setImagePreview(null)
-      setIsPrayerRequest(false)
+      setIsPrayerRequest(!!draft.isPrayerRequest)
       setTimeout(() => textareaRef.current?.focus(), 100)
     }
-  }, [isOpen])
+  }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (isOpen) setDestination(defaultDestination ?? null)
@@ -110,12 +125,12 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
     if (!file) return
     const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
     if (!allowed.includes(file.type)) {
-      toast.error('Please choose a JPEG, PNG, WebP, or GIF image.')
+      toast.error(t('post.image_type'))
       return
     }
     // Photos are shrunk before upload; GIFs go up as-is so must fit 5 MB
     if (file.size > (file.type === 'image/gif' ? 5 * 1024 * 1024 : PICK_MAX_BYTES)) {
-      toast.error('Image must be smaller than 5 MB.')
+      toast.error(t('post.image_size'))
       return
     }
     setImage(file)
@@ -145,9 +160,9 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
 
   async function handlePost(guidelinesJustAccepted = false) {
     const trimmed = content.trim()
-    if (!trimmed) return
+    if (!trimmed && !image) return
     if (isSuspended) {
-      toast.error('Your account is under review. You cannot post at this time.')
+      toast.error(t('post.suspended'))
       return
     }
     if (needsGuidelines && guidelinesJustAccepted !== true) {
@@ -234,6 +249,7 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
     // Parish announcements notify followers in the database (migration 068);
     // ordinary posts don't notify the whole parish (blocked by can_send_notification).
 
+    writeDraft(draftKey, { content: '' })
     toast.success(t('post.success'))
     onPost?.(data)
     onClose()
@@ -266,12 +282,12 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
               onClick={onClose}
               className="text-navy text-sm font-medium min-h-[44px] min-w-[44px] flex items-center"
             >
-              Cancel
+              {t('common:actions.cancel')}
             </button>
-            <span className="text-base font-semibold text-navy">New Post</span>
+            <span className="text-base font-semibold text-navy">{t('post.create_title')}</span>
             <button
               onClick={() => handlePost()}
-              disabled={!content.trim() || posting || overLimit || isSuspended}
+              disabled={(!content.trim() && !image) || posting || overLimit || isSuspended}
               className="bg-gold text-navy text-sm font-bold px-4 py-1.5 rounded-full min-h-[36px] disabled:opacity-40 flex items-center gap-1.5"
             >
               {posting && <LoadingSpinner size="sm" color="navy" />}
@@ -307,7 +323,8 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
             <textarea
               ref={textareaRef}
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={(e) => { setContent(e.target.value); writeDraft(draftKey, { content: e.target.value, isPrayerRequest }) }}
+              aria-label={t('post.placeholder')}
               placeholder={t('post.placeholder')}
               className="w-full resize-none text-base text-navy placeholder-gray-400 outline-none min-h-[120px] leading-relaxed"
               style={{ height: 'auto' }}
@@ -332,7 +349,7 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
             <div className={`flex items-center justify-between mt-3 pt-3 border-t ${isPrayerRequest ? 'border-gold' : 'border-gray-100'}`}>
               <span className="text-sm text-gray-600 inline-flex items-center gap-1.5"><SacredIcon name="candle" className="w-4 h-4 text-gold" />{t('post.prayer_toggle')}</span>
               <button
-                onClick={() => setIsPrayerRequest((p) => !p)}
+                onClick={() => { setIsPrayerRequest(!isPrayerRequest); writeDraft(draftKey, { content, isPrayerRequest: !isPrayerRequest }) }}
                 className={`relative w-11 h-6 rounded-full transition-colors ${isPrayerRequest ? 'bg-navy' : 'bg-gray-300'}`}
                 role="switch"
                 aria-checked={isPrayerRequest}
@@ -557,6 +574,7 @@ export default function CreatePost({ onPost, groupId: contextGroupId = null, par
         destinations={destinations}
         defaultDestination={defaultDestination}
         orgId={contextOrgId}
+        place={contextGroupId || contextOrgId || contextParishId || 'home'}
       />
     </>
   )

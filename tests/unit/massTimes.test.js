@@ -31,6 +31,16 @@ describe('parseTimes', () => {
     expect(parseTimes('3:00–3:45 PM')).toEqual([900]) // a range starts at 3:00 PM
     expect(parseTimes('9:00 to 10:00 am, 4-5pm')).toEqual([540, 960])
   })
+  it('shares one AM or PM across a list', () => {
+    expect(parseTimes('7, 9, 11 AM')).toEqual([420, 540, 660])
+    expect(parseTimes('7:30, 9:00 and 11:15 a.m.')).toEqual([450, 540, 675])
+    expect(parseTimes('8, 10, 12 PM')).toEqual([480, 600, 720])
+    expect(parseTimes('11 & 1 PM')).toEqual([660, 780])
+    expect(parseTimes('4, 5:30 PM')).toEqual([960, 1050])
+    expect(parseTimes('8 AM, 5, 7 PM')).toEqual([480, 1020, 1140])
+    expect(parseTimes('Call 508-555-0101, 9 AM')).toEqual([540])
+    expect(parseTimes('12/25, 9 AM')).toEqual([540])
+  })
   it('ignores text without times', () => {
     expect(parseTimes('Call the parish office')).toEqual([])
     expect(rowReadable('Sunday', 'see bulletin')).toBe(false)

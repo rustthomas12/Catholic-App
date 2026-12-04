@@ -26,7 +26,7 @@ function TypeIcon({ type, message }) {
   const base = 'w-5 h-5'
 
   if (type === 'like') return <HeartIcon className={`${base} text-gold`} />
-  if (type === 'comment') return <ChatBubbleLeftIcon className={`${base} text-navy`} />
+  if (type === 'comment' || type === 'comment_reply' || type === 'group_message') return <ChatBubbleLeftIcon className={`${base} text-navy`} />
   if (type === 'group_request' || type === 'group_invite') return <UserGroupIcon className={`${base} text-navy`} />
   if (type === 'group_request_response') {
     const approved = message?.toLowerCase().includes('approved')
@@ -38,14 +38,14 @@ function TypeIcon({ type, message }) {
   if (type === 'parish_post') return <BuildingLibraryIcon className={`${base} text-navy`} />
   if (type === 'prayer_response') return <HandRaisedIcon className={`${base} text-gold`} />
   if (type === 'confession_reminder') return <ClipboardDocumentCheckIcon className={`${base} text-navy`} />
-  if (type === 'event_reminder' || type === 'new_event') return <CalendarIcon className={`${base} text-navy`} />
+  if (type === 'event_reminder' || type === 'event_update' || type === 'new_event') return <CalendarIcon className={`${base} text-navy`} />
   if (type === 'morning_offering_reminder') return <SunIcon className={`${base} text-gold`} />
   if (type === 'daily_readings_reminder') return <BookOpenIcon className={`${base} text-navy`} />
   if (type === 'direct_message') return <EnvelopeIcon className={`${base} text-navy`} />
   if (type === 'post_flagged' || type === 'parish_post_flagged') return <ShieldExclamationIcon className={`${base} text-red-500`} />
   if (type === 'parish_moderator') return <ShieldCheckIcon className={`${base} text-gold`} />
   if (type === 'new_parish_member') return <UserPlusIcon className={`${base} text-gold`} />
-  if (type === 'group_post') return <DocumentTextIcon className={`${base} text-navy`} />
+  if (type === 'group_post' || type === 'group_leader_post') return <DocumentTextIcon className={`${base} text-navy`} />
   if (type === 'new_group_member') return <UserPlusIcon className={`${base} text-navy`} />
   if (type === 'new_org_member') return <BuildingOffice2Icon className={`${base} text-gold`} />
   if (type === 'chapter_request' || type === 'chapter_request_resolved') return <BuildingOffice2Icon className={`${base} text-navy`} />

@@ -55,7 +55,11 @@
     "read_more": "Leer más",
     "link_copied": "Enlace copiado",
     "options": "Opciones de la publicación",
-    "read_bulletin": "Leer el boletín"
+    "read_bulletin": "Leer el boletín",
+    "create_title": "Nueva publicación",
+    "suspended": "Tu cuenta está en revisión y por ahora no puedes publicar.",
+    "image_type": "Elige una imagen JPEG, PNG, WebP o GIF.",
+    "image_size": "La imagen es demasiado grande. Elige una más pequeña."
   },
   "like": {
     "like": "Me gusta",
@@ -130,7 +134,10 @@
     "comment_hidden": "Comentario ocultado",
     "hide_title": "¿Ocultar esta publicación?",
     "hide_body": "Desaparece de la parroquia para todos y se cierran sus reportes. No se avisa al autor. Puedes restaurarla desde la página de moderación de la parroquia.",
-    "hide_confirm": "Ocultar publicación"
+    "hide_confirm": "Ocultar publicación",
+    "hide_group_post": "Ocultar del grupo",
+    "group_post_hidden": "Publicación oculta del grupo",
+    "hide_group_body": "Desaparecerá del grupo para todos y se cerrarán sus denuncias. No se avisará al autor."
   },
   "strip": {
     "title": "De la parroquia",

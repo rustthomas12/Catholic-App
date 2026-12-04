@@ -17,6 +17,7 @@ const DISABLED_KEY = 'infold-native-push-disabled'
 const PUSH_CHANGED = 'infold-push-changed'
 const announce = () => window.dispatchEvent(new Event(PUSH_CHANGED))
 let savedFor = null // user:token already sent to the server this launch
+export function forgetSavedToken() { savedFor = null }
 
 function mapPermission(receive) {
   if (receive === 'granted') return 'granted'

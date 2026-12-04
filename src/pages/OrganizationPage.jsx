@@ -1,3 +1,4 @@
+import LinkedText from '../components/shared/LinkedText'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
@@ -401,7 +402,7 @@ function OrgAnnouncements({ orgId }) {
         <div key={a.id} className="bg-gold/10 border border-gold/30 rounded-2xl p-4">
           <p className="text-xs font-semibold text-gold mb-1 flex items-center gap-1"><SacredIcon name="megaphone" className="w-3.5 h-3.5" />Announcement · {formatRelativeTime(a.published_at || a.created_at)}</p>
           {a.title && <p className="font-semibold text-navy text-sm mb-1">{a.title}</p>}
-          <p className="text-sm text-gray-700 whitespace-pre-line">{a.content}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-line break-words"><LinkedText>{a.content}</LinkedText></p>
         </div>
       ))}
     </div>
@@ -435,7 +436,7 @@ function OrgAbout({ org, parentOrg }) {
       {org.description && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
           <h2 className="font-bold text-navy text-sm mb-2">About</h2>
-          <p className="text-sm text-gray-700 whitespace-pre-line">{org.description}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-line break-words"><LinkedText>{org.description}</LinkedText></p>
         </div>
       )}
 

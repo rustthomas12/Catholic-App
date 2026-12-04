@@ -144,7 +144,7 @@ export default function SignupPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {inviteOrg && (
             <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 text-sm text-navy">
-              You've been invited to join <strong>{inviteOrg}</strong>. Create your account and you'll be taken there next.
+              {t('signup.invited', { name: inviteOrg })}
             </div>
           )}
 

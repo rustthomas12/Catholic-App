@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
 import { haversineMiles } from './useParish.js'
+import { notOverFilter } from '../utils/events'
 
 export function useNearbyUnfollowedEvents(userLocation, radiusMiles = 25) {
   const { user } = useAuth()
@@ -31,7 +32,7 @@ export function useNearbyUnfollowedEvents(userLocation, radiusMiles = 25) {
           .from('events')
           .select('id, title, description, start_time, location, parish_id, parish:parishes!inner(id, name, latitude, longitude, city, state)')
           .eq('visibility', 'public')
-          .gte('start_time', new Date().toISOString())
+          .or(notOverFilter())
           .gte('parish.latitude', userLat - latDelta)
           .lte('parish.latitude', userLat + latDelta)
           .gte('parish.longitude', userLng - lngDelta)
