@@ -22,6 +22,7 @@ import i18n from '../utils/i18n'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import { usePushNotifications } from '../hooks/usePushNotifications'
+import { isNative, openAppSettings } from '../lib/platform'
 import Modal from '../components/shared/Modal'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 
@@ -130,6 +131,12 @@ function PushSection({ userId }) {
             <p className="text-xs text-amber-700">
               {t('common:notif.enable_notifications_in_your_browser_or', 'Enable notifications in your browser or device settings, then return here.')}
             </p>
+            {isNative && (
+              <button type="button" onClick={openAppSettings}
+                className="mt-3 bg-navy text-white text-sm font-semibold px-4 rounded-xl min-h-[44px]">
+                {t('common:push.open_settings', 'Open settings')}
+              </button>
+            )}
           </div>
         )}
 

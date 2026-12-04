@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 
 // ── Platform detection ─────────────────────────────────────
 // The same bundle runs on the web (Vercel) and inside the iOS / Android
@@ -173,4 +173,13 @@ export function parseAuthTokens(url) {
   const refresh_token = params.get('refresh_token')
   if (!access_token || !refresh_token) return null
   return { access_token, refresh_token, type: params.get('type'), provider_refresh_token: params.get('provider_refresh_token') }
+}
+
+/**
+ * Opens inFold's page in the phone's settings, for someone who once said no
+ * to notifications (the phone won't show its question again). Apps only.
+ */
+export async function openAppSettings() {
+  if (isIOS) { window.location.href = 'app-settings:'; return }
+  if (isAndroid) await registerPlugin('AppSettings').openNotifications()
 }

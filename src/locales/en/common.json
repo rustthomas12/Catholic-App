@@ -164,5 +164,30 @@
   },
   "settings": {
     "delete_body_v2": "Your profile, posts and comments are hidden right away, and everything is permanently deleted after 90 days."
+  },
+  "push": {
+    "region": "Notifications",
+    "turn_on": "Turn on",
+    "turn_on_long": "Turn on notifications",
+    "dismiss": "Not now",
+    "open_settings": "Open settings",
+    "off_title": "Notifications are off",
+    "off_body": "You could miss a Mass change or a reply.",
+    "off_blocked_app": "Turn them on for inFold in your phone's settings.",
+    "off_blocked_web": "Allow notifications for this site in your browser's settings.",
+    "on_title": "Notifications are on",
+    "on_body": "You can choose what you get in Settings.",
+    "banner_title": "Never miss a parish announcement",
+    "banner_body": "Mass changes, events and replies to you, even when the app is closed.",
+    "event_title": "Want a reminder?",
+    "event_body": "We'll remind you the day before this event.",
+    "post_title": "Know when someone replies?",
+    "post_body": "Get a notification when someone comments on your post.",
+    "prayer_title": "Know when someone prays for you?",
+    "prayer_body": "Get a notification when people respond to your prayer request.",
+    "group_title": "Know what's coming up?",
+    "group_body": "Get a notification when your group adds an event.",
+    "message_title": "Know when they write back?",
+    "message_body": "Get a notification when a message arrives."
   }
 }

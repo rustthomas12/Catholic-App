@@ -37,15 +37,18 @@ const OPS_LINKS = [
 export default function AdminHealth() {
   const [h, setH] = useState(null)
   const [errors, setErrors] = useState([])
+  const [push, setPush] = useState(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [{ data, error }, errs] = await Promise.all([
+    const [{ data, error }, errs, asks] = await Promise.all([
       supabase.rpc('admin_health'),
       supabase.from('client_errors').select('message, path, platform, created_at')
         .gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(500),
+      supabase.rpc('admin_push_asks'),
     ])
+    setPush(asks.data)
     if (error) toast.error('Could not load health.')
     setH(data)
     // Group the week's errors by message so repeats stand out
@@ -105,6 +108,8 @@ export default function AdminHealth() {
         <Bars title="New users per day (30 days)" data={h.signups_by_day} />
         <Bars title="People posting per day (30 days)" data={h.active_by_day} />
       </div>
+
+      {push && <PushAsks data={push} />}
 
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
         <h3 className="px-4 py-3 border-b border-gray-50 text-sm font-bold text-navy">Top app errors this week</h3>
@@ -201,6 +206,41 @@ function Bars({ title, data = [] }) {
       {data.length > 0 && (
         <div className="flex justify-between text-[10px] text-gray-500 mt-1">
           <span>{format(parseISO(data[0].day), 'MMM d')}</span><span>Today</span>
+        </div>
+      )}
+    </section>
+  )
+}
+
+const ASK_LABELS = {
+  onboarding: 'Onboarding screen', banner: 'General pop-up', event: 'After saying "going" to an event', post: 'After posting',
+  prayer: 'After a prayer request', group: 'After joining a group', message: 'After sending a message', alerts: 'Alerts page', home: 'Home card',
+}
+
+// How each request to turn on notifications does (migration 129)
+function PushAsks({ data }) {
+  const pct = data.people ? Math.round((data.people_on / data.people) * 100) : 0
+  return (
+    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <h3 className="px-4 py-3 border-b border-gray-50 text-sm font-bold text-navy">
+        Notifications on: {data.people_on} of {data.people} people ({pct}%)
+      </h3>
+      {data.asks.length === 0 ? <p className="px-4 py-3 text-sm text-gray-500">Nobody has been asked in the last 30 days.</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-gray-500">
+              <th className="px-4 py-2 font-semibold">Asked (30 days)</th>
+              {['People who saw it', 'Tapped Turn on', 'Came on', 'Refused', 'Failed'].map(h => <th key={h} className="px-3 py-2 font-semibold text-right">{h}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-gray-50">
+              {data.asks.map(a => (
+                <tr key={a.source}>
+                  <td className="px-4 py-2 text-navy">{ASK_LABELS[a.source] ?? a.source}</td>
+                  {[a.shown, a.yes, a.turned_on, a.refused, a.failed].map((n, i) => <td key={i} className="px-3 py-2 text-right tabular-nums">{n}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

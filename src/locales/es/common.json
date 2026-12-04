@@ -547,5 +547,30 @@
     "help": "¿Preguntas?",
     "open": "Abrir la página de la parroquia",
     "another": "Solicitar otra parroquia"
+  },
+  "push": {
+    "region": "Notificaciones",
+    "turn_on": "Activar",
+    "turn_on_long": "Activar notificaciones",
+    "dismiss": "Ahora no",
+    "open_settings": "Abrir ajustes",
+    "off_title": "Las notificaciones están desactivadas",
+    "off_body": "Podrías perderte un cambio de Misa o una respuesta.",
+    "off_blocked_app": "Actívalas para inFold en los ajustes de tu teléfono.",
+    "off_blocked_web": "Permite las notificaciones de este sitio en los ajustes de tu navegador.",
+    "on_title": "Las notificaciones están activadas",
+    "on_body": "Puedes elegir cuáles recibir en Ajustes.",
+    "banner_title": "No te pierdas ningún anuncio de tu parroquia",
+    "banner_body": "Cambios de Misa, eventos y respuestas, incluso con la app cerrada.",
+    "event_title": "¿Quieres un recordatorio?",
+    "event_body": "Te lo recordaremos el día antes de este evento.",
+    "post_title": "¿Quieres saber cuando alguien responda?",
+    "post_body": "Recibe una notificación cuando alguien comente tu publicación.",
+    "prayer_title": "¿Quieres saber cuando alguien ore por ti?",
+    "prayer_body": "Recibe una notificación cuando respondan a tu petición de oración.",
+    "group_title": "¿Quieres saber qué viene?",
+    "group_body": "Recibe una notificación cuando tu grupo agregue un evento.",
+    "message_title": "¿Quieres saber cuando te respondan?",
+    "message_body": "Recibe una notificación cuando llegue un mensaje."
   }
 }
