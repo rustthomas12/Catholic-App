@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -122,7 +123,7 @@ export default function GroupCard({
                 )}
               </div>
               {group.parishes && (
-                <p className="text-xs text-gray-500 mt-0.5">at {group.parishes.name}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{tx('at')}{' '}{group.parishes.name}</p>
               )}
               <p className="text-xs text-gray-500 mt-0.5">{memberLabel}</p>
             </div>

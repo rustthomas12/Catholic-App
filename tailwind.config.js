@@ -15,7 +15,7 @@ export default {
         cream: '#FAF7F2',
         // Marketing site (src/marketing)
         'navy-deep': '#0E1830',
-        'gold-deep': '#9C7C2C',
+        'gold-deep': '#7F631B',
         'gold-light': '#E8D59A',
         lightbg: '#F0EDE8',
       },

@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShareIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline'
@@ -98,7 +99,7 @@ function ReadingsFallback({ t, isTLM }) {
           className="inline-flex items-center gap-1.5 bg-gold text-navy text-sm font-bold px-5 py-2.5 rounded-xl hover:bg-gold/90 transition-colors"
         >
           <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-          Open Missale Meum
+          {tx('Open Missale Meum')}
         </a>
       ) : (
         <a
@@ -122,7 +123,7 @@ function RiteToggle({ rite, onChange }) {
   return (
     <div className="flex bg-gray-100 rounded-lg p-0.5 mb-4">
       <button
-        onClick={() => onChange('of')}
+        onClick={() => onChange(tx('of'))}
         aria-pressed={rite === 'of'}
         className={`flex-1 text-xs font-semibold py-1.5 rounded-md transition-colors ${
           rite === 'of' ? 'bg-white text-navy shadow-sm' : 'text-gray-500 hover:text-navy'
@@ -162,14 +163,14 @@ function TLMReadingsContent({ readings: raw }) {
       )}
       {readings.epistle && (
         <ReadingSection
-          label="Epistle"
+          label={tx('Epistle')}
           reference={readings.epistle.reference}
           text={withIntro(readings.epistle)}
         />
       )}
       {readings.gradual && (
         <ReadingSection
-          label="Gradual"
+          label={tx('Gradual')}
           reference={readings.gradual.reference}
           text={withIntro(readings.gradual)}
           italic
@@ -177,7 +178,7 @@ function TLMReadingsContent({ readings: raw }) {
       )}
       {readings.gospel && (
         <ReadingSection
-          label="Gospel"
+          label={tx('Gospel')}
           reference={readings.gospel.reference}
           text={withIntro(readings.gospel)}
         />
@@ -414,7 +415,7 @@ function ShareReadingsButton({ readings, isTLM, t }) {
         await navigator.clipboard.writeText(text)
         toast.success(t('readings_copied'))
       } catch {
-        toast.error('Could not copy to clipboard')
+        toast.error(tx('Could not copy to clipboard'))
       }
     }
   }

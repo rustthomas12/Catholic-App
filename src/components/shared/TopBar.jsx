@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeftIcon } from '@heroicons/react/24/outline'
@@ -31,7 +32,7 @@ export default function TopBar({ title, back, onBack, actions, variant = 'light'
         <button
           type="button"
           onClick={goBack}
-          aria-label="Back"
+          aria-label={tx('Back')}
           className={[
             'w-11 h-11 flex items-center justify-center rounded-full flex-shrink-0 transition-colors',
             navy ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-navy hover:bg-lightbg',

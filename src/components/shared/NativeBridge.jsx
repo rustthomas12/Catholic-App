@@ -121,6 +121,10 @@ export default function NativeBridge() {
         if (text) toast.info(text)
       }))
 
+      // Android's WebView doesn't say when the app comes back to the front, so
+      // the feed, alerts and messages never refreshed. Say it for them.
+      subs.push(CapApp.addListener('resume', () => document.dispatchEvent(new Event('visibilitychange'))))
+
       subs.push(CapApp.addListener('backButton', ({ canGoBack }) => {
         if (canGoBack) window.history.back()
         else CapApp.exitApp()

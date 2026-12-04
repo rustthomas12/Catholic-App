@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { CreditCardIcon } from '@heroicons/react/24/outline'
 
 // Shown in the iOS and Android apps in place of plan pickers and checkout
@@ -11,7 +12,7 @@ export default function IosPlanNotice({ kind = 'parish', compact = false }) {
       {!compact && <CreditCardIcon className="w-12 h-12 text-gray-200 mx-auto mb-4" aria-hidden="true" />}
       {!compact && <h3 className="font-bold text-navy text-lg mb-2">{what} dashboard not active</h3>}
       <p className={compact ? '' : 'text-gray-500 text-sm max-w-sm mx-auto'}>
-        {what} plans can't be started or changed in the app.
+        {what}{' '}{tx("plans can't be started or changed in the app.")}
       </p>
     </div>
   )

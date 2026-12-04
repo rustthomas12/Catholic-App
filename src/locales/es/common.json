@@ -130,7 +130,11 @@
     "message_to": "Mensaje a {{name}}",
     "send": "Enviar",
     "select": "Selecciona una conversación",
-    "or_new": "o inicia una nueva"
+    "or_new": "o inicia una nueva",
+    "older": "Ver mensajes anteriores",
+    "yesterday": "Ayer",
+    "refused": "No puedes enviar mensajes a {{name}}.",
+    "not_sent": "Mensaje no enviado. Inténtalo de nuevo."
   },
   "chat": {
     "members_only": "Solo miembros",
@@ -332,7 +336,9 @@
     "you_can_turn_individual_notifications_back": "Puedes volver a activar cada notificación cuando quieras.",
     "cancel": "Cancelar",
     "turn_off_all": "Desactivar todas",
-    "push_rules": "Horas de silencio: nada suena entre las 9 p. m. y las 8 a. m.; lo que llegue en ese horario espera hasta las 8 a. m. Tus propios recordatorios llegan a la hora que elegiste. Los \"me gusta\" y los avisos de nuevos miembros se quedan en la app, y las novedades de parroquias y grupos se limitan a 5 notificaciones push al día."
+    "push_rules": "Horas de silencio: nada suena entre las 9 p. m. y las 8 a. m.; lo que llegue en ese horario espera hasta las 8 a. m. Tus propios recordatorios llegan a la hora que elegiste. Los \"me gusta\" y los avisos de nuevos miembros se quedan en la app, y las novedades de parroquias y grupos se limitan a 5 notificaciones push al día.",
+    "group_messages": "Mensajes de grupos",
+    "group_messages_desc": "Chats de grupo y publicaciones de quienes los dirigen"
   },
   "blocked": {
     "something_went_wrong_please_try_again": "Algo salió mal. Inténtalo de nuevo.",
@@ -572,5 +578,24 @@
     "group_body": "Recibe una notificación cuando tu grupo agregue un evento.",
     "message_title": "¿Quieres saber cuando te respondan?",
     "message_body": "Recibe una notificación cuando llegue un mensaje."
+  },
+  "eventpage": {
+    "event": "Evento",
+    "over": "Este evento ya terminó.",
+    "load_failed": "No se pudo cargar el evento. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar"
+  },
+  "rsvp": {
+    "going": "Iré",
+    "maybe": "Quizás",
+    "cant": "No puedo ir",
+    "count_one": "{{count}} asistirá",
+    "count_other": "{{count}} asistirán",
+    "failed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+    "none": "Aún no hay respuestas.",
+    "see": "Ver respuestas",
+    "hide": "Ocultar respuestas",
+    "upcoming": "Próximos",
+    "past": "Pasados"
   }
 }

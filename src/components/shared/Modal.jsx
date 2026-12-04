@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useDialog } from '../../hooks/useDialog'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 
@@ -54,7 +55,7 @@ export default function Modal({ isOpen, onClose, title, size = 'md', children })
             <button
               onClick={onClose}
               className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-gray-500 hover:text-navy hover:bg-lightbg transition-colors"
-              aria-label="Close"
+              aria-label={tx('Close')}
             >
               <XMarkIcon className="w-5 h-5" />
             </button>

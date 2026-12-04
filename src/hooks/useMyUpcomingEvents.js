@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
 import { getMyMemberships } from '../lib/myMemberships'
+import { notOverFilter } from '../utils/events'
 
 // Upcoming events from the parishes you follow or run, your groups and your
 // organizations. Shared by the Events filter and the "Coming up" strip.
@@ -32,7 +33,7 @@ export function useMyUpcomingEvents({ limit = 30, withinDays = null } = {}) {
         .select(`id, title, description, start_time, end_time, location, rsvp_count, image_url,
           parish:parishes!parish_id(id, name), group:groups!group_id(id, name), org:organizations!org_id(id, name)`)
         .or(parts.join(','))
-        .gte('start_time', new Date().toISOString())
+        .or(notOverFilter())
         .order('start_time', { ascending: true })
         .limit(limit)
       if (withinDays) q = q.lte('start_time', new Date(Date.now() + withinDays * 864e5).toISOString())

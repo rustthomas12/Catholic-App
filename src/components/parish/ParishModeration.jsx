@@ -152,12 +152,9 @@ export function ModeratorsPanel({ parishId }) {
   useEffect(() => {
     if (q.length < 2) return
     const timer = setTimeout(async () => {
-      const { data: follows } = await supabase.from('parish_follows').select('user_id').eq('parish_id', parishId).limit(1000)
-      const ids = (follows ?? []).map(f => f.user_id)
-      if (!ids.length) { setResults([]); return }
-      const { data } = await supabase.from('profiles').select('id, full_name, username')
-        .in('id', ids).ilike('full_name', containsIlike(q)).limit(8)
-      setResults(data ?? [])
+      const { data } = await supabase.rpc('parish_people', { p_parish_id: parishId })
+        .ilike('full_name', containsIlike(q)).limit(8)
+      setResults((data ?? []).map(p => ({ id: p.user_id, full_name: p.full_name, username: p.username })))
     }, 250)
     return () => clearTimeout(timer)
   }, [q, parishId])

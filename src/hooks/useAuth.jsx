@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import { supabase, supabaseAuth } from '../lib/supabase'
 import { authRedirectUrl } from '../lib/platform'
 import { appleTokenFrom, saveAppleLink } from '../lib/appleLink'
+import { unlinkDeviceAlerts } from '../lib/deviceAlerts'
 import { markSuspended, AUTH_NOTICES } from '../lib/authNotice'
 import i18n, { setLanguage } from '../utils/i18n'
 import { clearParishCaches } from './useParish.js'
@@ -14,6 +15,16 @@ const AuthContext = createContext(null)
 
 function t(key) {
   return i18n.t(key)
+}
+
+// Plain words for what the auth server says
+function authError(error) {
+  const msg = error?.message || ''
+  if (error?.name === 'AuthRetryableFetchError' || /network|fetch/i.test(msg)) return t('auth:login.error_network')
+  if (error?.status === 429 || /rate limit|only request this after/i.test(msg)) return t('auth:login.error_wait')
+  if (error?.code === 'same_password') return t('auth:login.error_same_password')
+  if (error?.code === 'weak_password') return t('auth:signup.error_password_weak')
+  return t('common:status.error')
 }
 
 // ── localStorage helpers ───────────────────────────────────
@@ -143,7 +154,7 @@ export function AuthProvider({ children }) {
 
     setStoredProfile(userId, profileData)
 
-    // Sync language preference from profile to local state
+    // The language they chose on another device; unset means this phone's own
     if (profileData?.language && (profileData.language === 'en' || profileData.language === 'es')) {
       try {
         const stored = localStorage.getItem('infold-language')
@@ -271,8 +282,10 @@ export function AuthProvider({ children }) {
       const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password })
       if (error) {
         if (error.message.includes('Invalid login credentials')) return { error: t('auth:login.error_invalid') }
-        if (error.message.includes('network') || error.message.includes('fetch')) return { error: t('auth:login.error_network') }
-        return { error: t('common:status.error') }
+        if (error.code === 'email_not_confirmed' || /not confirmed/i.test(error.message)) {
+          return { error: t('auth:login.error_unconfirmed'), unconfirmed: true }
+        }
+        return { error: authError(error) }
       }
       if (data.user) {
         // Check suspension before allowing access
@@ -319,11 +332,19 @@ export function AuthProvider({ children }) {
           return { error: t('auth:signup.error_email_taken') }
         if (error.message.includes('Password should be at least'))
           return { error: t('auth:signup.error_password_weak') }
-        return { error: t('common:status.error') }
+        return { error: authError(error) }
       }
 
       const newUser = data.user
       if (!newUser) return { error: t('common:status.error') }
+
+      // The address already has an account: the server says nothing and sends
+      // nothing, so people waited for an email that never came. Send them a
+      // link to get back in instead (the next screen explains it).
+      if (newUser.identities?.length === 0) {
+        const { error: resetErr } = await supabaseAuth.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl('/reset-password') })
+        return { error: resetErr ? authError(resetErr) : null }
+      }
 
       // No active session exists before email confirmation, so DB writes
       // are blocked by RLS. Store the data in localStorage and apply it in
@@ -346,7 +367,7 @@ export function AuthProvider({ children }) {
   async function updatePassword(newPassword) {
     try {
       const { error } = await supabaseAuth.auth.updateUser({ password: newPassword })
-      if (error) return { error: error.message }
+      if (error) return { error: authError(error) }
       return { error: null }
     } catch {
       return { error: t('auth:login.error_network') }
@@ -358,7 +379,7 @@ export function AuthProvider({ children }) {
       const { error } = await supabaseAuth.auth.resetPasswordForEmail(email, {
         redirectTo: authRedirectUrl('/reset-password'),
       })
-      return { error: error ? t('common:status.error') : null }
+      return { error: error ? authError(error) : null }
     } catch {
       return { error: t('auth:login.error_network') }
     }
@@ -371,13 +392,14 @@ export function AuthProvider({ children }) {
         email,
         options: { emailRedirectTo: authRedirectUrl('/onboarding') },
       })
-      return { error: error ? t('common:status.error') : null }
+      return { error: error ? authError(error) : null }
     } catch {
       return { error: t('auth:login.error_network') }
     }
   }
 
   async function signOut() {
+    await unlinkDeviceAlerts(userIdRef.current)
     clearStoredProfile(userIdRef.current)
     userIdRef.current = null
     setUser(null)

@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EnvelopeIcon, LockClosedIcon, EyeIcon, EyeSlashIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const { t } = useTranslation('auth')
   const { t: tc } = useTranslation('common')
   const providers = useOAuthProviders()
-  const { signIn, isAuthenticated, loading } = useAuth()
+  const { signIn, resendVerification, isAuthenticated, loading } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   // Only same-app paths: "//host" or "/\host" would leave the app
@@ -28,6 +29,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [unconfirmed, setUnconfirmed] = useState(null) // the address to resend the link to
+  const [resend, setResend] = useState('') // '' | 'busy' | 'sent'
   // Why the person was sent here (suspended account, expired email link)
   const [notice] = useState(() => peekAuthNotice())
   // An org invite opened while signed out (JoinPage stores it)
@@ -48,15 +51,25 @@ export default function LoginPage() {
     e.preventDefault()
     if (!email || !password) return
     setError('')
+    setUnconfirmed(null)
+    setResend('')
     setSubmitting(true)
-    const { error } = await signIn(email, password)
+    const { error, unconfirmed: notConfirmed } = await signIn(email, password)
     setSubmitting(false)
     if (error) {
       setError(error)
-      setPassword('')
+      if (notConfirmed) setUnconfirmed(email)
+      else setPassword('')
     } else {
       navigate(returnUrl, { replace: true })
     }
+  }
+
+  async function handleResend() {
+    setResend('busy')
+    const { error } = await resendVerification(unconfirmed)
+    setResend(error ? '' : 'sent')
+    if (error) setError(error)
   }
 
   return (
@@ -81,7 +94,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={tx('you@example.com')}
             icon={EnvelopeIcon}
             required
             autoComplete="email"
@@ -89,12 +102,13 @@ export default function LoginPage() {
 
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="text-sm font-semibold text-navy">{t('login.password')}</label>
+              <label htmlFor="login-password" className="text-sm font-semibold text-navy">{t('login.password')}</label>
               <Link to="/forgot-password" className="text-xs text-gold hover:underline">
                 {t('login.forgot')}
               </Link>
             </div>
             <Input
+              id="login-password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -109,7 +123,7 @@ export default function LoginPage() {
 
           {inviteOrg && !error && (
             <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 text-sm text-navy">
-              You've been invited to join <strong>{inviteOrg}</strong>. Sign in, or create an account, to accept.
+              {t('login.invited', { name: inviteOrg })}
             </div>
           )}
 
@@ -121,9 +135,15 @@ export default function LoginPage() {
           )}
 
           {error && (
-            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700 animate-in fade-in">
+            <div role="alert" className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-sm text-red-700 animate-in fade-in">
               <ExclamationCircleIcon className="w-5 h-5 flex-shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>
+                {error}
+                {unconfirmed && (resend === 'sent'
+                  ? <span className="block mt-1 font-semibold text-green-800">{t('login.resent')}</span>
+                  : <button type="button" onClick={handleResend} disabled={resend === 'busy'}
+                      className="block mt-1 min-h-[32px] font-semibold underline disabled:opacity-60">{t('login.resend')}</button>)}
+              </span>
             </div>
           )}
 

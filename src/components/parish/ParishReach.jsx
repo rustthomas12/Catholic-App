@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { supabase } from '../../lib/supabase'
@@ -31,7 +32,7 @@ function Stat({ value, label, hint }) {
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <p className="text-2xl font-bold text-navy">{Number(value ?? 0).toLocaleString()}</p>
       <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-      {hint && <p className="text-[11px] text-gray-400 mt-1">{hint}</p>}
+      {hint && <p className="text-[11px] text-gray-600 mt-1">{hint}</p>}
     </div>
   )
 }
@@ -60,59 +61,59 @@ export function ReachTab({ parishId }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-navy">Reach</h2>
-          <p className="text-xs text-gray-500">How far your parish's messages travel. Totals only: never who read what.</p>
+          <h2 className="font-bold text-navy">{tx('Reach')}</h2>
+          <p className="text-xs text-gray-500">{tx("How far your parish's messages travel. Totals only: never who read what.")}</p>
         </div>
-        <div className="flex rounded-xl border border-gray-200 overflow-hidden" role="group" aria-label="Period">
+        <div className="flex rounded-xl border border-gray-200 overflow-hidden" role="group" aria-label={tx('Period')}>
           {PERIODS.map(p => (
             <button key={p.days} onClick={() => pick(p.days)} aria-pressed={days === p.days}
               className={`px-3 py-1.5 text-xs font-semibold ${days === p.days ? 'bg-navy text-white' : 'bg-white text-gray-600 hover:bg-lightbg'}`}>
-              {p.label}
+              {tx(p.label)}
             </button>
           ))}
         </div>
       </div>
 
       {loading ? <LoadingSpinner /> : error || !data ? (
-        <p className="text-sm text-gray-500 bg-white rounded-2xl border border-gray-100 p-4">Couldn't load reach right now. Please try again.</p>
+        <p className="text-sm text-gray-500 bg-white rounded-2xl border border-gray-100 p-4">{tx("Couldn't load reach right now. Please try again.")}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Stat value={data.followers} label="Parishioners on inFold" hint={`${Number(data.new_followers).toLocaleString()} new in this period`} />
-            <Stat value={data.weekly_active} label="Active this week" hint="Posted, commented, liked or read an announcement" />
-            <Stat value={data.people_reached} label="Saw an announcement" hint={`${Number(data.announcement_count).toLocaleString()} ${Number(data.announcement_count) === 1 ? 'announcement' : 'announcements'} in this period`} />
-            <Stat value={data.pushes_opened} label="Opened a notification" hint={`${pct(data.pushes_opened, data.pushes_sent)} of ${Number(data.pushes_sent).toLocaleString()} sent`} />
-            <Stat value={data.community_posts} label="Community posts" hint={`${Number(data.comments).toLocaleString()} comments`} />
-            <Stat value={data.group_posts} label="Posts in parish groups" />
+            <Stat value={data.followers} label={tx('Parishioners on inFold')} hint={tx('{{n}} new in this period', { n: Number(data.new_followers).toLocaleString() })} />
+            <Stat value={data.weekly_active} label={tx('Active this week')} hint={tx('Posted, commented, liked or read an announcement')} />
+            <Stat value={data.people_reached} label={tx('Saw an announcement')} hint={tx(Number(data.announcement_count) === 1 ? '1 announcement in this period' : '{{n}} announcements in this period', { n: Number(data.announcement_count).toLocaleString() })} />
+            <Stat value={data.pushes_opened} label={tx('Opened a notification')} hint={tx('{{pct}} of {{n}} sent', { pct: pct(data.pushes_opened, data.pushes_sent), n: Number(data.pushes_sent).toLocaleString() })} />
+            <Stat value={data.community_posts} label={tx('Community posts')} hint={tx(Number(data.comments) === 1 ? '1 comment' : '{{n}} comments', { n: Number(data.comments).toLocaleString() })} />
+            <Stat value={data.group_posts} label={tx('Posts in parish groups')} />
           </div>
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-50">
-              <h3 className="font-bold text-navy text-sm">Announcements</h3>
+              <h3 className="font-bold text-navy text-sm">{tx('Announcements')}</h3>
             </div>
             {data.announcements.length === 0 ? (
-              <p className="text-gray-500 text-sm p-4">No announcements in this period.</p>
+              <p className="text-gray-500 text-sm p-4">{tx('No announcements in this period.')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-gray-500">
-                      <th className="px-4 py-2 font-medium">Announcement</th>
-                      <th className="px-2 py-2 font-medium text-right">Saw it</th>
-                      <th className="px-2 py-2 font-medium text-right">Pushes</th>
-                      <th className="px-4 py-2 font-medium text-right">Opened</th>
+                      <th className="px-4 py-2 font-medium">{tx('Announcement')}</th>
+                      <th className="px-2 py-2 font-medium text-right">{tx('Saw it')}</th>
+                      <th className="px-2 py-2 font-medium text-right">{tx('Pushes')}</th>
+                      <th className="px-4 py-2 font-medium text-right">{tx('Opened')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {data.announcements.map(a => (
                       <tr key={a.id}>
                         <td className="px-4 py-2.5">
-                          <p className="text-navy line-clamp-1">{a.headline || 'Announcement'}</p>
-                          <p className="text-xs text-gray-400">{format(parseISO(a.created_at), 'MMM d')}</p>
+                          <p className="text-navy line-clamp-1">{a.headline || tx('Announcement')}</p>
+                          <p className="text-xs text-gray-600">{format(parseISO(a.created_at), 'MMM d')}</p>
                         </td>
                         <td className="px-2 py-2.5 text-right text-navy font-semibold">{a.seen}</td>
                         <td className="px-2 py-2.5 text-right text-gray-600">{a.pushed}</td>
-                        <td className="px-4 py-2.5 text-right text-gray-600">{a.opened} <span className="text-xs text-gray-400">({pct(a.opened, a.pushed)})</span></td>
+                        <td className="px-4 py-2.5 text-right text-gray-600">{a.opened} <span className="text-xs text-gray-600">({pct(a.opened, a.pushed)})</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -120,8 +121,8 @@ export function ReachTab({ parishId }) {
               </div>
             )}
           </div>
-          <p className="text-[11px] text-gray-400">
-            "Saw it" counts people who had the announcement on screen in the app. Opens are counted from {format(new Date(2026, 10, 21), 'MMM d, yyyy')}; pushes held for quiet hours or over a person's daily limit aren't sent.
+          <p className="text-[11px] text-gray-600">
+            {tx('"Saw it" counts people who had the announcement on screen in the app. Opens are counted from')}{' '}{format(new Date(2026, 10, 21), 'MMM d, yyyy')}{tx("; pushes held for quiet hours or over a person's daily limit aren't sent.")}
           </p>
         </>
       )}
@@ -150,22 +151,22 @@ export function TrialSummary({ parishId, subscription, addCard }) {
 
   return (
     <div className="bg-gradient-to-br from-navy to-navy/90 rounded-2xl p-5 text-white">
-      <p className="text-gold text-xs font-bold tracking-widest uppercase mb-1">Your trial so far</p>
+      <p className="text-gold text-xs font-bold tracking-widest uppercase mb-1">{tx('Your trial so far')}</p>
       <h2 className="text-lg font-bold mb-3">
-        Here's what inFold did for your parish{daysLeft > 0 ? ` (${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left)` : ''}
+        {tx("Here's what inFold did for your parish")}{daysLeft > 0 ? ` (${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left)` : ''}
       </h2>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
         {items.map(([label, v]) => (
           <div key={label}>
             <p className="text-2xl font-bold">{Number(v ?? 0).toLocaleString()}</p>
-            <p className="text-xs text-white/70">{label}</p>
+            <p className="text-xs text-white/70">{tx(label)}</p>
           </div>
         ))}
       </div>
       {addCard && (
         <div className="flex flex-wrap items-center gap-3">
           <div className="[&>button]:bg-gold [&>button]:text-navy">{addCard}</div>
-          <p className="text-xs text-white/70">You won't be charged before the trial ends. Cancel any time.</p>
+          <p className="text-xs text-white/70">{tx("You won't be charged before the trial ends. Cancel any time.")}</p>
         </div>
       )}
     </div>

@@ -15,11 +15,14 @@ export default function CheckEmailPage() {
 
   const [resent,    setResent]    = useState(false)
   const [resending, setResending] = useState(false)
+  const [error, setError] = useState('')
 
   async function handleResend() {
     setResending(true)
-    await resendVerification(state?.email)
+    setError('')
+    const { error: failed } = await resendVerification(state?.email)
     setResending(false)
+    if (failed) { setError(failed); return }
     setResent(true)
     setTimeout(() => setResent(false), 5000)
   }
@@ -43,11 +46,14 @@ export default function CheckEmailPage() {
         </p>
         <p className="font-semibold text-navy text-sm mb-6 break-all">{email}</p>
 
-        <p className="text-gray-500 text-xs leading-relaxed mb-8">
+        <p className="text-gray-500 text-xs leading-relaxed mb-3">
           {t('auth:ce.click_the_link_in_the_email', "Click the link in the email to verify your account and complete signup. Check your spam folder if you don't see it.")}
         </p>
 
+        <p className="text-gray-500 text-xs leading-relaxed mb-8">{t('auth:ce.have_account')}</p>
+
         {/* Resend */}
+        {error && <p role="alert" className="text-sm text-red-600 mb-3">{error}</p>}
         <button
           onClick={handleResend}
           disabled={resending || resent || !state?.email}

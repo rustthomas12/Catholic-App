@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LockClosedIcon, EyeIcon, EyeSlashIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
@@ -7,7 +8,7 @@ import Input from '../components/shared/Input'
 import Button from '../components/shared/Button'
 
 function passwordStrength(pw) {
-  if (!pw || pw.length < 8) return { level: 0, label: 'Too short', key: 'too_short', color: 'bg-red-400' }
+  if (!pw || pw.length < 8) return { level: 0, label: tx('Too short'), key: 'too_short', color: 'bg-red-400' }
   const hasSpecial = /[^a-zA-Z0-9]/.test(pw) || /\d/.test(pw)
   if (hasSpecial) return { level: 2, label: 'Strong', key: 'strong', color: 'bg-green-500' }
   return { level: 1, label: 'Good', key: 'good', color: 'bg-orange-400' }
@@ -87,7 +88,7 @@ export default function ResetPasswordPage() {
             <CheckCircleIcon className="w-14 h-14 text-green-500" />
             <div>
               <p className="font-semibold text-navy text-lg">{welcomeParish ? t('auth:x.rp_welcome_done', 'Password saved. Opening your parish dashboard…') : t('reset.success')}</p>
-              <p className="text-gray-500 text-sm mt-2">Redirecting in {countdown}...</p>
+              <p className="text-gray-500 text-sm mt-2">{tx('Redirecting in')}{' '}{countdown}...</p>
             </div>
             <Link to={next} className="text-navy font-semibold text-sm hover:underline">
               {welcomeParish ? t('auth:x.rp_open_dashboard', 'Open my dashboard') : t('auth:x.rp_sign_in_now', 'Sign in now')}

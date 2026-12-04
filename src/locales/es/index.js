@@ -8,5 +8,8 @@ import groups from './groups.json'
 import parish from './parish.json'
 import premium from './premium.json'
 import admin from './admin.json'
+import text from './text.json'
+import { es as dates } from 'date-fns/locale'
 
-export default { common, auth, feed, faith, groups, parish, premium, admin }
+export default { common, auth, feed, faith, groups, parish, premium, admin, text }
+export { dates }

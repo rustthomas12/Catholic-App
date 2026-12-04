@@ -276,6 +276,12 @@ export default function NotificationSettingsPage() {
       column: 'group_requests',
     },
     {
+      icon: UserGroupIcon,
+      label: t('common:notif.group_messages'),
+      description: t('common:notif.group_messages_desc'),
+      column: 'group_posts',
+    },
+    {
       icon: BuildingLibraryIcon,
       label: t('notifications.type_parish'),
       description: t('notifications.type_parish_desc'),
@@ -434,14 +440,6 @@ export default function NotificationSettingsPage() {
           <div className="mt-4">
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wider px-4 mb-2">{t('common:notif.group_admin', 'Group Admin')}</p>
             <div className="bg-white mx-4 rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <PrefRow
-                icon={UserGroupIcon}
-                label={t('common:notif.new_posts_in_my_groups', 'New posts in my groups')}
-                description={t('common:notif.when_a_member_posts_in_a', 'When a member posts in a group you admin')}
-                value={preferences.group_posts}
-                onChange={(v) => updatePreference('group_posts', v)}
-              />
-              <div className="h-px bg-gray-50 mx-4" />
               <PrefRow
                 icon={UserPlusIcon}
                 label={t('common:notif.new_group_members', 'New group members')}

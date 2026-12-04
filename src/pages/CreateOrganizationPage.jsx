@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/shared/TopBar'
@@ -163,7 +164,7 @@ export default function CreateOrganizationPage() {
             {/* Name */}
             <div>
               <label className="text-xs font-semibold text-gray-500 mb-1 block">
-                Organization Name <span className="text-red-400">*</span>
+                {tx('Organization Name')}{' '}<span className="text-red-400">*</span>
               </label>
               <input
                 value={form.name}

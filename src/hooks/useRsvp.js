@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
 import { askForPush } from '../lib/pushAsk'
+import i18n from '../utils/i18n'
 
 export function useRsvp(eventId) {
   const { user } = useAuth()
@@ -73,7 +74,7 @@ export function useRsvp(eventId) {
     } catch (err) {
       // Revert on error
       setMyRsvp(prev)
-      toast.error('Could not save your RSVP. Please try again.')
+      toast.error(i18n.t('common:rsvp.failed'))
       console.error('RSVP error:', err)
     } finally {
       setLoading(false)

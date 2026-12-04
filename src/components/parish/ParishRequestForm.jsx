@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 import { useId, useState } from 'react'
 import { CheckCircleIcon, ShareIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
@@ -107,7 +108,7 @@ export default function ParishRequestForm({ staff, onClose, onSent }) {
       </p>
       <div>
         <label htmlFor={ids.name} className="text-xs font-semibold text-gray-600 block mb-1">{t('auth:onb.parish_name', 'Parish name')}</label>
-        <input id={ids.name} value={form.name} onChange={set('name')} required maxLength={150} className={input} placeholder="St. Mary Parish" />
+        <input id={ids.name} value={form.name} onChange={set('name')} required maxLength={150} className={input} placeholder={tx('St. Mary Parish')} />
       </div>
       <div className="grid grid-cols-[1fr_6rem] gap-2">
         <div>

@@ -43,6 +43,13 @@ export default async function handler(req, res) {
   const adminUserId = caller.id
   const adminEmail  = caller.email
 
+  // One plan and one free trial per organization (see the parish version)
+  const [plan] = await serviceSelect(`org_subscriptions?org_id=eq.${encodeURIComponent(orgId)}&select=status`)
+  if (['trialing', 'active', 'past_due', 'paused', 'unpaid'].includes(plan?.status)) {
+    return res.status(409).json({ error: 'This organization already has a plan. You can manage it from the Billing section.' })
+  }
+  const returning = plan?.status === 'canceled'
+
   if (tier === 'national_network') {
     return res.status(400).json({
       error: 'National Network (51+ chapters) requires a custom contract. Please contact us at info@getinfold.app.'
@@ -71,8 +78,10 @@ export default async function handler(req, res) {
         tier,
       },
       subscription_data: {
-        trial_period_days: 90,
-        trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+        ...(returning ? {} : {
+          trial_period_days: 90,
+          trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+        }),
         metadata: {
           org_id: orgId,
           admin_user_id: adminUserId,

@@ -71,7 +71,11 @@ export function notificationPath(type, referenceId) {
     case 'comment':
     case 'parish_post':
     case 'group_post':
+    case 'group_leader_post':
+    case 'comment_reply':
       return ref ? `/post/${ref}` : '/'
+    case 'group_message':
+      return ref ? `/group/${ref}?tab=chat` : '/groups'
     case 'group_invite':
     case 'group_request':
     case 'group_request_response':
@@ -113,6 +117,7 @@ export function notificationPath(type, referenceId) {
     case 'daily_readings_reminder':
       return '/faith'
     case 'event_reminder':
+    case 'event_update': // a cancelled event has no reference
     case 'new_event':
       return ref ? `/event/${ref}` : '/notifications'
     default:

@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
@@ -12,8 +13,6 @@ import {
   ShieldCheckIcon,
   UserMinusIcon,
   CalendarDaysIcon,
-  ClockIcon,
-  MapPinIcon,
   PaperAirplaneIcon,
   BuildingLibraryIcon,
   FlagIcon,
@@ -23,7 +22,7 @@ import { reportContent } from '../lib/reports'
 import { useTranslation } from 'react-i18next'
 import { toast } from '../components/shared/Toast'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
-import { format, isPast, isSameDay } from 'date-fns'
+import { format, isToday } from 'date-fns'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { useGroup, useGroupMembers, useGroupJoin, useGroupMemberships } from '../hooks/useGroups'
@@ -31,12 +30,18 @@ import { GroupAvatar } from '../components/groups/GroupCard'
 import { GroupPageSkeleton } from '../components/shared/skeletons'
 import Feed from '../components/feed/Feed'
 import Modal from '../components/shared/Modal'
-import EventRsvpButtons from '../components/shared/EventRsvpButtons'
+import EventForm from '../components/events/EventForm'
+import EventAdminActions from '../components/events/EventAdminActions'
+import { EventCard } from '../components/parish/ParishEvents'
+import { isEventOver } from '../utils/events'
+import LinkedText from '../components/shared/LinkedText'
+import { READ_EVENT } from '../hooks/useNotifications'
+import { mergeThread, OLDER_PAGE } from '../utils/thread'
 import useGoBack from '../hooks/useGoBack'
 
 const TABS = [
   { id: 'feed',    label: 'tab_feed' },
-  { id: 'chat',    label: 'Chat' },
+  { id: 'chat',    label: 'tab_chat' },
   { id: 'events',  label: 'tab_events' },
   { id: 'members', label: 'tab_members' },
   { id: 'about',   label: 'tab_about' },
@@ -149,13 +154,15 @@ export default function GroupPage() {
   }
 
   async function handleDelete() {
-    const { error } = await supabase.from('groups').delete().eq('id', id)
-    if (error) {
-      toast.error('Could not delete group. Please try again.')
+    // RLS turns a refused delete into 0 rows rather than an error
+    const { data, error } = await supabase.from('groups').delete().eq('id', id).select('id')
+    if (error || !data?.length) {
+      toast.error(t('delete_failed'))
       return
     }
     setDeleteOpen(false)
-    navigate('/groups')
+    refreshMemberships()
+    navigate('/groups', { replace: true })
   }
 
   async function handleApprove(req) {
@@ -228,6 +235,7 @@ export default function GroupPage() {
       <div className="bg-navy relative">
         <button
           onClick={goBack}
+          aria-label={t('common:actions.back')}
           className="absolute top-2 left-2 text-white/80 hover:text-white min-w-[44px] min-h-[44px] px-2 flex items-center gap-1 text-sm transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
@@ -235,7 +243,7 @@ export default function GroupPage() {
         </button>
 
         {isAdmin ? (
-          <Link aria-label="Settings"
+          <Link aria-label={t('settings')}
             to={`/group/${id}/settings`}
             className="absolute top-2 right-2 text-white/80 hover:text-white w-11 h-11 flex items-center justify-center"
           >
@@ -245,7 +253,7 @@ export default function GroupPage() {
           <button
             type="button"
             onClick={() => setReportGroupOpen(true)}
-            aria-label="Report this group"
+            aria-label={tx('Report this group')}
             className="absolute top-2 right-2 text-white/80 hover:text-white w-11 h-11 flex items-center justify-center"
           >
             <FlagIcon className="w-5 h-5" />
@@ -254,7 +262,7 @@ export default function GroupPage() {
         <ReportModal
           isOpen={reportGroupOpen}
           onClose={() => setReportGroupOpen(false)}
-          title="Report this group"
+          title={tx('Report this group')}
           onSubmit={(reason, notes) => reportContent('group', id, reason, notes)}
         />
 
@@ -336,7 +344,7 @@ export default function GroupPage() {
                   : 'border-transparent text-gray-500 hover:text-gray-600'
               }`}
             >
-              {tab.id === 'chat' ? tab.label : t(tab.label)}
+              {t(tab.label)}
               {tab.id === 'members' && isAdmin && myPending.length > 0 && (
                 <span className="absolute top-2 right-3 w-2 h-2 bg-red-500 rounded-full" />
               )}
@@ -357,10 +365,10 @@ export default function GroupPage() {
         )}
 
         {activeTab === 'chat' && (
-          <GroupChat groupId={id} userId={user?.id} isMember={isMember} />
+          <GroupChat groupId={id} userId={user?.id} isMember={isMember} members={members} />
         )}
 
-        {activeTab === 'events' && <GroupEvents groupId={id} isAdmin={isAdmin} userId={user?.id} t={t} />}
+        {activeTab === 'events' && <GroupEvents groupId={id} isAdmin={isAdmin} t={t} />}
 
         {activeTab === 'members' && (
           <GroupMembers
@@ -395,7 +403,7 @@ export default function GroupPage() {
             onClick={() => setLeaveOpen(false)}
             className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
           >
-            Cancel
+            {tx('Cancel')}
           </button>
           <button
             onClick={handleLeave}
@@ -409,7 +417,7 @@ export default function GroupPage() {
       {/* ── Delete modal ── */}
       <Modal isOpen={deleteOpen} onClose={() => { setDeleteOpen(false); setDeleteConfirmText('') }} title={t('delete_group')} size="sm">
         <p className="text-sm text-gray-600 mb-3">{t('delete_confirm', { name: group.name })}</p>
-        <p className="text-xs text-gray-500 mb-2">Type <strong>{group.name}</strong> to confirm:</p>
+        <p className="text-xs text-gray-500 mb-2">{tx('Type')}{' '}<strong>{group.name}</strong>{' '}{tx('to confirm:')}</p>
         <input
           type="text"
           value={deleteConfirmText}
@@ -422,7 +430,7 @@ export default function GroupPage() {
             onClick={() => { setDeleteOpen(false); setDeleteConfirmText('') }}
             className="flex-1 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
           >
-            Cancel
+            {tx('Cancel')}
           </button>
           <button
             onClick={handleDelete}
@@ -441,7 +449,7 @@ export default function GroupPage() {
 const CHAT_SELECT = 'id, user_id, content, created_at, is_deleted, profiles(id, full_name, avatar_url)'
 const byTime = (list) => list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 
-function GroupChat({ groupId, userId, isMember }) {
+function GroupChat({ groupId, userId, isMember, members }) {
   const { t } = useTranslation('groups')
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
@@ -449,7 +457,21 @@ function GroupChat({ groupId, userId, isMember }) {
   const [sending, setSending] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
   const [reportId, setReportId] = useState(null)
+  const [hasOlder, setHasOlder] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const bottomRef = useRef(null)
+  const listRef = useRef(null)
+  // Group admins can remove anyone's message; moderators, anyone's but an admin's
+  const roles = Object.fromEntries((members ?? []).map(m => [m.user_id, m.role]))
+  const canRemove = (authorId) => roles[userId] === 'admin' || (roles[userId] === 'moderator' && roles[authorId] !== 'admin')
+
+  // Reading the chat clears its alert (and lets the next message alert again)
+  const markAlertRead = useCallback(() => {
+    supabase.from('notifications').update({ is_read: true })
+      .eq('user_id', userId).eq('type', 'group_message').eq('reference_id', groupId).eq('is_read', false)
+      .select('id')
+      .then(({ data }) => { if (data?.length) window.dispatchEvent(new CustomEvent(READ_EVENT, { detail: 'group-chat' })) })
+  }, [groupId, userId])
 
   // Your own message arrives twice (send + realtime echo); keep one, in
   // the order they were sent rather than the order they reached you
@@ -459,18 +481,15 @@ function GroupChat({ groupId, userId, isMember }) {
 
   const deleteMessage = useCallback(async (msgId) => {
     setDeletingId(msgId)
-    const { error } = await supabase
-      .from('group_chat_messages')
-      .update({ is_deleted: true })
-      .eq('id', msgId)
-      .eq('user_id', userId)
-    if (!error) setMessages(prev => prev.filter(m => m.id !== msgId))
+    const { error } = await supabase.rpc('remove_group_message', { p_message_id: msgId })
+    if (error) toast.error(t('chat_remove_failed'))
+    else setMessages(prev => prev.filter(m => m.id !== msgId))
     setDeletingId(null)
-  }, [userId])
+  }, [t])
 
   // Load messages: the newest 100, oldest first
   useEffect(() => {
-    if (!groupId) return
+    if (!groupId || !isMember) return
     setLoading(true)
     let cancelled = false
     const fetchMessages = () => supabase
@@ -479,16 +498,19 @@ function GroupChat({ groupId, userId, isMember }) {
       .eq('group_id', groupId)
       .eq('is_deleted', false)
       .order('created_at', { ascending: false })
-      .limit(100)
+      .limit(OLDER_PAGE)
       .then(({ data }) => {
-        if (cancelled) return
-        setMessages((data ?? []).reverse())
+        if (cancelled || !data) { if (!cancelled) setLoading(false); return }
+        const fresh = data.reverse()
+        setMessages(prev => mergeThread(prev, fresh))
+        setHasOlder(h => h || fresh.length === OLDER_PAGE)
         setLoading(false)
       })
     fetchMessages()
+    markAlertRead()
     // A realtime channel can go quiet in a tab left open for hours; catch
     // up whenever the app comes back into view
-    const onVisible = () => { if (document.visibilityState === 'visible') fetchMessages() }
+    const onVisible = () => { if (document.visibilityState === 'visible') { fetchMessages(); markAlertRead() } }
     document.addEventListener('visibilitychange', onVisible)
 
     // Realtime
@@ -506,6 +528,7 @@ function GroupChat({ groupId, userId, isMember }) {
           .eq('id', payload.new.id)
           .single()
         if (data && !data.is_deleted) addMessage(data)
+        if (payload.new.user_id !== userId) markAlertRead()
       })
       .on('postgres_changes', {
         event: 'UPDATE',
@@ -524,11 +547,30 @@ function GroupChat({ groupId, userId, isMember }) {
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [groupId, addMessage])
+  }, [groupId, userId, isMember, addMessage, markAlertRead])
 
+  // Follow new messages, not older ones being loaded above
+  const newestId = messages[messages.length - 1]?.id
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'auto' })
-  }, [messages.length])
+  }, [newestId])
+
+  async function loadOlder() {
+    if (!messages.length || loadingOlder) return
+    setLoadingOlder(true)
+    const list = listRef.current
+    const fromBottom = list ? list.scrollHeight - list.scrollTop : 0
+    const { data, error } = await supabase.from('group_chat_messages').select(CHAT_SELECT)
+      .eq('group_id', groupId).eq('is_deleted', false)
+      .lt('created_at', messages[0].created_at)
+      .order('created_at', { ascending: false }).limit(OLDER_PAGE)
+    setLoadingOlder(false)
+    if (error) { toast.error(t('common:status.error')); return }
+    setMessages(prev => [...data.reverse(), ...prev])
+    setHasOlder(data.length === OLDER_PAGE)
+    // Stay on the message they were reading
+    requestAnimationFrame(() => { if (list) list.scrollTop = list.scrollHeight - fromBottom })
+  }
 
   const send = useCallback(async (e) => {
     e.preventDefault()
@@ -566,11 +608,17 @@ function GroupChat({ groupId, userId, isMember }) {
       <ReportModal
         isOpen={!!reportId}
         onClose={() => setReportId(null)}
-        title="Report this message"
+        title={tx('Report this message')}
         onSubmit={(reason, notes) => reportContent('group_message', reportId, reason, notes)}
       />
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+        {!loading && hasOlder && (
+          <button type="button" onClick={loadOlder} disabled={loadingOlder}
+            className="block mx-auto min-h-[44px] px-4 text-sm font-semibold text-navy hover:underline disabled:opacity-60">
+            {t('common:messages.older')}
+          </button>
+        )}
         {loading && (
           <div className="space-y-2">
             {[1,2,3].map(i => <div key={i} className="h-10 rounded-2xl bg-gray-100 animate-pulse" />)}
@@ -596,19 +644,19 @@ function GroupChat({ groupId, userId, isMember }) {
                 <div className={`px-3.5 py-2.5 rounded-2xl text-sm ${
                   isMe ? 'bg-navy text-white rounded-br-sm' : 'bg-white text-navy border border-gray-100 rounded-bl-sm'
                 }`}>
-                  <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                  <p className="whitespace-pre-wrap break-words"><LinkedText className={isMe ? 'text-white' : 'text-blue-700'}>{msg.content}</LinkedText></p>
                 </div>
                 <div className={`flex items-center gap-2 mt-0.5 ${isMe ? 'flex-row-reverse' : ''}`}>
                   <p className={`text-[10px] text-gray-500 ${isMe ? 'mr-1' : 'ml-1'}`}>
-                    {format(new Date(msg.created_at), 'h:mm a')}
+                    {format(new Date(msg.created_at), isToday(new Date(msg.created_at)) ? 'h:mm a' : 'MMM d, h:mm a')}
                   </p>
                   {isMe ? (
                     <button
                       onClick={() => deleteMessage(msg.id)}
                       disabled={deletingId === msg.id}
                       className="md:opacity-0 md:group-hover/msg:opacity-100 focus:opacity-100 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-red-600 transition-all"
-                      title="Delete message"
-                      aria-label="Delete message"
+                      title={tx('Delete message')}
+                      aria-label={tx('Delete message')}
                     >
                       <TrashIcon className="w-4 h-4" />
                     </button>
@@ -616,11 +664,23 @@ function GroupChat({ groupId, userId, isMember }) {
                     <button
                       onClick={() => setReportId(msg.id)}
                       className="md:opacity-0 md:group-hover/msg:opacity-100 focus:opacity-100 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-navy transition-all"
-                      title="Report message"
+                      title={tx('Report message')}
                       aria-label={`Report message from ${name}`}
                     >
                       <FlagIcon className="w-4 h-4" />
                     </button>
+                  )}
+                  {!isMe && canRemove(msg.user_id) && (
+                    <ConfirmDeleteButton
+                      title={t('chat_remove_title')}
+                      message={t('chat_remove_body')}
+                      confirmLabel={t('chat_remove')}
+                      aria-label={`${t('chat_remove')}: ${name}`}
+                      onConfirm={() => deleteMessage(msg.id)}
+                      className="md:opacity-0 md:group-hover/msg:opacity-100 focus:opacity-100 w-8 h-8 flex items-center justify-center rounded-full text-gray-500 hover:text-red-600 transition-all"
+                    >
+                      <TrashIcon className="w-4 h-4" />
+                    </ConfirmDeleteButton>
                   )}
                 </div>
               </div>
@@ -637,14 +697,16 @@ function GroupChat({ groupId, userId, isMember }) {
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }}
           placeholder={t('chat_placeholder')}
+          aria-label={t('chat_placeholder')}
+          maxLength={2000}
           rows={1}
           className="flex-1 resize-none border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy max-h-28 overflow-y-auto"
           style={{ minHeight: '40px' }}
         />
-        <button aria-label="Send"
+        <button aria-label={tx('Send')}
           type="submit"
           disabled={!draft.trim() || sending}
-          className="w-9 h-9 bg-navy text-white rounded-xl flex items-center justify-center flex-shrink-0 hover:bg-navy/90 transition-colors disabled:opacity-40"
+          className="w-11 h-11 bg-navy text-white rounded-xl flex items-center justify-center flex-shrink-0 hover:bg-navy/90 transition-colors disabled:opacity-40"
         >
           <PaperAirplaneIcon className="w-4 h-4" />
         </button>
@@ -654,15 +716,11 @@ function GroupChat({ groupId, userId, isMember }) {
 }
 
 // ── GroupEvents ────────────────────────────────────────────
-const EMPTY_EVENT_FORM = { title: '', start_time: '', end_time: '', location: '', description: '' }
-
-function GroupEvents({ groupId, isAdmin, userId, t }) {
+function GroupEvents({ groupId, isAdmin, t }) {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [showPast, setShowPast] = useState(false)
-  const [formOpen, setFormOpen] = useState(false)
-  const [form, setForm] = useState(EMPTY_EVENT_FORM)
-  const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(null) // 'new' | event id
 
   const load = useCallback(() => {
     if (!groupId) return
@@ -679,73 +737,7 @@ function GroupEvents({ groupId, isAdmin, userId, t }) {
 
   useEffect(() => { load() }, [load])
 
-  async function handleCreate(e) {
-    e.preventDefault()
-    if (!form.title.trim() || !form.start_time) return
-    setSaving(true)
-    const { error } = await supabase.from('events').insert({
-      group_id: groupId,
-      creator_id: userId,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      start_time: new Date(form.start_time).toISOString(),
-      end_time: form.end_time ? new Date(form.end_time).toISOString() : null,
-      location: form.location.trim() || null,
-    })
-    setSaving(false)
-    if (error) {
-      toast.error(t('event_create_failed'))
-      return
-    }
-    toast.success(t('event_created'))
-    setForm(EMPTY_EVENT_FORM)
-    setFormOpen(false)
-    load()
-  }
-
-  const field = 'w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-navy'
-  const adminBar = isAdmin && (
-    <div className="mb-3">
-      {!formOpen ? (
-        <button
-          onClick={() => setFormOpen(true)}
-          className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl min-h-[44px]"
-        >
-          <CalendarDaysIcon className="w-4 h-4" />
-          {t('new_event')}
-        </button>
-      ) : (
-        <form onSubmit={handleCreate} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
-          <input className={field} placeholder={t('event_title')} aria-label={t('event_title')} value={form.title}
-            onChange={e => setForm(f => ({ ...f, title: e.target.value.slice(0, 120) }))} required />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-xs text-gray-500">{t('event_starts')}
-              <input type="datetime-local" className={field} value={form.start_time}
-                onChange={e => setForm(f => ({ ...f, start_time: e.target.value }))} required />
-            </label>
-            <label className="text-xs text-gray-500">{t('event_ends')}
-              <input type="datetime-local" className={field} value={form.end_time} min={form.start_time || undefined}
-                onChange={e => setForm(f => ({ ...f, end_time: e.target.value }))} />
-            </label>
-          </div>
-          <input className={field} placeholder={t('event_location')} aria-label={t('event_location')} value={form.location}
-            onChange={e => setForm(f => ({ ...f, location: e.target.value.slice(0, 200) }))} />
-          <textarea className={field} rows={3} placeholder={t('event_description')} aria-label={t('event_description')} value={form.description}
-            onChange={e => setForm(f => ({ ...f, description: e.target.value.slice(0, 1000) }))} />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setFormOpen(false); setForm(EMPTY_EVENT_FORM) }}
-              className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-navy min-h-[40px]">
-              {t('common:actions.cancel')}
-            </button>
-            <button type="submit" disabled={saving || !form.title.trim() || !form.start_time}
-              className="px-4 py-2 text-sm font-semibold bg-navy text-white rounded-lg disabled:opacity-40 min-h-[40px]">
-              {t('event_create')}
-            </button>
-          </div>
-        </form>
-      )}
-    </div>
-  )
+  const done = () => { setEditing(null); load() }
 
   if (loading) {
     return (
@@ -757,80 +749,40 @@ function GroupEvents({ groupId, isAdmin, userId, t }) {
     )
   }
 
-  const upcoming = events.filter(e => !isPast(new Date(e.start_time)))
-  const past = events.filter(e => isPast(new Date(e.start_time)))
+  const upcoming = events.filter(e => !isEventOver(e))
+  const past = events.filter(e => isEventOver(e)).reverse()
   const displayed = showPast ? past : upcoming
+  const tab = (on) => `text-xs font-semibold px-4 min-h-[40px] rounded-lg transition-colors ${on ? 'bg-white text-navy shadow-sm' : 'text-gray-600'}`
 
-  if (events.length === 0) {
-    return (
-      <div className="px-4 pt-4">
-        {adminBar}
+  return (
+    <div className="px-4 pt-4 pb-8 space-y-3">
+      {isAdmin && (editing === 'new'
+        ? <EventForm target={{ group_id: groupId }} onSaved={done} onCancel={() => setEditing(null)} />
+        : (
+          <button
+            onClick={() => setEditing('new')}
+            className="flex items-center gap-1.5 bg-navy text-white text-sm font-semibold px-4 py-2 rounded-xl min-h-[44px]"
+          >
+            <CalendarDaysIcon className="w-4 h-4" />
+            {t('new_event')}
+          </button>
+        ))}
+      {past.length > 0 && (
+        <div className="flex bg-lightbg rounded-xl p-0.5 w-fit">
+          <button onClick={() => setShowPast(false)} aria-pressed={!showPast} className={tab(!showPast)}>{t('common:rsvp.upcoming')} ({upcoming.length})</button>
+          <button onClick={() => setShowPast(true)} aria-pressed={showPast} className={tab(showPast)}>{t('common:rsvp.past')} ({past.length})</button>
+        </div>
+      )}
+      {displayed.length === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <CalendarDaysIcon className="w-10 h-10 text-gray-200 mx-auto mb-3" />
           <p className="font-semibold text-navy text-sm">{t('no_events')}</p>
         </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="px-4 pt-4 pb-8 space-y-3">
-      {adminBar}
-      {past.length > 0 && (
-        <div className="flex bg-lightbg rounded-xl p-0.5 w-fit">
-          <button
-            onClick={() => setShowPast(false)}
-            className={`text-xs font-semibold px-4 py-2 rounded-lg transition-colors ${!showPast ? 'bg-white text-navy shadow-sm' : 'text-gray-500'}`}
-          >
-            Upcoming ({upcoming.length})
-          </button>
-          <button
-            onClick={() => setShowPast(true)}
-            className={`text-xs font-semibold px-4 py-2 rounded-lg transition-colors ${showPast ? 'bg-white text-navy shadow-sm' : 'text-gray-500'}`}
-          >
-            Past ({past.length})
-          </button>
-        </div>
       )}
-      {displayed.map(event => <GroupEventCard key={event.id} event={event} />)}
-    </div>
-  )
-}
-
-function GroupEventCard({ event }) {
-  const start = new Date(event.start_time)
-  const end = event.end_time ? new Date(event.end_time) : null
-  const past = isPast(start)
-
-  return (
-    <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ${past ? 'opacity-60' : ''}`}>
-      <div className="flex">
-        <div className="bg-navy w-16 flex-shrink-0 flex flex-col items-center justify-center py-4">
-          <p className="text-gold text-xs font-bold uppercase tracking-wider">{format(start, 'MMM')}</p>
-          <p className="text-white font-bold text-2xl leading-none">{format(start, 'd')}</p>
-          <p className="text-gray-500 text-xs">{format(start, 'EEE')}</p>
-        </div>
-        <div className="flex-1 px-4 py-3 min-w-0">
-          <p className="font-bold text-navy text-sm leading-snug">{event.title}</p>
-          <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-            <span className="flex items-center gap-1 text-xs text-gray-500">
-              <ClockIcon className="w-3.5 h-3.5 text-gray-500" />
-              {format(start, 'h:mm a')}
-              {end && !isSameDay(start, end) ? ` – ${format(end, 'MMM d')}` : end ? ` – ${format(end, 'h:mm a')}` : ''}
-            </span>
-            {event.location && (
-              <span className="flex items-center gap-1 text-xs text-gray-500 truncate">
-                <MapPinIcon className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
-                <span className="truncate">{event.location}</span>
-              </span>
-            )}
-          </div>
-          {event.description && (
-            <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{event.description}</p>
-          )}
-          {!past && <EventRsvpButtons eventId={event.id} />}
-        </div>
-      </div>
+      {displayed.map(event => editing === event.id
+        ? <EventForm key={event.id} event={event} onSaved={done} onCancel={() => setEditing(null)} />
+        : <EventCard key={event.id} event={event}
+            actions={isAdmin && <EventAdminActions event={event} onEdit={() => setEditing(event.id)} onDeleted={load} />} />)}
     </div>
   )
 }
@@ -840,16 +792,16 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
   const [openMenuId, setOpenMenuId] = useState(null)
   const [removing, setRemoving] = useState(null) // member to confirm removing
 
-  async function handlePromote(userId) {
+  async function setRole(userId, role) {
     const { data, error } = await supabase
       .from('group_members')
-      .update({ role: 'moderator' })
+      .update({ role })
       .eq('group_id', groupId)
       .eq('user_id', userId)
       .select('user_id')
     // RLS turns a disallowed change into "0 rows" rather than an error
-    if (error || !data?.length) { toast.error('Could not promote member.'); return }
-    toast.success(t('promoted_moderator', 'Now a group moderator.'))
+    if (error || !data?.length) { toast.error(t('role_failed')); return }
+    toast.success(t(`now_${role}`))
     setOpenMenuId(null)
     onRefresh()
   }
@@ -862,8 +814,8 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
       .eq('user_id', userId)
       .select('user_id')
     // RLS turns a disallowed change into "0 rows" rather than an error
-    if (error || !data?.length) { toast.error('Could not remove member.'); return }
-    toast.success('Removed from the group.')
+    if (error || !data?.length) { toast.error(tx('Could not remove member.')); return }
+    toast.success(tx('Removed from the group.'))
     setOpenMenuId(null)
     setRemoving(null)
     onRefresh()
@@ -943,42 +895,45 @@ function GroupMembers({ members, loading, pendingRequests, isAdmin, currentUserI
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-navy truncate">
+                    <p className="text-sm font-semibold text-navy break-words">
                       {profile?.full_name ?? 'Unknown'}
-                      {isMe && <span className="text-gray-500 font-normal"> (you)</span>}
+                      {isMe && <span className="text-gray-500 font-normal">{' '}{tx('(you)')}</span>}
                     </p>
                     {member.role !== 'member' && (
                       <p className="text-xs text-gold font-semibold">{t(`role_${member.role}`)}</p>
                     )}
                   </div>
 
-                  {/* Admin menu (can't act on yourself or other admins) */}
-                  {isAdmin && !isMe && member.role !== 'admin' && (
+                  {/* Admin menu (not for yourself) */}
+                  {isAdmin && !isMe && (
                     <div className="relative flex-shrink-0">
-                      <button aria-label="More options"
+                      <button aria-label={`${t('member_options')}: ${profile?.full_name ?? ''}`}
+                        aria-expanded={openMenuId === member.user_id}
                         onClick={() => setOpenMenuId(openMenuId === member.user_id ? null : member.user_id)}
-                        className="p-1 text-gray-500 hover:text-gray-600"
+                        className="w-11 h-11 -mr-2 flex items-center justify-center text-gray-500 hover:text-gray-600"
                       >
                         <EllipsisVerticalIcon className="w-5 h-5" />
                       </button>
                       {openMenuId === member.user_id && (
-                        <div className="absolute right-0 top-7 bg-white border border-gray-100 rounded-xl shadow-lg z-10 min-w-40 overflow-hidden">
-                          {member.role === 'member' && (
-                            <button
-                              onClick={() => handlePromote(member.user_id)}
-                              className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-navy hover:bg-lightbg transition-colors"
+                        <div className="absolute right-0 top-11 bg-white border border-gray-100 rounded-xl shadow-lg z-10 min-w-40 overflow-hidden">
+                          {[['admin', 'make_admin'], ['moderator', 'promote_moderator'], ['member', 'make_member']]
+                            .filter(([role]) => role !== member.role)
+                            .map(([role, label]) => (
+                            <button key={role}
+                              onClick={() => setRole(member.user_id, role)}
+                              className="w-full whitespace-nowrap flex items-center gap-2 px-4 min-h-[44px] text-sm text-navy hover:bg-lightbg transition-colors"
                             >
                               <ShieldCheckIcon className="w-4 h-4 text-gold" />
-                              {t('promote_moderator')}
+                              {t(label)}
                             </button>
-                          )}
-                          <button
+                          ))}
+                          {member.role !== 'admin' && <button
                             onClick={() => { setOpenMenuId(null); setRemoving(member) }}
-                            className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors"
+                            className="w-full whitespace-nowrap flex items-center gap-2 px-4 min-h-[44px] text-sm text-red-600 hover:bg-red-50 transition-colors"
                           >
                             <UserMinusIcon className="w-4 h-4" />
                             {t('remove_member')}
-                          </button>
+                          </button>}
                         </div>
                       )}
                     </div>
@@ -1014,15 +969,15 @@ function GroupAbout({ group, isAdmin, onDeleteClick, t }) {
       {/* Description */}
       {group.description && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-          <h2 className="text-xs font-bold text-gold uppercase tracking-widest mb-2">About</h2>
-          <p className="text-sm text-gray-700 leading-relaxed">{group.description}</p>
+          <h2 className="text-xs font-bold text-gold uppercase tracking-widest mb-2">{tx('About')}</h2>
+          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words"><LinkedText>{group.description}</LinkedText></p>
         </div>
       )}
 
       {/* Details */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="bg-navy px-4 py-3">
-          <h2 className="text-white font-bold text-sm">Details</h2>
+          <h2 className="text-white font-bold text-sm">{tx('Details')}</h2>
         </div>
         <div className="divide-y divide-gray-50">
           <DetailRow label={t('about_category')} value={t(`category_${group.category}`)} />

@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { cleanCode, CODE_LEN, OAUTH_JOIN_KEY } from '../utils/parishCode'
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -20,7 +21,7 @@ import { useOAuthProviders, pickUsername } from '../lib/oauth'
 
 
 function passwordStrength(pw) {
-  if (!pw || pw.length < 8) return { level: 0, label: 'Too short', key: 'too_short', color: 'bg-red-400' }
+  if (!pw || pw.length < 8) return { level: 0, label: tx('Too short'), key: 'too_short', color: 'bg-red-400' }
   const hasSpecial = /[^a-zA-Z0-9]/.test(pw) || /\d/.test(pw)
   if (hasSpecial) return { level: 2, label: 'Strong', key: 'strong', color: 'bg-green-500' }
   return { level: 1, label: 'Good', key: 'good', color: 'bg-orange-400' }
@@ -85,8 +86,8 @@ export default function SignupPage() {
 
   function validate() {
     const e = {}
-    if (!fullName.trim() || fullName.trim().length < 2) e.fullName = 'Enter your full name'
-    if (!email || !/\S+@\S+\.\S+/.test(email)) e.email = 'Enter a valid email'
+    if (!fullName.trim() || fullName.trim().length < 2) e.fullName = tx('Enter your full name')
+    if (!email || !/\S+@\S+\.\S+/.test(email)) e.email = tx('Enter a valid email')
     if (password.length < 8) e.password = t('signup.error_password_weak')
     return e
   }
@@ -144,7 +145,7 @@ export default function SignupPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {inviteOrg && (
             <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 text-sm text-navy">
-              You've been invited to join <strong>{inviteOrg}</strong>. Create your account and you'll be taken there next.
+              {t('signup.invited', { name: inviteOrg })}
             </div>
           )}
 
@@ -167,7 +168,7 @@ export default function SignupPage() {
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={tx('you@example.com')}
             icon={EnvelopeIcon}
             required
             error={errors.email}

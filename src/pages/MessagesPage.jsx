@@ -1,6 +1,8 @@
 import { askForPush } from '../lib/pushAsk'
 import { friendlyError } from '../utils/errors'
-import { Link, useSearchParams, useLocation } from 'react-router-dom'
+import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
+import LinkedText from '../components/shared/LinkedText'
+import { mergeThread, OLDER_PAGE } from '../utils/thread'
 import TopBar, { TopBarAction } from '../components/shared/TopBar'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useRef, useCallback } from 'react'
@@ -25,6 +27,7 @@ import Avatar from '../components/shared/Avatar'
 import { getCached, setCached } from '../lib/pageCache'
 import { format, isToday, isYesterday } from 'date-fns'
 import { useTranslation } from 'react-i18next'
+import i18n from '../utils/i18n'
 
 // ── helpers ────────────────────────────────────────────────
 // Keep a thread in the order messages were sent, not the order they arrived
@@ -32,9 +35,11 @@ const byTime = (list) => list.sort((a, b) => new Date(a.created_at) - new Date(b
 function formatTime(ts) {
   const d = new Date(ts)
   if (isToday(d)) return format(d, 'h:mm a')
-  if (isYesterday(d)) return 'Yesterday'
+  if (isYesterday(d)) return i18n.t('common:messages.yesterday')
   return format(d, 'MMM d')
 }
+// Inside a conversation: older messages show the time too
+const messageTime = (ts) => isToday(new Date(ts)) ? format(new Date(ts), 'h:mm a') : format(new Date(ts), 'MMM d, h:mm a')
 
 // ── useConversations ───────────────────────────────────────
 // Fetches the list of DM threads (one per conversation partner)
@@ -136,6 +141,7 @@ function useMessages(userId, partnerId, onRead) {
   const { profile } = useAuth()
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(true)
+  const [hasOlder, setHasOlder] = useState(false)
   const onReadRef = useRef(onRead)
   useEffect(() => { onReadRef.current = onRead }, [onRead])
   // Sends go out one at a time so quick messages keep the order they were typed
@@ -154,10 +160,12 @@ function useMessages(userId, partnerId, onRead) {
         `and(sender_id.eq.${userId},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${userId})`
       )
       .order('created_at', { ascending: false })
-      .limit(100)
+      .limit(OLDER_PAGE)
       .then(({ data }) => {
-        if (cancelled) return
-        setMessages((data ?? []).reverse())
+        if (cancelled || !data) { if (!cancelled) setLoading(false); return }
+        const fresh = data.reverse()
+        setMessages(prev => mergeThread(prev, fresh))
+        setHasOlder(h => h || fresh.length === OLDER_PAGE)
         setLoading(false)
       })
 
@@ -249,7 +257,22 @@ function useMessages(userId, partnerId, onRead) {
     return run
   }, [userId, partnerId, profile?.full_name])
 
-  return { messages, loading, send }
+  const oldest = messages[0]?.created_at
+  const loadOlder = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('direct_messages')
+      .select('id, sender_id, recipient_id, content, is_read, created_at')
+      .or(`and(sender_id.eq.${userId},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${userId})`)
+      .lt('created_at', oldest)
+      .order('created_at', { ascending: false })
+      .limit(OLDER_PAGE)
+    if (error) return { error }
+    setMessages(prev => [...data.reverse(), ...prev])
+    setHasOlder(data.length === OLDER_PAGE)
+    return {}
+  }, [userId, partnerId, oldest])
+
+  return { messages, loading, send, hasOlder, loadOlder }
 }
 
 // ── NewConversationModal ───────────────────────────────────
@@ -323,9 +346,11 @@ function NewConversationModal({ userId, onSelect, onClose }) {
 // ── ConversationView ───────────────────────────────────────
 function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraft = '' }) {
   const { t } = useTranslation()
-  const { messages, loading, send } = useMessages(userId, partner.id, onRead)
+  const { messages, loading, send, hasOlder, loadOlder } = useMessages(userId, partner.id, onRead)
   const [draft, setDraft] = useState(initialDraft)
   const bottomRef = useRef(null)
+  const listRef = useRef(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const { block } = useBlockedUsers()
   const [menuOpen, setMenuOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
@@ -349,9 +374,22 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
     onBack()
   }
 
+  // Follow new messages, not older ones being loaded above
+  const newestId = messages[messages.length - 1]?.id
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'auto' })
-  }, [messages.length])
+  }, [newestId])
+
+  async function handleOlder() {
+    const list = listRef.current
+    const fromBottom = list ? list.scrollHeight - list.scrollTop : 0
+    setLoadingOlder(true)
+    const { error } = await loadOlder()
+    setLoadingOlder(false)
+    if (error) { toast.error(t('status.error')); return }
+    // Stay on the message they were reading
+    requestAnimationFrame(() => { if (list) list.scrollTop = list.scrollHeight - fromBottom })
+  }
 
   async function handleSend(e) {
     e.preventDefault()
@@ -363,8 +401,8 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
       setDraft(d => d || content) // keep what they wrote (unless they've started another)
       // 42501 = refused by the database (they've blocked you); retrying won't help
       toast.error(result.error.code === '42501'
-        ? `${name} isn't accepting messages from you.`
-        : friendlyError(result.error, 'Message not sent. Please try again.'))
+        ? t('messages.refused', { name })
+        : friendlyError(result.error, t('messages.not_sent')))
       return
     }
     onSent?.()
@@ -423,7 +461,13 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
       </Modal>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+        {!loading && hasOlder && (
+          <button type="button" onClick={handleOlder} disabled={loadingOlder}
+            className="block mx-auto min-h-[44px] px-4 text-sm font-semibold text-navy hover:underline disabled:opacity-60">
+            {t('messages.older')}
+          </button>
+        )}
         {loading && (
           <div className="space-y-2">
             {[1,2,3].map(i => <div key={i} className="h-10 rounded-2xl bg-gray-100 animate-pulse" />)}
@@ -436,9 +480,9 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
               <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
                 isMine ? 'bg-navy text-white rounded-br-sm' : 'bg-white text-navy border border-gray-100 rounded-bl-sm'
               }`}>
-                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                <p className={`text-[10px] mt-1 ${isMine ? 'text-white/60 text-right' : 'text-gray-500'}`}>
-                  {formatTime(msg.created_at)}
+                <p className="whitespace-pre-wrap break-words"><LinkedText className={isMine ? 'text-white' : 'text-blue-700'}>{msg.content}</LinkedText></p>
+                <p className={`text-[10px] mt-1 ${isMine ? 'text-white/75 text-right' : 'text-gray-500'}`}>
+                  {messageTime(msg.created_at)}
                 </p>
               </div>
             </div>
@@ -490,8 +534,25 @@ export default function MessagesPage() {
   // A reply started elsewhere (e.g. the parish inbox) arrives with a draft
   const location = useLocation()
   const startDraft = typeof location.state?.draft === 'string' ? location.state.draft : ''
+
+  // The open conversation is part of the address, so the phone's Back button
+  // returns to the list instead of leaving Messages
+  const navigate = useNavigate()
+  function openConversation(partner) {
+    setActivePartner(partner)
+    if (partner.id === toId) return
+    navigate(`/messages?to=${partner.id}`, { replace: !!toId, state: { fromList: toId ? location.state?.fromList : true } })
+  }
+  function closeConversation() {
+    setActivePartner(null)
+    reload()
+    if (location.state?.fromList) navigate(-1)
+    else navigate('/messages', { replace: true })
+  }
+
   useEffect(() => {
-    if (!toId || !user || toId === user.id) return
+    if (!toId) { setActivePartner(null); return }
+    if (!user || toId === user.id || activePartner?.id === toId) return
     supabase.from('profiles').select('id, full_name, avatar_url')
       .eq('id', toId).is('deleted_at', null).maybeSingle()
       .then(({ data }) => { if (data) setActivePartner(data) })
@@ -534,7 +595,7 @@ export default function MessagesPage() {
             {convos.map(({ partner, lastMessage, unread }) => (
               <button
                 key={partner.id}
-                onClick={() => { setActivePartner(partner); markRead(partner.id) }}
+                onClick={() => { openConversation(partner); markRead(partner.id) }}
                 className={`w-full flex items-center gap-3 px-4 py-3 hover:bg-lightbg transition-colors text-left ${
                   activePartner?.id === partner.id ? 'bg-lightbg' : ''
                 }`}
@@ -571,7 +632,7 @@ export default function MessagesPage() {
               userId={user.id}
               partner={activePartner}
               initialDraft={activePartner.id === toId ? startDraft : ''}
-              onBack={() => { setActivePartner(null); reload() }}
+              onBack={closeConversation}
               onRead={() => { markRead(activePartner.id); reload() }}
               onSent={reload}
             />
@@ -601,7 +662,7 @@ export default function MessagesPage() {
       {showNewConvo && (
         <NewConversationModal
           userId={user.id}
-          onSelect={(partner) => { setActivePartner(partner); reload() }}
+          onSelect={(partner) => { openConversation(partner); reload() }}
           onClose={() => setShowNewConvo(false)}
         />
       )}

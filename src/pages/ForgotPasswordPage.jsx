@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { EnvelopeIcon, LockClosedIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
@@ -21,10 +22,12 @@ export default function ForgotPasswordPage() {
     if (!email) return
     setError('')
     setLoading(true)
-    await resetPassword(email)
-    // Always show success — never reveal if email is registered
+    const { error: failed } = await resetPassword(email)
     setLoading(false)
-    setSubmitted(true)
+    // Only problems with the request itself (no connection, too many tries):
+    // whether the address has an account is never revealed
+    if (failed) setError(failed)
+    else setSubmitted(true)
   }
 
   return (
@@ -60,12 +63,12 @@ export default function ForgotPasswordPage() {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={tx('you@example.com')}
               icon={EnvelopeIcon}
               required
               autoComplete="email"
             />
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
             <Button type="submit" loading={loading} fullWidth disabled={!email} className="min-h-[48px]">
               {t('forgot.submit')}
             </Button>

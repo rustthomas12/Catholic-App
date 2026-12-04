@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { getSessionUser, isParishAdmin, hasParishRole, parishHasAdmin, isPlatformAdmin, serviceSelect } from './_auth.js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+const LIVE_PLAN = ['trialing', 'active', 'past_due', 'paused', 'unpaid']
 
 export default async function handler(req, res) {
   if (applyNativeCors(req, res)) return
@@ -30,6 +31,14 @@ export default async function handler(req, res) {
   if (!allowed) return res.status(403).json({ error: 'This parish is already managed by another admin' })
   const adminUserId = caller.id
   const adminEmail  = caller.email
+
+  // One plan per parish (a second checkout used to mean paying twice), and
+  // one free trial: restarting a cancelled plan bills from the first day
+  const [plan] = await serviceSelect(`parish_subscriptions?parish_id=eq.${encodeURIComponent(parishId)}&select=status`)
+  if (LIVE_PLAN.includes(plan?.status)) {
+    return res.status(409).json({ error: 'This parish already has a plan. You can manage it from the Billing section.' })
+  }
+  const returning = plan?.status === 'canceled'
 
   // Who is signing up (step 1 "What's your role?"); staff name their pastor,
   // who gets an email invite from the webhook
@@ -76,8 +85,10 @@ export default async function handler(req, res) {
         pastor_email: pastorEmail,
       },
       subscription_data: {
-        trial_period_days: parseInt(process.env.STRIPE_PARISH_TRIAL_DAYS || '90'),
-        trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+        ...(returning ? {} : {
+          trial_period_days: parseInt(process.env.STRIPE_PARISH_TRIAL_DAYS || '90'),
+          trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+        }),
         metadata: {
           parish_id: parishId,
           admin_user_id: adminUserId,

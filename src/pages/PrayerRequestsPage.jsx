@@ -1,3 +1,4 @@
+import LinkedText from '../components/shared/LinkedText'
 import { friendlyError } from '../utils/errors'
 import ReportModal from '../components/shared/ReportModal'
 import { reportContent } from '../lib/reports'
@@ -228,12 +229,12 @@ export default function PrayerRequestsPage() {
             placeholder={t('prayer.placeholder')}
             className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-navy resize-none h-20 focus:outline-none focus:ring-2 focus:ring-gold placeholder-gray-400"
           />
-          <div className="flex items-center justify-between mt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
             <label className="flex items-center gap-2 cursor-pointer min-h-[36px]">
               <button
                 type="button"
                 onClick={() => setIsAnonymous((a) => !a)}
-                className={`relative w-10 h-5 rounded-full transition-colors ${isAnonymous ? 'bg-navy' : 'bg-gray-300'}`}
+                className={`tap-target relative flex-shrink-0 w-10 h-5 rounded-full transition-colors ${isAnonymous ? 'bg-navy' : 'bg-gray-300'}`}
                 role="switch"
                 aria-checked={isAnonymous}
                 aria-label={t('prayer.anonymous_toggle')}
@@ -345,7 +346,7 @@ function PrayerCard({ intention, onPray, onReport, onDelete, t }) {
         </div>
       </div>
 
-      <p className="text-sm text-gray-800 leading-relaxed my-2">{intention.content}</p>
+      <p className="text-sm text-gray-800 leading-relaxed my-2 break-words"><LinkedText>{intention.content}</LinkedText></p>
 
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
         <span className="text-xs text-gray-500 inline-flex items-center gap-1">

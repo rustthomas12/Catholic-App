@@ -1,3 +1,4 @@
+import { tx } from '../../utils/tx'
 const sizeMap = { sm: 16, md: 24, lg: 40 }
 const colorMap = { navy: '#1B2A4A', gold: '#C9A84C', white: '#ffffff' }
 
@@ -13,7 +14,7 @@ export default function LoadingSpinner({ size = 'md', color = 'navy', fullPage =
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="animate-spin"
-      aria-label="Loading"
+      aria-label={tx('Loading')}
     >
       <circle cx="12" cy="12" r="10" stroke={fill} strokeOpacity="0.25" strokeWidth="3" />
       <path

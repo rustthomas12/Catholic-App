@@ -1,3 +1,4 @@
+import { tx } from '../utils/tx'
 import { useState, useEffect } from 'react'
 import TopBar from '../components/shared/TopBar'
 import { EnvelopeIcon } from '@heroicons/react/24/outline'
@@ -72,7 +73,7 @@ export default function AppContactPage() {
                 onClick={goBack}
                 className="text-navy font-semibold text-sm hover:underline"
               >
-                ← Back to settings
+                {tx('← Back to settings')}
               </button>
             </div>
           ) : (
