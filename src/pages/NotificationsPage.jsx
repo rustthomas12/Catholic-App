@@ -5,6 +5,7 @@ import TopBar, { TopBarAction } from '../components/shared/TopBar'
 import { isToday, isYesterday, isThisWeek } from 'date-fns'
 import { useTranslation } from 'react-i18next'
 import { useNotifications } from '../hooks/useNotifications'
+import PushReminder from '../components/shared/PushReminder'
 import NotificationItem from '../components/notifications/NotificationItem'
 import { notificationPath } from '../lib/notifications'
 
@@ -147,6 +148,7 @@ export default function NotificationsPage() {
       </div>
 
       <div className="max-w-2xl mx-auto">
+        <PushReminder source="alerts" className="mx-4 mt-3 bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3" />
 
         {/* ── Loading ── */}
         {loading && (

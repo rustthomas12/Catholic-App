@@ -34,6 +34,10 @@ async function deleteSubscription(endpoint, userId) {
     .eq('endpoint', endpoint)
 }
 
+// Several parts of the app show the state; this keeps them in step
+const PUSH_CHANGED = 'infold-push-changed'
+const announce = () => window.dispatchEvent(new Event(PUSH_CHANGED))
+
 function useWebPushNotifications(userId) {
   const [permission, setPermission] = useState(
     typeof Notification !== 'undefined' ? Notification.permission : 'default'
@@ -41,6 +45,7 @@ function useWebPushNotifications(userId) {
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [ready, setReady] = useState(false) // the subscription check is back
 
   const isSupported =
     typeof window !== 'undefined' &&
@@ -67,15 +72,25 @@ function useWebPushNotifications(userId) {
   // subscription is still valid.
   useEffect(() => {
     if (!isSupported || !userId) return
-    navigator.serviceWorker.ready.then(async (registration) => {
+    let current = true
+    const check = (save) => navigator.serviceWorker.ready.then(async (registration) => {
       const existing = await registration.pushManager.getSubscription()
-      if (existing) {
-        setIsSubscribed(true)
-        saveSubscription(existing.toJSON(), userId).catch(() => {})
-      } else {
-        setIsSubscribed(false)
-      }
-    })
+      if (!current) return
+      setPermission(Notification.permission)
+      setIsSubscribed(!!existing)
+      setReady(true)
+      if (existing && save) saveSubscription(existing.toJSON(), userId).catch(() => {})
+    }).catch(() => {})
+    check(true)
+    // Changed elsewhere in the app, or in the browser's settings
+    const recheck = () => { if (document.visibilityState !== 'hidden') check(false) }
+    window.addEventListener(PUSH_CHANGED, recheck)
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      current = false
+      window.removeEventListener(PUSH_CHANGED, recheck)
+      document.removeEventListener('visibilitychange', recheck)
+    }
   }, [isSupported, userId])
 
   // Listen for messages from the SW (subscription rotation / re-sub needed)
@@ -117,7 +132,8 @@ function useWebPushNotifications(userId) {
 
       if (result !== 'granted') {
         setError('Permission denied. Enable notifications in your browser settings.')
-        return
+        announce()
+        return false // refused, as opposed to failed (undefined)
       }
 
       const registration = await navigator.serviceWorker.ready
@@ -139,6 +155,7 @@ function useWebPushNotifications(userId) {
       }
 
       setIsSubscribed(true)
+      announce()
       return true // callers check this: false/undefined means it didn't work
     } catch (err) {
       console.error('[usePushNotifications] subscribe error:', err)
@@ -160,6 +177,7 @@ function useWebPushNotifications(userId) {
         await subscription.unsubscribe()
       }
       setIsSubscribed(false)
+      announce()
     } catch (err) {
       console.error('[usePushNotifications] unsubscribe error:', err)
     } finally {
@@ -169,6 +187,7 @@ function useWebPushNotifications(userId) {
 
   return {
     isSupported,
+    ready,
     permission,
     isSubscribed,
     isLoading,

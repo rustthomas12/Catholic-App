@@ -12,7 +12,8 @@ const IOS_STORE_URL = import.meta.env.VITE_IOS_APP_STORE_URL
 const ANDROID_STORE_URL = import.meta.env.VITE_ANDROID_PLAY_STORE_URL
 
 // Never cover forms, legal pages or a pastor's dashboard with the banner
-const QUIET_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/check-email', '/terms', '/privacy', '/policy', '/join', '/delete-account', '/add-parish', '/parish-admin']
+const QUIET_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/check-email', '/terms', '/privacy', '/policy', '/join', '/delete-account', '/add-parish', '/parish-admin',
+  '/messages', '/group/'] // chats: it covered the message box and Send
 
 export default function InstallPrompt() {
   const { t } = useTranslation()

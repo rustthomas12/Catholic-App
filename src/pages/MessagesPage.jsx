@@ -1,3 +1,4 @@
+import { askForPush } from '../lib/pushAsk'
 import { friendlyError } from '../utils/errors'
 import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import TopBar, { TopBarAction } from '../components/shared/TopBar'
@@ -367,6 +368,7 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
       return
     }
     onSent?.()
+    askForPush('message')
   }
 
   return (

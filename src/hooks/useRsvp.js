@@ -2,6 +2,7 @@ import { toast } from '../components/shared/Toast'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
+import { askForPush } from '../lib/pushAsk'
 
 export function useRsvp(eventId) {
   const { user } = useAuth()
@@ -58,6 +59,7 @@ export function useRsvp(eventId) {
             { onConflict: 'event_id,user_id' }
           )
         if (error) throw error
+        if (response === 'yes') askForPush('event')
       }
 
       // Refetch count — DB trigger keeps it accurate

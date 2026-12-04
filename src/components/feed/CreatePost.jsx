@@ -9,6 +9,7 @@ import { uploadPostImage } from '../../utils/storage'
 import Avatar from '../shared/Avatar'
 import LoadingSpinner from '../shared/LoadingSpinner'
 import { toast } from '../shared/Toast'
+import { askForPush } from '../../lib/pushAsk'
 import { PICK_MAX_BYTES } from '../../utils/imageResize'
 import SacredIcon from '../shared/SacredIcon'
 
@@ -236,6 +237,7 @@ function ComposeModal({ isOpen, onClose, onPost, destinations, defaultDestinatio
     toast.success(t('post.success'))
     onPost?.(data)
     onClose()
+    askForPush(isPrayerRequest ? 'prayer' : 'post')
   }
 
   // Escape, focus trap and focus return (the textarea's autoFocus is kept)

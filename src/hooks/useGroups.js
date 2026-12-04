@@ -1,3 +1,4 @@
+import { askForPush } from '../lib/pushAsk'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { getCached, setCached } from '../lib/pageCache'
@@ -398,6 +399,7 @@ export function useGroupJoin() {
 
     _invalidateMemberships()
     onSuccess?.()
+    askForPush('group')
 
     // Fire-and-forget: notify group admins of new member
     ;(async () => {
