@@ -24,7 +24,11 @@ function notificationPath(type: string, ref: string | null): string {
     case 'comment':
     case 'parish_post':
     case 'group_post':
+    case 'group_leader_post':
+    case 'comment_reply':
       return ref ? `/post/${ref}` : '/'
+    case 'group_message':
+      return ref ? `/group/${ref}?tab=chat` : '/groups'
     case 'group_invite':
     case 'group_request':
     case 'group_request_response':
@@ -59,6 +63,7 @@ function notificationPath(type: string, ref: string | null): string {
     case 'direct_message':
       return ref ? `/messages?to=${ref}` : '/messages'
     case 'event_reminder':
+    case 'event_update': // a cancelled event has no reference
     case 'new_event':
       return ref ? `/event/${ref}` : '/notifications'
     case 'morning_offering_reminder':
@@ -91,6 +96,10 @@ function formatNotification(type: string, message: string | null, actorName: str
     confession_reminder:    { title: 'Confession reminder',  body: body || `Time to prepare for confession` },
     direct_message:         { title: 'New message',         body: `${actor} sent you a message` },
     event_reminder:         { title: 'Event reminder',      body: body || `You have an upcoming event` },
+    event_update:           { title: 'Event update',        body: body || `An event you're going to has changed` },
+    comment_reply:          { title: 'New comment',         body: body || `${actor} also commented` },
+    group_message:          { title: 'Group chat',          body: body || `New message in your group chat` },
+    group_leader_post:      { title: 'New group post',      body: body || `${actor} posted in your group` },
     new_event:              { title: 'New event',           body: body || `A new event was added` },
     post_flagged:             { title: 'New report',             body: body || `Something was reported for review` },
     community_highlight:      { title: 'Today in your parish',   body: body || 'New posts in your parish community' },
