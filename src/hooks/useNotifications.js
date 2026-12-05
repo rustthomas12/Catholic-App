@@ -133,8 +133,11 @@ export function useNotifications() {
           // A refresh may already have it, and it may already be read (an
           // open conversation clears its message alert right away)
           if (data && !listRef.current.some(n => n.id === data.id)) {
-            setNotifications(prev => prev.some(n => n.id === data.id) ? prev : [data, ...prev])
-            if (!data.is_read) setUnreadCount(prev => prev + 1)
+            // The newest chat line takes the place of that group's unread one (134)
+            const replaces = (n) => data.type === 'group_message' && n.type === 'group_message' && n.reference_id === data.reference_id && !n.is_read
+            const replaced = listRef.current.some(replaces)
+            setNotifications(prev => prev.some(n => n.id === data.id) ? prev : [data, ...prev.filter(n => !replaces(n))])
+            if (!data.is_read && !replaced) setUnreadCount(prev => prev + 1)
           }
         }
       )
