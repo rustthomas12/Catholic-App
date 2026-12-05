@@ -11,6 +11,7 @@ import TopBar from '../components/shared/TopBar'
 import LinkedText from '../components/shared/LinkedText'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import EventRsvpButtons from '../components/shared/EventRsvpButtons'
+import EventOrganizerCard from '../components/events/EventOrganizerCard'
 
 // /event/:id: everything about one event. Cards, reminders and alerts open it.
 export default function EventPage() {
@@ -90,6 +91,7 @@ export default function EventPage() {
           {over
             ? <p className="mt-4 text-sm font-semibold text-gray-600">{t('common:eventpage.over')}</p>
             : <EventRsvpButtons eventId={event.id} />}
+          <EventOrganizerCard eventId={event.id} over={over} />
           {event.description && (
             <p className="mt-5 pt-4 border-t border-gray-100 text-base text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
               <LinkedText>{event.description}</LinkedText>

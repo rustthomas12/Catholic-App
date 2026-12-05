@@ -65,6 +65,8 @@ function notificationPath(type: string, ref: string | null): string {
     case 'event_reminder':
     case 'event_update': // a cancelled event has no reference
     case 'new_event':
+    case 'event_rsvps':
+    case 'event_nudge':
       return ref ? `/event/${ref}` : '/notifications'
     case 'morning_offering_reminder':
       return '/faith/morning-offering'
@@ -101,6 +103,8 @@ function formatNotification(type: string, message: string | null, actorName: str
     group_message:          { title: 'Group chat',          body: body || `New message in your group chat` },
     group_leader_post:      { title: 'New group post',      body: body || `${actor} posted in your group` },
     new_event:              { title: 'New event',           body: body || `A new event was added` },
+    event_rsvps:            { title: 'Your event',          body: body || `See who's coming to your event` },
+    event_nudge:            { title: 'Are you coming?',     body: body || `Let the organizers know if you're coming` },
     post_flagged:             { title: 'New report',             body: body || `Something was reported for review` },
     community_highlight:      { title: 'Today in your parish',   body: body || 'New posts in your parish community' },
     parish_post_flagged:      { title: 'Post reported',          body: body || `A post in your parish was reported` },
