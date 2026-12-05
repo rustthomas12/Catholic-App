@@ -104,6 +104,18 @@ export default function ParishPage() {
     )
   }
 
+  // Mass & Confession button: open About at the times
+  const listed = (x) => !!x && Object.keys(x).length > 0
+  const timesTarget = listed(parish.mass_times) ? 'mass-times' : listed(parish.confession_times) ? 'confession-times' : null
+  function showTimes() {
+    setActiveTab('about')
+    setTimeout(() => {
+      const el = document.getElementById(timesTarget)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      el?.focus({ preventScroll: true })
+    }, 80)
+  }
+
   return (
     <div className="min-h-screen bg-cream md:pl-60">
 
@@ -123,7 +135,7 @@ export default function ParishPage() {
           {/* Parish icon + name */}
           <div className="flex items-start gap-4">
             <ParishPicture src={parish.avatar_url} iconClass="w-7 h-7 text-white"
-              className={`bg-white/10 rounded-2xl ${parish.avatar_url ? 'w-20 h-20' : 'w-14 h-14'}`} />
+              className={`bg-white/10 rounded-2xl ring-1 ring-white/15 ${parish.avatar_url ? 'w-20 h-20' : 'w-14 h-14'}`} />
             <div className="flex-1 min-w-0">
               <div className="flex items-start gap-2 flex-wrap">
                 <h1 className="text-white font-bold text-lg leading-snug">{parish.name}</h1>
@@ -221,6 +233,16 @@ export default function ParishPage() {
               </div>
             )}
 
+            {/* Straight to the times in About */}
+            {timesTarget && (
+              <button type="button" onClick={showTimes}
+                className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+              >
+                <ClockIcon className="w-4 h-4" aria-hidden="true" />
+                {t('parish:page.mass_confession', 'Mass & Confession')}
+              </button>
+            )}
+
             <button
               onClick={() => setShowContact(true)}
               className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
@@ -300,7 +322,7 @@ export default function ParishPage() {
             emptyMessage={t('parish:page.no_posts_yet', 'No posts yet')}
             emptySubtext={t('parish:page.this_parish_hasn_t_posted_anything', "This parish hasn't posted anything yet.")}
             emptyAction={parish.mass_times && Object.keys(parish.mass_times).length
-              ? { label: t('parish:page.see_mass_times', 'See Mass and Confession times'), onClick: () => setActiveTab('about') }
+              ? { label: t('parish:page.see_mass_times', 'See Mass and Confession times'), onClick: showTimes }
               : null}
           />
         )}
@@ -471,7 +493,7 @@ function ParishAbout({ parish, cluster, isManaged }) {
 
       {/* Mass Times */}
       {parish.mass_times && Object.keys(parish.mass_times).length ? (
-        <MassTimes massTimes={parish.mass_times} />
+        <MassTimes id="mass-times" massTimes={parish.mass_times} />
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-center">
           <p className="text-gray-500 text-sm">{t('parish:page.mass_times_not_listed', 'Mass times not listed.')}</p>
@@ -490,7 +512,7 @@ function ParishAbout({ parish, cluster, isManaged }) {
 
       {/* Confession times: same day/time rows as Mass times (migration 122) */}
       {parish.confession_times && Object.keys(parish.confession_times).length > 0 && (
-        <MassTimes massTimes={parish.confession_times} title={t('parish:page.confession_times', 'Confession')}>
+        <MassTimes id="confession-times" massTimes={parish.confession_times} title={t('parish:page.confession_times', 'Confession')}>
           <Link to="/faith/examination" className="inline-block mt-3 text-sm font-semibold text-navy underline underline-offset-2">
             {t('parish:page.prepare_confession', 'Prepare: examination of conscience')}
           </Link>
@@ -542,7 +564,7 @@ function ParishAbout({ parish, cluster, isManaged }) {
   )
 }
 
-function MassTimes({ massTimes, title, children }) {
+function MassTimes({ id, massTimes, title, children }) {
   const { t } = useTranslation()
   const next = useNextLabel(massTimes)
   // massTimes can be a string, an array, or an object
@@ -580,7 +602,7 @@ function MassTimes({ massTimes, title, children }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div id={id} tabIndex={id ? -1 : undefined} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden scroll-mt-32">
       <div className="bg-navy px-4 py-3">
         <h2 className="text-white font-bold text-sm">{title ?? t('parish:page.mass_times', 'Mass Times')}</h2>
       </div>

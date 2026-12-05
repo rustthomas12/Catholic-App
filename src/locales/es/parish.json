@@ -119,7 +119,8 @@
     "confession_times": "Confesión",
     "prepare_confession": "Prepárate: examen de conciencia",
     "give": "Donar",
-    "see_mass_times": "Ver horarios de Misa y Confesión"
+    "see_mass_times": "Ver horarios de Misa y Confesión",
+    "mass_confession": "Misa y Confesión"
   },
   "tabs": {
     "feed": "Publicaciones",

@@ -1,3 +1,5 @@
+import { tx } from '../utils/tx'
+import PicturePicker from '../components/shared/PicturePicker'
 import { readAccess } from '../lib/membership'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useCallback } from 'react'
@@ -1224,6 +1226,8 @@ function SettingsTab({ org, setOrg, orgId }) {
         <div>
           <span className="text-xs font-semibold text-gray-500 mb-1 block">Logo</span>
           <LogoUpload userId={user?.id} onUploaded={(url) => setForm(p => ({ ...p, logo_url: url }))} />
+          <p className="text-xs text-gray-500 mt-3 mb-2">{tx('Or choose one of these')}</p>
+          <PicturePicker kind="group" value={form.logo_url} onChange={(url) => setForm(p => ({ ...p, logo_url: url }))} />
           <label htmlFor="org-logo-url" className="text-xs text-gray-500 mt-3 mb-1 block">…or paste a link to an image</label>
           <input id="org-logo-url" value={form.logo_url} onChange={e => setForm(p => ({ ...p, logo_url: e.target.value }))} type="url"
             placeholder="https://example.org/logo.png"
