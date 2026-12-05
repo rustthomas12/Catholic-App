@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Touch screens: no hover shading. iPhones keep the tapped spot "hovered",
+  // so a row under the finger on the next page stayed shaded until another tap
+  future: { hoverOnlyWhenSupported: true },
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
