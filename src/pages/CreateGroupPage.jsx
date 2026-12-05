@@ -1,3 +1,4 @@
+import PicturePicker from '../components/shared/PicturePicker'
 import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect } from 'react'
@@ -156,7 +157,8 @@ export default function CreateGroupPage() {
     try {
       let avatarUrl = null
 
-      if (avatarFile) {
+      if (typeof avatarFile === 'string') avatarUrl = avatarFile // one of ours
+      else if (avatarFile) {
         const { url, error: photoError } = await uploadGroupPhoto(user.id, avatarFile)
         if (photoError) {
           toast.error(photoError)
@@ -390,6 +392,10 @@ export default function CreateGroupPage() {
                 {t('groups:creategroup.remove_photo', 'Remove photo')}
               </button>
             )}
+            <div className="w-full">
+              <p className="text-sm text-gray-600 mb-2 text-center">{tx('Or choose one of these')}</p>
+              <PicturePicker kind="group" value={avatarPreview} onChange={(url) => { setAvatarFile(url); setAvatarPreview(url) }} />
+            </div>
           </div>
         )}
 

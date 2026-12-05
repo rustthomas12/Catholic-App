@@ -23,7 +23,6 @@ import ProfileCard from '../components/home/ProfileCard'
 import GuideStrip from '../components/home/GuideStrip'
 import { HomeParishWelcome } from '../components/parish/ParishWelcome'
 import FollowMoreBanner from '../components/parish/FollowMoreBanner'
-import NextMassCard from '../components/parish/NextMass'
 
 
 // Empty-feed wording per filter (a parish member looking at an empty Prayer
@@ -115,8 +114,6 @@ export default function HomePage() {
           communities={{ loading: communitiesLoading, parishes: myParishes, orgs: myOrgs }}
         />
 
-        {/* Home parish's next Mass */}
-        <NextMassCard parishId={profile?.parish_id} className="mx-4 mt-3 rounded-2xl" />
 
         {/* Suggestions take turns: only the first one that applies shows */}
         <div className="[&>*:not(:first-child)]:hidden">
@@ -233,7 +230,6 @@ export default function HomePage() {
         {/* Right: sidebar cards */}
         <div className="w-80 flex-shrink-0 flex flex-col gap-4">
           {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
-          <NextMassCard parishId={profile?.parish_id} className="rounded-2xl" />
           <ProfileCard />
 
           {/* Admin quick access */}

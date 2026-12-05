@@ -57,7 +57,7 @@ export function useMyCommunities() {
       if (!byId.has(r.parish_id) && r.parishes) byId.set(r.parish_id, { id: r.parish_id, ...r.parishes })
     }
     return [...byId.values()]
-      .map(p => ({ id: p.id, name: p.name, city: p.city, state: p.state,
+      .map(p => ({ id: p.id, name: p.name, city: p.city, state: p.state, avatar_url: p.avatar_url ?? null,
                    isHome: p.id === homeId, isAdmin: adminIds.has(p.id) }))
       .sort((a, b) => (b.isHome - a.isHome) || a.name.localeCompare(b.name))
   }, [followed, parishAdminRecords, profile?.parish_id])

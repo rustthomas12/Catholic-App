@@ -1,3 +1,4 @@
+import ParishPicture from '../components/parish/ParishPicture'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BuildingLibraryIcon, BuildingOffice2Icon, ChevronRightIcon, HomeIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
@@ -41,6 +42,7 @@ export default function MyCommunitiesPage() {
     detail: [p.city, p.state].filter(Boolean).join(', '),
     badges: [p.isAdmin && t('common:communities.admin', 'Admin')].filter(Boolean),
     parishId: p.id,
+    picture: p.avatar_url,
     manage: p.isAdmin ? `/parish-admin/${p.id}` : null,
   })
 
@@ -58,8 +60,8 @@ export default function MyCommunitiesPage() {
             {loading ? (
               <div className="bg-white rounded-2xl h-20 animate-pulse border border-gray-100" />
             ) : home ? (
-              <div className="bg-white rounded-2xl border-2 border-gold/40 shadow-sm overflow-hidden">
-                <Row item={parishRow(home)} icon={HomeIcon} highlight />
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <Row item={parishRow(home)} icon={HomeIcon} />
                 <p className="text-xs text-gray-500 px-4 pb-3 -mt-1">
                   {t('common:communities.home_explainer', 'Shown on your profile, and where your posts go unless you pick another place.')}
                 </p>
@@ -131,14 +133,12 @@ export default function MyCommunitiesPage() {
   )
 }
 
-function Row({ item, icon: Icon, highlight = false }) { // eslint-disable-line no-unused-vars -- Icon is a JSX tag
+function Row({ item, icon: Icon }) { // eslint-disable-line no-unused-vars -- Icon is a JSX tag
   const { t } = useTranslation()
   return (
     <div className="flex items-center">
       <Link to={item.to} className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 hover:bg-lightbg transition-colors min-h-[60px]">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${highlight ? 'bg-gold/20' : 'bg-lightbg'}`}>
-          <Icon className="w-5 h-5 text-navy" />
-        </div>
+        <ParishPicture src={item.picture} icon={Icon} className="w-10 h-10 rounded-xl bg-lightbg" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-navy text-sm truncate">{item.name}</p>
           <div className="flex items-center gap-1.5 flex-wrap mt-0.5">

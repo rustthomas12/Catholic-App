@@ -213,6 +213,12 @@ html.cap-native .fixed.inset-0 > .absolute.top-4 {
   top: calc(var(--app-safe-top) + 1rem);
 }
 
+/* Phones: pages leave room for the 64px tab bar; the iPhone home bar makes it
+   taller, which hid the last button on a page */
+@media (max-width: 767px) {
+  #main { padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
 /* ── Accessibility ─────────────────────────────────────────── */
 
 /* Gold text: #C9A84C is only 2.3:1 on white/cream. Text on light
