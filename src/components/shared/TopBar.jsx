@@ -13,10 +13,11 @@ export default function TopBar({ title, back, onBack, actions, variant = 'light'
   const navy = variant === 'navy'
 
   function goBack() {
+    // Back always returns where you came from (a fixed page here made loops);
+    // opened from a link or notification, it goes to `back` or Home
     if (onBack) onBack()
-    else if (typeof back === 'string') navigate(back)
     else if (window.history.state?.idx > 0) navigate(-1)
-    else navigate('/', { replace: true })
+    else navigate(typeof back === 'string' ? back : '/', { replace: true })
   }
 
   return (

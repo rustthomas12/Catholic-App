@@ -1,3 +1,4 @@
+import useGoBack from '../hooks/useGoBack'
 import { PICK_MAX_BYTES } from '../utils/imageResize'
 import { uploadGroupPhoto } from '../utils/storage'
 import ParishPicture from '../components/parish/ParishPicture'
@@ -44,7 +45,7 @@ import LoadingSpinner from '../components/shared/LoadingSpinner'
 import Parishioners from '../components/parish/Parishioners'
 import EventsManager from '../components/events/EventsManager'
 import IntegrationsTab from '../components/parish/IntegrationsTab'
-import { FlagQueue, ModeratorsPanel, PromptsPanel } from '../components/parish/ParishModeration'
+import { FlagQueue } from '../components/parish/ParishModeration'
 import { ReachTab, TrialSummary } from '../components/parish/ParishReach'
 import ParishJoinCode from '../components/parish/ParishJoinCode'
 import SetupChecklist from '../components/parish/SetupChecklist'
@@ -161,6 +162,8 @@ export default function ParishAdminPage() {
   const { parishId } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  // Back returns where you came from; jumping to the parish page made a loop
+  const goBack = useGoBack(`/parish/${parishId}`)
   const { user, profile, isAdmin, loading: authLoading } = useAuth()
   const [loadFailed, setLoadFailed] = useState(false)
   // On a fresh load the session is ready before the profile; checking access
@@ -279,9 +282,9 @@ export default function ParishAdminPage() {
       <div className="bg-navy px-4 pt-5 pb-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
-            <Link aria-label={tx('Back')} to={`/parish/${parishId}`} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
+            <button type="button" aria-label={tx('Back')} onClick={goBack} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/75 hover:text-white transition-colors">
               <ArrowLeftIcon className="w-5 h-5" />
-            </Link>
+            </button>
             <div>
               <p className="text-gold text-xs font-semibold uppercase tracking-widest">{tx('Parish Admin')}</p>
               <h1 className="text-white font-bold text-lg leading-tight">{parish?.name}</h1>
@@ -1064,14 +1067,11 @@ const PARISH_TIERS = [
 ]
 
 // ── Moderation Tab ──────────────────────────────────────────
-function ModerationTab({ parishId, adminRole }) {
+function ModerationTab({ parishId }) {
   return (
     <div className="space-y-8">
       <h2 className="font-bold text-navy">{tx('Community')}</h2>
       <FlagQueue parishId={parishId} />
-      <PromptsPanel parishId={parishId} />
-      {/* Only the parish admin (not staff) appoints moderators */}
-      {adminRole === 'admin' && <ModeratorsPanel parishId={parishId} />}
     </div>
   )
 }

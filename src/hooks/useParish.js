@@ -279,14 +279,19 @@ export function useFollowedParishes() {
 }
 
 // ── useParish ──────────────────────────────────────────────
+// Parish pages already seen this session open at once (coming back from the
+// dashboard waited on a full reload) and refresh in the background
+const seenParishes = new Map()
+
 export function useParish(parishId) {
   const { user, profile, updateProfile } = useAuth()
+  const seen = seenParishes.get(parishId)
 
-  const [parish, setParish] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [parish, setParish] = useState(seen?.parish ?? null)
+  const [loading, setLoading] = useState(!seen)
   const [error, setError] = useState(null)
-  const [followerCount, setFollowerCount] = useState(0)
-  const [isFollowing, setIsFollowing] = useState(false)
+  const [followerCount, setFollowerCount] = useState(seen?.followerCount ?? 0)
+  const [isFollowing, setIsFollowing] = useState(seen?.isFollowing ?? false)
   const [isMyParish, setIsMyParish] = useState(false)
   const [followLoading, setFollowLoading] = useState(false)
   // cluster: { id, name, parishes: [...sibling parishes] }
@@ -299,7 +304,12 @@ export function useParish(parishId) {
     if (!parishId) return
 
     let cancelled = false
-    setLoading(true)
+    const hit = seenParishes.get(parishId)
+    if (hit && hit.userId === userId) {
+      setParish(hit.parish); setFollowerCount(hit.followerCount); setIsFollowing(hit.isFollowing); setLoading(false)
+    } else {
+      setParish(null); setLoading(true)
+    }
     setError(null)
     setCluster(null)
 
@@ -325,7 +335,7 @@ export function useParish(parishId) {
         .maybeSingle(),
     ]).then(async ([parishRes, countRes, followRes, clusterMemberRes]) => {
       if (cancelled) return
-      if (parishRes.error) setError(parishRes.error.message)
+      if (parishRes.error) { if (!hit) setError(parishRes.error.message) }
       else setParish(parishRes.data)
 
       setFollowerCount(Number(countRes.data?.[0]?.followers ?? 0))
@@ -355,6 +365,10 @@ export function useParish(parishId) {
 
     return () => { cancelled = true }
   }, [parishId, userId, profileParishId])
+
+  useEffect(() => {
+    if (parish?.id === parishId && !loading) seenParishes.set(parishId, { parish, followerCount, isFollowing, userId })
+  }, [parish, followerCount, isFollowing, parishId, userId, loading])
 
   const unsetMyParish = useCallback(async () => {
     if (!userId) return

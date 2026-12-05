@@ -34,7 +34,7 @@ export function useMyCommunities() {
     let cancelled = false
     supabase
       .from('organization_members')
-      .select('role, organizations(id, name, city, state, org_type)')
+      .select('role, organizations(id, name, city, state, org_type, logo_url)')
       .eq('user_id', userId)
       .then(({ data }) => {
         if (cancelled) return
