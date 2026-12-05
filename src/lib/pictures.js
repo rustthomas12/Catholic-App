@@ -1,45 +1,46 @@
-// Profile pictures a parish or group can pick (public/pictures; where each one
-// comes from: docs/picture-sources.md). The full web address is saved, so a
+// Ready-made pictures a parish, group or organization can pick: simple drawings
+// made for inFold (public/pictures). The full web address is saved, so a
 // picture also shows in app versions that don't carry the file.
 const BASE = 'https://app.getinfold.app/pictures'
 
 export const PICTURES = {
   parish: [
-    ['gothic-nave', 'Gothic nave'],
-    ['vaulted-ceiling', 'Vaulted ceiling'],
-    ['stained-glass-chapel', 'Stained-glass chapel'],
-    ['golden-sanctuary', 'Golden sanctuary'],
-    ['great-dome', 'Great dome'],
-    ['painted-dome', 'Painted dome'],
+    ['chapel', 'White chapel'],
+    ['cathedral', 'Cathedral'],
+    ['basilica', 'Basilica'],
+    ['mission', 'Mission church'],
+    ['country', 'Country church'],
+    ['bell-tower', 'Bell tower'],
+    ['church-front', 'Church front'],
+    ['stone-church', 'Stone church'],
+    ['spire', 'Tall spire'],
+    ['baroque', 'Baroque church'],
+    ['woodland', 'Church in the woods'],
+    ['sunrise', 'Church at sunrise'],
+    ['night-chapel', 'Chapel at night'],
+    ['modern', 'Modern church'],
     ['rose-window', 'Rose window'],
-    ['red-rose-window', 'Red rose window'],
-    ['our-lady-window', 'Our Lady in stone'],
-    ['cathedral-front', 'Cathedral front'],
-    ['brick-towers', 'Brick towers'],
-    ['romanesque-stone', 'Romanesque stone'],
-    ['stone-church-snow', 'Stone church in snow'],
-    ['country-church', 'Country church'],
-    ['mountain-church', 'Mountain church'],
-    ['woodland-shrine', 'Woodland shrine'],
+    ['radiant-cross', 'Radiant cross'],
   ],
+  // Groups and organizations
   group: [
     ['rosary', 'Rosary'],
-    ['praying-hands', 'Praying hands'],
-    ['candles', 'Candles'],
-    ['bible', 'Open Bible'],
+    ['dove', 'Dove'],
+    ['candle', 'Candle'],
+    ['bible', 'Bible'],
     ['chalice', 'Chalice'],
-    ['sheet-music', 'Sheet music'],
-    ['guitar', 'Guitar'],
+    ['music', 'Music'],
     ['books', 'Books'],
     ['coffee', 'Coffee'],
-    ['bread', 'Bread'],
-    ['campfire', 'Campfire'],
+    ['fire', 'Campfire'],
     ['mountain', 'Mountain'],
-    ['couple', 'Holding hands'],
-    ['roses', 'Roses'],
+    ['heart', 'Heart'],
     ['wheat', 'Wheat'],
+    ['fish', 'Fish'],
     ['lighthouse', 'Lighthouse'],
+    ['community', 'Community'],
+    ['star', 'Star'],
   ],
 }
 
-export const pictureUrl = (kind, id) => `${BASE}/${kind}/${id}.webp`
+export const pictureUrl = (kind, id) => `${BASE}/${kind}/${id}.svg`
