@@ -1,3 +1,4 @@
+import useGoBack from '../hooks/useGoBack'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -5,12 +6,13 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth.jsx'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
-import { FlagQueue, ModeratorsPanel } from '../components/parish/ParishModeration'
+import { FlagQueue } from '../components/parish/ParishModeration'
 
 // /parish/:id/moderation: the parish's report queue for its moderators
 // (verified admins/staff and appointed moderators, migration 099).
 // Opened from parish_post_flagged notifications.
 export default function ParishModerationPage() {
+  const goBack = useGoBack(`/parish/${useParams().id}`)
   const { id } = useParams()
   const { t } = useTranslation('parish')
   const { user } = useAuth()
@@ -38,9 +40,9 @@ export default function ParishModerationPage() {
     <div className="min-h-screen bg-cream md:pl-60">
       <div className="bg-navy px-4 pt-5 pb-4">
         <div className="max-w-2xl mx-auto flex items-center gap-3">
-          <Link to={`/parish/${id}`} aria-label={t('moderation.back', 'Back to the parish')} className="text-white/70 hover:text-white">
+          <button type="button" onClick={goBack} aria-label={t('moderation.back', 'Back to the parish')} className="-ml-3 w-11 h-11 flex items-center justify-center text-white/70 hover:text-white">
             <ArrowLeftIcon className="w-5 h-5" />
-          </Link>
+          </button>
           <div>
             <p className="text-gold text-xs font-bold tracking-widest uppercase">{t('moderation.title', 'Moderation')}</p>
             <h1 className="text-white text-xl font-bold">{state.name || t('moderation.parish', 'Parish')}</h1>
@@ -55,7 +57,6 @@ export default function ParishModerationPage() {
         ) : (
           <>
             <FlagQueue parishId={id} />
-            {state.isAdmin && <ModeratorsPanel parishId={id} />}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import CommunityPictures from '../components/home/CommunityPictures'
 import { tx } from '../utils/tx'
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
@@ -229,15 +230,10 @@ export default function HomePage() {
 
         {/* Right: sidebar cards */}
         <div className="w-80 flex-shrink-0 flex flex-col gap-4">
-          {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
-          <ProfileCard />
-
-          {/* Admin quick access */}
-          {hasAnyAdminAccess && <AdminQuickAccess
-            isPlatformAdmin={isPlatformAdmin}
-            parishAdminRecords={parishAdminRecords}
-            orgAdminRecords={orgAdminRecords}
-          />}
+          {/* My parishes & organizations first, today's readings right under */}
+          {communitiesLoading
+            ? <div className="bg-white rounded-2xl border border-gray-100 shadow-sm h-[76px] animate-pulse" />
+            : <CommunitiesCard parishes={myParishes} orgs={myOrgs} className="bg-white rounded-2xl border border-gray-100 shadow-sm" />}
 
           {/* Daily faith card */}
           <ReadingsCard
@@ -250,10 +246,15 @@ export default function HomePage() {
             todayFormatted={todayFormatted}
           />
 
-          {/* My parishes & organizations */}
-          {!communitiesLoading && (
-            <CommunitiesCard parishes={myParishes} orgs={myOrgs} className="bg-white rounded-2xl border border-gray-100 shadow-sm" />
-          )}
+          {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
+          <ProfileCard />
+
+          {/* Admin quick access */}
+          {hasAnyAdminAccess && <AdminQuickAccess
+            isPlatformAdmin={isPlatformAdmin}
+            parishAdminRecords={parishAdminRecords}
+            orgAdminRecords={orgAdminRecords}
+          />}
 
           {/* Groups */}
           {groups.length > 0 && (
@@ -346,9 +347,7 @@ function CommunitiesCard({ parishes, orgs, className }) {
 
   return (
     <Link to="/communities" className={`${className} p-4 flex items-center gap-3 hover:bg-lightbg transition-colors`}>
-      <div className="w-10 h-10 bg-lightbg rounded-xl flex items-center justify-center flex-shrink-0">
-        <BuildingLibraryIcon className="w-5 h-5 text-navy" />
-      </div>
+      <CommunityPictures parishes={parishes} orgs={orgs} />
       <div className="flex-1 min-w-0">
         <p className="font-bold text-navy text-sm">{t('home.communities', 'My parishes and organizations')}</p>
         <p className="text-xs text-gray-500 truncate">{preview}{more > 0 ? ` ${t('home.plus_more', '+{{count}} more', { count: more })}` : ''}</p>

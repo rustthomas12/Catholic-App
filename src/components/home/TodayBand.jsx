@@ -1,4 +1,4 @@
-import ParishPicture from '../parish/ParishPicture'
+import CommunityPictures from './CommunityPictures'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useTLMReadings } from '../../hooks/useReadings'
@@ -83,7 +83,7 @@ function CommunitiesTile({ loading, parishes, orgs }) {
   return (
     <Link to={none ? '/directory' : '/communities'} className={TILE}
       aria-label={none ? t('home.find_my_parish', 'Find my parish') : t('home.communities', 'My parishes and organizations')}>
-      <ParishPicture src={parishes[0]?.avatar_url} className={ICON} iconClass="w-4 h-4 text-gold" />
+      <CommunityPictures parishes={parishes} orgs={orgs} size="w-8 h-8" ring="ring-navy" max={2} />
       <span className="flex-1 min-w-0">
         <span className={KICKER}>
           <span>{t('home.parishes', 'Parishes')}</span>
