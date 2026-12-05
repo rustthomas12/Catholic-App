@@ -1,3 +1,7 @@
+import { PICK_MAX_BYTES } from '../utils/imageResize'
+import { uploadGroupPhoto } from '../utils/storage'
+import ParishPicture from '../components/parish/ParishPicture'
+import PicturePicker from '../components/shared/PicturePicker'
 import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import LinkedText from '../components/shared/LinkedText'
@@ -1342,6 +1346,22 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
 
 // ── Settings Tab ────────────────────────────────────────────
 function SettingsTab({ parishId, parish, setParish, adminRole }) {
+  const { user } = useAuth()
+  // undefined: unchanged, null: removed, File: their own, text: one of ours
+  const [picture, setPicture] = useState(undefined)
+  const [preview, setPreview] = useState(parish?.avatar_url ?? null)
+  function pickPicture(value) {
+    setPicture(value)
+    setPreview(value instanceof File ? URL.createObjectURL(value) : value)
+  }
+  function pickFile(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { toast.error(tx('Please choose a JPEG, PNG, WebP or GIF image.')); return }
+    if (file.size > (file.type === 'image/gif' ? 5 * 1024 * 1024 : PICK_MAX_BYTES)) { toast.error(tx('The image is too large. Please choose a smaller one.')); return }
+    pickPicture(file)
+  }
   const [form, setForm] = useState({
     name: parish?.name ?? '',
     address: parish?.address ?? '',
@@ -1368,6 +1388,12 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
     const givingValue = giving.value ? giving.value.replace(/^http:\/\//i, 'https://') : null
     if (email.error || website.error || giving.error) { toast.error(email.error || website.error || giving.error); return }
     setSaving(true)
+    const look = picture === undefined ? {} : { avatar_url: picture }
+    if (picture instanceof File) {
+      const { url, error: photoError } = await uploadGroupPhoto(user.id, picture)
+      if (photoError) { toast.error(photoError); setSaving(false); return }
+      look.avatar_url = url
+    }
     // Keep the map position in step with the address ("Use my location")
     const moved = ['address', 'city', 'state', 'zip'].some(k => (form[k] || '').trim() !== (parish?.[k] || '').trim())
     const place = {}
@@ -1378,7 +1404,7 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
     }
     const { data, error } = await supabase
       .from('parishes')
-      .update({ ...form, ...place, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null, giving_url: givingValue })
+      .update({ ...form, ...place, ...look, email: email.value, website: website.value, welcome_message: form.welcome_message.trim() || null, giving_url: givingValue })
       .eq('id', parishId)
       .select()
       .single()
@@ -1386,6 +1412,7 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
       toast.error(friendlyError(error, tx('Could not save settings.')))
     } else {
       setParish(data)
+      setPicture(undefined)
       toast.success(tx('Parish profile updated.'))
       if (data.latitude == null) toast.error(tx("We couldn't place this address on the map, so people can't find the parish by location. Please check the address and ZIP code."))
     }
@@ -1406,6 +1433,22 @@ function SettingsTab({ parishId, parish, setParish, adminRole }) {
   return (
     <div className="space-y-4">
       <h2 className="font-bold text-navy">{tx('Parish Settings')}</h2>
+      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
+        <h3 className="text-sm font-bold text-navy">{tx('Parish picture')}</h3>
+        <div className="flex items-center gap-4 flex-wrap">
+          <ParishPicture src={preview} className="w-20 h-20 rounded-2xl bg-lightbg" iconClass="w-8 h-8 text-navy" />
+          <div className="flex flex-col items-start">
+            <label className="inline-flex items-center text-sm font-semibold text-navy border border-gray-200 rounded-xl px-3 min-h-[44px] cursor-pointer hover:border-navy focus-within:ring-2 focus-within:ring-gold">
+              {tx('Use your own photo')}
+              <input type="file" accept="image/*" onChange={pickFile} className="sr-only" />
+            </label>
+            {preview && <button type="button" onClick={() => pickPicture(null)} className="text-sm text-gray-600 hover:text-red-600 px-1 min-h-[44px]">{tx('Remove picture')}</button>}
+          </div>
+        </div>
+        <p className="text-xs text-gray-600">{tx('Or choose one of these')}</p>
+        <PicturePicker kind="parish" value={preview} onChange={pickPicture} />
+        {picture !== undefined && <p role="status" className="text-sm text-navy font-semibold">{tx('Save your changes below to keep it.')}</p>}
+      </section>
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {fields.map(({ key, label, required }) => (

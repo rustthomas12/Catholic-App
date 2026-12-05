@@ -1,3 +1,4 @@
+import ParishPicture from '../components/parish/ParishPicture'
 import { tx } from '../utils/tx'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect } from 'react'
@@ -32,7 +33,7 @@ import { canPurchaseInApp } from '../lib/platform'
 import { useTranslation } from 'react-i18next'
 import ParishNotOnInfold from '../components/parish/ParishNotOnInfold'
 import { ParishWelcomeCard } from '../components/parish/ParishWelcome'
-import ParishBulletins, { LatestBulletinStrip } from '../components/parish/ParishBulletins'
+import ParishBulletins, { BulletinButton } from '../components/parish/ParishBulletins'
 import { useNextLabel } from '../hooks/useNextLabel'
 import { openExternal } from '../lib/platform'
 
@@ -121,9 +122,8 @@ export default function ParishPage() {
         <div className="px-4 pt-14 pb-5 max-w-3xl mx-auto">
           {/* Parish icon + name */}
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center flex-shrink-0">
-              <BuildingLibraryIcon className="w-7 h-7 text-white" />
-            </div>
+            <ParishPicture src={parish.avatar_url} iconClass="w-7 h-7 text-white"
+              className={`bg-white/10 rounded-2xl ${parish.avatar_url ? 'w-20 h-20' : 'w-14 h-14'}`} />
             <div className="flex-1 min-w-0">
               <div className="flex items-start gap-2 flex-wrap">
                 <h1 className="text-white font-bold text-lg leading-snug">{parish.name}</h1>
@@ -229,6 +229,9 @@ export default function ParishPage() {
               {t('parish:page.contact', 'Contact')}
             </button>
 
+            <BulletinButton parishId={id}
+              className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors" />
+
             {/* Online giving: opens the parish's own giving page (migration 118) */}
             {parish.giving_url && (
               <button
@@ -290,9 +293,6 @@ export default function ParishPage() {
         {/* Not on inFold yet: say so and offer to contact the parish */}
         {activeTab === 'feed' && <ParishNotOnInfold parish={parish} className="mx-4 mt-4" />}
         {activeTab === 'feed' && (isFollowing || isMyParish) && <ParishWelcomeCard parish={parish} className="mx-4 mt-4" />}
-        {/* The next Mass up top, so even a brand-new parish's page is useful */}
-        {activeTab === 'feed' && <NextMassStrip schedule={parish.mass_times} onOpen={() => setActiveTab('about')} />}
-        {activeTab === 'feed' && <LatestBulletinStrip parishId={id} />}
         {activeTab === 'feed' && (
           <Feed
             parishId={id}
@@ -539,23 +539,6 @@ function ParishAbout({ parish, cluster, isManaged }) {
         </div>
       )}
     </div>
-  )
-}
-
-function NextMassStrip({ schedule, onOpen }) {
-  const { t } = useTranslation()
-  const label = useNextLabel(schedule)
-  if (!label) return null
-  return (
-    <button type="button" onClick={onOpen}
-      className="mx-4 mt-4 w-[calc(100%-2rem)] flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 text-left min-h-[56px] hover:bg-lightbg">
-      <ClockIcon className="w-5 h-5 text-gold-deep flex-shrink-0" aria-hidden="true" />
-      <span className="flex-1 min-w-0">
-        <span className="block text-[11px] font-semibold uppercase tracking-widest text-gray-500">{t('parish:next.next_mass', 'Next Mass')}</span>
-        <span className="block text-sm font-bold text-navy">{label}</span>
-      </span>
-      <span className="text-xs font-semibold text-navy" aria-hidden="true">{t('parish:next.all_times', 'All times →')}</span>
-    </button>
   )
 }
 

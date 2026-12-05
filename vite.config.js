@@ -73,6 +73,8 @@ export default defineConfig({
         globIgnores: [
           'marketing.html', '**/marketing-*.{js,css}', '**/Marketing*.{js,css}', '**/cormorant-*.woff2',
           '**/{Features,ForParishes,About,Contact}-*.js',
+          // The bulletin reader, fetched when a bulletin is first opened
+          '**/pdf*.{js,mjs}',
         ],
         runtimeCaching: [
           {

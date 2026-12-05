@@ -1,6 +1,6 @@
+import ParishPicture from './ParishPicture'
 import { Link } from 'react-router-dom'
 import {
-  BuildingLibraryIcon,
   MapPinIcon,
   UsersIcon,
   CheckCircleIcon,
@@ -30,9 +30,7 @@ export default function ParishCard({
         to={`/parish/${parish.id}`}
         className="flex items-center gap-3 px-4 py-3 hover:bg-lightbg transition-colors group"
       >
-        <div className="w-9 h-9 bg-lightbg group-hover:bg-white rounded-xl flex items-center justify-center flex-shrink-0 transition-colors border border-gray-100">
-          <BuildingLibraryIcon className="w-4.5 h-4.5 text-navy" />
-        </div>
+        <ParishPicture src={parish.avatar_url} className="w-9 h-9 bg-lightbg rounded-xl border border-gray-100" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-navy truncate leading-tight">
             {parish.name}
@@ -59,6 +57,7 @@ export default function ParishCard({
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
       {/* Navy header */}
       <div className="bg-navy px-4 py-3.5 flex items-start justify-between gap-3">
+        {parish.avatar_url && <ParishPicture src={parish.avatar_url} className="w-11 h-11 rounded-xl" />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
             <h3 className="text-white font-bold text-sm leading-snug">

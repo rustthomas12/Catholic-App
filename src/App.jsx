@@ -40,6 +40,7 @@ const PrayerRequestsPage       = lazy(() => import('./pages/PrayerRequestsPage')
 const ExaminationPage          = lazy(() => import('./pages/ExaminationPage'))
 const ConfessionTrackerPage    = lazy(() => import('./pages/ConfessionTrackerPage'))
 const EventPage                = lazy(() => import('./pages/EventPage'))
+const BulletinPage             = lazy(() => import('./pages/BulletinPage'))
 const SaintsPage               = lazy(() => import('./pages/SaintsPage'))
 const SaintPage                = lazy(() => import('./pages/SaintPage'))
 const NotificationsPage        = lazy(() => import('./pages/NotificationsPage'))
@@ -271,6 +272,7 @@ function AppInner() {
           {/* Old paths from the retired Premium tier: kept as redirects because
               earlier push notifications and installed apps still link to them */}
           <Route path="/premium/examination"       element={<Navigate to="/faith/examination" replace />} />
+          <Route path="/bulletin/:id"              element={<ProtectedRoute><RouteErrorBoundary><BulletinPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/event/:id"                 element={<ProtectedRoute><RouteErrorBoundary><EventPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/premium/confession-tracker" element={<Navigate to="/faith/confession-tracker" replace />} />
           <Route path="/faith/confession-tracker"  element={<ProtectedRoute><RouteErrorBoundary><ConfessionTrackerPage /></RouteErrorBoundary></ProtectedRoute>} />

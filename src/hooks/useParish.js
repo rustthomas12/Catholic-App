@@ -20,7 +20,7 @@ export function haversineMiles(lat1, lon1, lat2, lon2) {
 }
 
 const PARISH_SELECT =
-  'id, name, diocese, city, state, zip, address, phone, website, email, latitude, longitude, is_official, mass_times, data_source, data_quality, created_at, parent_parish_id, description, welcome_message, giving_url, confession_times'
+  'id, name, diocese, city, state, zip, address, phone, website, email, latitude, longitude, is_official, mass_times, data_source, data_quality, created_at, parent_parish_id, description, welcome_message, giving_url, confession_times, avatar_url'
 
 const RESULT_LIMIT = 50
 

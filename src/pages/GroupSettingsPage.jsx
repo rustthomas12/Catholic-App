@@ -1,3 +1,4 @@
+import PicturePicker from '../components/shared/PicturePicker'
 import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import { useState, useEffect } from 'react'
@@ -80,7 +81,8 @@ export default function GroupSettingsPage() {
     }
 
     if (photoFile === null) updates.avatar_url = null
-    if (photoFile) {
+    if (typeof photoFile === 'string') updates.avatar_url = photoFile // one of ours
+    else if (photoFile) {
       // Same place the create-group wizard uploads to (your own folder)
       const { url, error: photoError } = await uploadGroupPhoto(user.id, photoFile)
       if (photoError) {
@@ -142,6 +144,11 @@ export default function GroupSettingsPage() {
               <p className="text-xs text-gray-500 px-1">{t('photo_unsaved', 'Tap Save to keep this change')}</p>
             )}
           </div>
+        </div>
+
+        <div>
+          <p className="text-xs text-gray-600 mb-2">{tx('Or choose one of these')}</p>
+          <PicturePicker kind="group" value={photoPreview} onChange={(url) => { setPhotoFile(url); setPhotoPreview(url) }} />
         </div>
 
         <div>

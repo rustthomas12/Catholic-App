@@ -1,6 +1,6 @@
+import ParishPicture from '../parish/ParishPicture'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BuildingLibraryIcon } from '@heroicons/react/24/outline'
 import { useTLMReadings } from '../../hooks/useReadings'
 import { cleanTlmSection } from '../../utils/tlmText'
 import { seasonLabel } from '../../utils/liturgical'
@@ -83,7 +83,7 @@ function CommunitiesTile({ loading, parishes, orgs }) {
   return (
     <Link to={none ? '/directory' : '/communities'} className={TILE}
       aria-label={none ? t('home.find_my_parish', 'Find my parish') : t('home.communities', 'My parishes and organizations')}>
-      <span className={ICON}><BuildingLibraryIcon className="w-4 h-4 text-gold" /></span>
+      <ParishPicture src={parishes[0]?.avatar_url} className={ICON} iconClass="w-4 h-4 text-gold" />
       <span className="flex-1 min-w-0">
         <span className={KICKER}>
           <span>{t('home.parishes', 'Parishes')}</span>
