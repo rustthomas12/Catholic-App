@@ -119,6 +119,8 @@ export function notificationPath(type, referenceId) {
     case 'event_reminder':
     case 'event_update': // a cancelled event has no reference
     case 'new_event':
+    case 'event_rsvps':
+    case 'event_nudge':
       return ref ? `/event/${ref}` : '/notifications'
     default:
       return '/'
