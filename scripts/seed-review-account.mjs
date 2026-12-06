@@ -2,12 +2,14 @@
  * Creates (or tops up) the App Review demo account so Apple and Google
  * reviewers sign in to an app with something in it.
  *
- *   node --env-file=.env.local scripts/seed-review-account.mjs
+ *   node --env-file=.env.local scripts/seed-review-account.mjs <parish id>
  *
  * - appreview@getinfold.app, email confirmed, NO password: set one with
  *   "Forgot password" on the login screen (mail reaches the getinfold.app
  *   catch-all), then put it in App Store Connect / Play Console.
- * - Follows St. Paul the Apostle (Warren, MA) and sets it as home parish.
+ * - Follows the parish you name (its id, from the parish page's address)
+ *   and sets it as home parish. Run it again with a real parish once one
+ *   is live; it moves the account and its group there.
  * - Creates a public parish group it runs, and three posts of its own
  *   (parish post, prayer request, group post).
  * Safe to re-run: existing rows are reused, nothing is duplicated.
@@ -23,7 +25,12 @@ if (!url || !key) {
 const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
 
 const EMAIL = 'appreview@getinfold.app'
-const PARISH_ID = 'cf0d02e6-1e04-4204-8f87-13fdc21a2faf' // St. Paul the Apostle, Warren MA
+// The parish reviewers see (the old fixed one was deleted with the test data)
+const PARISH_ID = process.argv[2] || process.env.REVIEW_PARISH_ID
+if (!/^[0-9a-f-]{36}$/i.test(PARISH_ID || '')) {
+  console.error('Give the parish id: node --env-file=.env.local scripts/seed-review-account.mjs <parish id>')
+  process.exit(1)
+}
 const GROUP_NAME = 'Daily Rosary Circle'
 
 function must({ data, error }, what) {
@@ -64,7 +71,8 @@ must(await db.from('profiles').upsert({
   onboarding_completed: true,
 }), 'profile')
 
-// Follow the parish
+// Follow the parish (and only it, so reviewers see one clear home parish)
+must(await db.from('parish_follows').delete().eq('user_id', uid).neq('parish_id', PARISH_ID), 'old follows')
 const follow = must(await db.from('parish_follows').select('id').eq('user_id', uid).eq('parish_id', PARISH_ID), 'follow lookup')
 if (!follow.length) must(await db.from('parish_follows').insert({ user_id: uid, parish_id: PARISH_ID }), 'follow')
 
@@ -80,6 +88,8 @@ if (!group) {
     is_private: false,
   }).select('id').single(), 'group')
 }
+// Re-run with another parish: the group moves with the account
+must(await db.from('groups').update({ parish_id: PARISH_ID }).eq('id', group.id), 'group parish')
 const member = must(await db.from('group_members').select('id').eq('group_id', group.id).eq('user_id', uid), 'member lookup')
 if (!member.length) must(await db.from('group_members').insert({ group_id: group.id, user_id: uid, role: 'admin' }), 'member')
 
