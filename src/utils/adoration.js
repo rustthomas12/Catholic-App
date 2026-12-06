@@ -58,3 +58,16 @@ export function validWindow(start, end) {
   if (e === '24:00' && toMin(start) === 0) return true
   return toMin(e) % DAY !== toMin(start) % DAY
 }
+
+// The dates people can sign up for, week by week: a weekly schedule's next
+// two (this week and next), a one-time schedule's own date. `today` is
+// 'yyyy-MM-dd' in local time.
+export function adorationDates(s, today) {
+  if (s.on_date) return [s.on_date]
+  const [y, m, d] = today.split('-').map(Number)
+  const base = new Date(y, m - 1, d)
+  base.setDate(base.getDate() + ((s.weekday - base.getDay() + 7) % 7))
+  const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+  const next = new Date(base); next.setDate(base.getDate() + 7)
+  return [iso(base), iso(next)]
+}

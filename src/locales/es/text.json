@@ -557,5 +557,20 @@
   "A reminder was sent recently. You can send another tomorrow.": "Se envió un recordatorio hace poco. Puedes enviar otro mañana.",
   "Couldn't send the reminder. Please try again.": "No se pudo enviar el recordatorio. Inténtalo de nuevo.",
   "Reminder sent to 1 person.": "Recordatorio enviado a 1 persona.",
-  "Reminder sent to {{n}} people.": "Recordatorio enviado a {{n}} personas."
+  "Reminder sent to {{n}} people.": "Recordatorio enviado a {{n}} personas.",
+  "Which week": "Qué semana",
+  "This week": "Esta semana",
+  "Next week": "La próxima semana",
+  "Sign up one week at a time: pick an hour for this date.": "Inscríbete semana por semana: elige una hora para esta fecha.",
+  "{{empty}} of {{total}} slots have nobody yet": "{{empty}} de {{total}} horarios aún sin nadie",
+  "Every slot is covered": "Todos los horarios están cubiertos",
+  "Nobody yet": "Nadie aún",
+  "Notify the parish": "Avisar a la parroquia",
+  "Adoration schedule added. Tap \"Notify the parish\" to send everyone a notification.": "Horario de adoración agregado. Toca \"Avisar a la parroquia\" para enviar una notificación a todos.",
+  "Set up holy hours. Parishioners sign up week by week on the parish page under Events, and \"Notify the parish\" sends everyone a notification.": "Organiza horas santas. Los feligreses se inscriben semana por semana en la página de la parroquia, en Eventos, y \"Avisar a la parroquia\" envía una notificación a todos.",
+  "Posting opens once this organization is set up": "Las publicaciones se abren cuando esta organización esté configurada",
+  "Start the free trial in your organization dashboard. Then members can post here.": "Inicia la prueba gratuita en el panel de tu organización. Después los miembros podrán publicar aquí.",
+  "The organization's administrator is still setting it up. You'll be able to post here soon.": "El administrador de la organización aún la está configurando. Pronto podrás publicar aquí.",
+  "Open the dashboard": "Abrir el panel",
+  "Find more organizations": "Buscar más organizaciones"
 }

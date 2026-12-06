@@ -60,7 +60,8 @@ function useOrganization(orgId) {
       // Only members can list members, so the count comes from an RPC
       supabase.rpc('org_member_counts', { p_org_ids: [orgId] }),
       memberCheck,
-      supabase.from('org_subscriptions').select('status').eq('org_id', orgId).maybeSingle(),
+      // Members can't read the plan itself: ask whether it's set up (migration 137)
+      supabase.rpc('org_is_open', { p_org_id: orgId }),
     ]).then(async ([orgRes, countRes, memberRes, subRes]) => {
       if (cancelled) return
       if (orgRes.error) { setError(orgRes.error.message); setLoading(false); return }
@@ -70,7 +71,7 @@ function useOrganization(orgId) {
       setMemberCount(Number(countRes.data?.[0]?.members ?? 0))
       setIsMember(!!memberRes.data)
       setMyRole(memberRes.data?.role ?? null)
-      setIsSubscribed(['trialing', 'active'].includes(subRes.data?.status))
+      setIsSubscribed(subRes.data === true)
 
       // Load parent org if chapter
       if (orgData.org_type === 'chapter' && orgData.parent_org_id) {
@@ -153,6 +154,8 @@ export default function OrganizationPage() {
   const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'feed')
   const [showContact, setShowContact] = useState(false)
   const { org, loading, error, memberCount, isMember, myRole, joinLoading, join, isSubscribed, parentOrg, chapters } = useOrganization(id)
+  // A running plan, or a chapter (always free)
+  const openForPosts = isSubscribed
 
   useEffect(() => {
     if (org) document.title = `${org.name} | inFold`
@@ -327,10 +330,26 @@ export default function OrganizationPage() {
       {/* Tab content */}
       <div className="max-w-3xl mx-auto pb-24 md:pb-8">
         {activeTab === 'feed' && <OrgAnnouncements orgId={id} />}
+        {/* Posting opens once the organization is set up (migration 137) */}
+        {activeTab === 'feed' && isMember && !openForPosts && (
+          <div role="note" className="mx-4 mt-4 rounded-2xl border border-gold/40 bg-gold/5 p-4">
+            <p className="text-sm font-bold text-navy">{tx('Posting opens once this organization is set up')}</p>
+            <p className="text-sm text-gray-700 mt-0.5">
+              {myRole === 'admin'
+                ? tx('Start the free trial in your organization dashboard. Then members can post here.')
+                : tx("The organization's administrator is still setting it up. You'll be able to post here soon.")}
+            </p>
+            {myRole === 'admin' && (
+              <Link to={`/org-admin/${id}`} className="inline-flex items-center mt-2 text-sm font-semibold text-navy underline underline-offset-2 min-h-[40px]">
+                {tx('Open the dashboard')} →
+              </Link>
+            )}
+          </div>
+        )}
         {activeTab === 'feed' && (
           <Feed
             orgId={id}
-            showCreatePost={isMember}
+            showCreatePost={isMember && openForPosts}
             emptyMessage={t('parish:org.no_member_posts', 'No member posts yet')}
             emptySubtext={isMember
               ? t('parish:org.no_member_posts_member', 'Announcements appear above. Share something with the other members here.')

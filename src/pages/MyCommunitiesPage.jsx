@@ -1,3 +1,5 @@
+import { tx } from '../utils/tx'
+import { safeImageUrl } from '../utils/validate'
 import ParishPicture from '../components/parish/ParishPicture'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -124,9 +126,18 @@ export default function MyCommunitiesPage() {
                        [o.city, o.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
               badges: [o.isAdmin && t('common:communities.admin', 'Admin')].filter(Boolean),
               manage: o.isAdmin ? `/org-admin/${o.id}` : null,
+              picture: safeImageUrl(o.logo_url) || null,
             }))}
             empty={{ text: t('common:communities.you_re_not_in_any_organizations', "You're not in any organizations yet."), to: '/organizations', action: t('common:communities.browse_organizations', 'Browse organizations') }}
           />
+
+          {!loading && orgs.length > 0 && (
+            <Link to="/organizations"
+              className="flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-2xl min-h-[52px] text-sm font-semibold text-navy hover:border-navy/40">
+              <MagnifyingGlassIcon className="w-4 h-4" aria-hidden="true" />
+              {tx('Find more organizations')}
+            </Link>
+          )}
         </div>
       </div>
     </div>

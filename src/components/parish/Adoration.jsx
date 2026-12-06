@@ -1,14 +1,15 @@
 import { tx } from '../../utils/tx'
 import { useState, useEffect, useCallback } from 'react'
 import { format, parseISO } from 'date-fns'
-import { SunIcon, MapPinIcon, TrashIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { SunIcon, MapPinIcon, TrashIcon, PlusIcon, MegaphoneIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../shared/Toast'
 import ConfirmDeleteButton from '../shared/ConfirmDeleteButton'
-import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { adorationDates, adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
 
-// Eucharistic adoration with holy hour sign-ups (migration 114).
+// Eucharistic adoration with holy hour sign-ups (migrations 114, 137).
+// Sign-ups are week by week: each is for one date (this week or next).
 // AdorationSignup: parishioners claim slots (parish page, Events tab).
 // AdorationAdmin:  the parish team creates schedules and sees who's coming.
 
@@ -36,27 +37,53 @@ function useAdoration(parishId, { withNames = false } = {}) {
       .order('weekday', { ascending: true }).order('start_time', { ascending: true })
     const list = (schedules ?? []).filter(s => !s.on_date || s.on_date >= today())
     const ids = list.map(s => s.id)
-    const key = (sid, i) => `${sid}:${i}`
+    const key = (sid, date, i) => `${sid}:${date}:${i}`
     let counts = {}, mine = new Set(), people = {}
     if (ids.length) {
       const [{ data: c }, { data: rows }] = await Promise.all([
         supabase.rpc('adoration_slot_counts', { p_schedule_ids: ids }),
         // RLS returns only the viewer's rows, or all of them for the parish team
-        supabase.from('adoration_signups').select('schedule_id, slot_index, user_id').in('schedule_id', ids),
+        supabase.from('adoration_signups').select('schedule_id, on_date, slot_index, user_id').in('schedule_id', ids).gte('on_date', today()),
       ])
-      counts = Object.fromEntries((c ?? []).map(r => [key(r.schedule_id, r.slot_index), r.taken]))
-      mine = new Set((rows ?? []).filter(r => r.user_id === user?.id).map(r => key(r.schedule_id, r.slot_index)))
+      counts = Object.fromEntries((c ?? []).map(r => [key(r.schedule_id, r.on_date, r.slot_index), r.taken]))
+      mine = new Set((rows ?? []).filter(r => r.user_id === user?.id).map(r => key(r.schedule_id, r.on_date, r.slot_index)))
       if (withNames && rows?.length) {
         const { data: profs } = await supabase.from('profiles').select('id, full_name').in('id', [...new Set(rows.map(r => r.user_id))])
         const names = Object.fromEntries((profs ?? []).map(p => [p.id, p.full_name]))
-        for (const r of rows) (people[key(r.schedule_id, r.slot_index)] ??= []).push(names[r.user_id] ?? 'Parishioner')
+        for (const r of rows) (people[key(r.schedule_id, r.on_date, r.slot_index)] ??= []).push(names[r.user_id] ?? 'Parishioner')
       }
     }
     setState({ loading: false, schedules: list, counts, mine, people })
   }, [parishId, user?.id, withNames])
 
   useEffect(() => { load().catch(() => setState(s => ({ ...s, loading: false }))) }, [load])
-  return { ...state, reload: load, key: (sid, i) => `${sid}:${i}` }
+  return { ...state, reload: load, key: (sid, date, i) => `${sid}:${date}:${i}` }
+}
+
+const dayLabel = (date) => format(parseISO(date), 'EEE, MMM d')
+
+// "This week · Fri, Dec 11" | "Next week · Fri, Dec 18"
+function WeekPicker({ s, value, onChange, dark = false }) {
+  const dates = adorationDates(s, today())
+  if (dates.length < 2) return null
+  return (
+    <div role="radiogroup" aria-label={tx('Which week')} className="grid grid-cols-2 gap-2 mb-3">
+      {dates.map((d, i) => (
+        <button key={d} type="button" role="radio" aria-checked={value === d} onClick={() => onChange(d)}
+          className={`rounded-xl border px-3 py-2 text-left min-h-[48px] ${value === d
+            ? 'border-navy bg-navy text-white' : dark ? 'border-gray-200 bg-white text-navy' : 'border-gray-200 text-navy hover:border-navy/40'}`}>
+          <span className="block text-xs font-semibold uppercase tracking-wide opacity-80">{i === 0 ? tx('This week') : tx('Next week')}</span>
+          <span className="block text-sm font-bold">{dayLabel(d)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function useWeek() {
+  const [picked, setPicked] = useState({})
+  const dateFor = (s) => picked[s.id] ?? adorationDates(s, today())[0]
+  return [dateFor, (s, d) => setPicked(p => ({ ...p, [s.id]: d }))]
 }
 
 // ── Parishioners ────────────────────────────────────────────
@@ -64,21 +91,20 @@ export function AdorationSignup({ parishId }) {
   const { user } = useAuth()
   const { loading, schedules, counts, mine, reload, key } = useAdoration(parishId)
   const [busy, setBusy] = useState(null)
+  const [dateFor, pickDate] = useWeek()
 
   if (loading || !schedules.length) return null
 
-  async function toggle(s, slot) {
-    const k = key(s.id, slot.index)
+  async function toggle(s, date, slot) {
+    const k = key(s.id, date, slot.index)
     setBusy(k)
     const res = mine.has(k)
-      ? await supabase.from('adoration_signups').delete().match({ schedule_id: s.id, slot_index: slot.index, user_id: user.id })
-      : await supabase.from('adoration_signups').insert({ schedule_id: s.id, slot_index: slot.index, user_id: user.id })
+      ? await supabase.from('adoration_signups').delete().match({ schedule_id: s.id, on_date: date, slot_index: slot.index, user_id: user.id })
+      : await supabase.from('adoration_signups').insert({ schedule_id: s.id, on_date: date, slot_index: slot.index, user_id: user.id })
     if (res.error) {
       toast.error(/full/i.test(res.error.message) ? tx('Sorry, that hour just filled up.') : tx('Could not update your sign-up. Please try again.'))
     } else if (!mine.has(k)) {
-      toast.success(s.weekday != null
-        ? tx("You're signed up for {{time}} every {{day}}.", { time: formatClock(slot.start), day: tx(WEEKDAYS[s.weekday]) })
-        : tx("You're signed up for {{time}} on {{day}}.", { time: formatClock(slot.start), day: format(parseISO(s.on_date), 'MMMM d') }))
+      toast.success(tx("You're signed up for {{time}} on {{day}}.", { time: formatClock(slot.start), day: format(parseISO(date), 'EEEE, MMMM d') }))
     }
     await reload()
     setBusy(null)
@@ -88,6 +114,7 @@ export function AdorationSignup({ parishId }) {
     <div className="px-4 pt-4 space-y-3">
       {schedules.map(s => {
         const slots = adorationSlots(s)
+        const date = dateFor(s)
         return (
           <section key={s.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="bg-navy px-4 py-3 flex items-start gap-3">
@@ -104,17 +131,18 @@ export function AdorationSignup({ parishId }) {
             </div>
             <div className="p-4">
               {s.notes && <p className="text-sm text-gray-600 mb-3 whitespace-pre-wrap">{s.notes}</p>}
+              <WeekPicker s={s} value={date} onChange={(d) => pickDate(s, d)} />
               <p className="text-xs text-gray-500 mb-2">
-                {s.weekday != null ? tx('Pick an hour to keep each week.') : tx('Pick a time to keep watch.')}{' '}{tx('Tap again to cancel.')}
+                {s.weekday != null ? tx('Sign up one week at a time: pick an hour for this date.') : tx('Pick a time to keep watch.')}{' '}{tx('Tap again to cancel.')}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {slots.map(slot => {
-                  const k = key(s.id, slot.index)
+                  const k = key(s.id, date, slot.index)
                   const taken = counts[k] ?? 0
                   const isMine = mine.has(k)
                   const full = !isMine && taken >= s.capacity
                   return (
-                    <button key={slot.index} type="button" disabled={full || busy === k} onClick={() => toggle(s, slot)}
+                    <button key={slot.index} type="button" disabled={full || busy === k} onClick={() => toggle(s, date, slot)}
                       aria-pressed={isMine}
                       aria-label={`${formatClock(slot.start)} – ${formatClock(slot.end)}, ${tx('{{taken}} of {{capacity}} signed up', { taken, capacity: s.capacity })}${isMine ? tx(', including you') : ''}`}
                       className={`min-h-[52px] rounded-xl border px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed ${
@@ -143,6 +171,7 @@ const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on
 export function AdorationAdmin({ parishId, onAnnounce }) {
   const { user } = useAuth()
   const { loading, schedules, counts, people, reload, key } = useAdoration(parishId, { withNames: true })
+  const [dateFor, pickDate] = useWeek()
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -167,7 +196,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
     })
     setSaving(false)
     if (error) { toast.error(tx('Could not save the schedule. Please try again.')); return }
-    toast.success(tx('Adoration schedule added. Parishioners can sign up on the parish page under Events.'))
+    toast.success(tx('Adoration schedule added. Tap "Notify the parish" to send everyone a notification.'))
     setForm(null)
     reload()
   }
@@ -187,7 +216,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-navy">{tx('Adoration')}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours. Parishioners sign up on the parish page under Events.')}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours. Parishioners sign up week by week on the parish page under Events, and "Notify the parish" sends everyone a notification.')}</p>
         </div>
         {!form && (
           <button type="button" onClick={() => setForm(EMPTY)}
@@ -273,7 +302,8 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
         </div>
       ) : schedules.map(s => {
         const slots = adorationSlots(s)
-        const empty = slots.filter(sl => !(counts[key(s.id, sl.index)] > 0)).length
+        const date = dateFor(s)
+        const empty = slots.filter(sl => !(counts[key(s.id, date, sl.index)] > 0)).length
         return (
           <section key={s.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-50 flex items-start gap-3">
@@ -281,7 +311,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                 <h3 className="font-bold text-navy text-sm">{s.title}</h3>
                 <p className="text-xs text-gray-500 mt-0.5">{when(s)}{s.location ? ` · ${s.location}` : ''}</p>
                 <p className={`text-xs mt-1 font-semibold ${empty ? 'text-amber-700' : 'text-green-700'}`}>
-                  {empty ? `${empty} of ${slots.length} slots have nobody yet` : 'Every slot is covered'}
+                  {dayLabel(date)}: {empty ? tx('{{empty}} of {{total}} slots have nobody yet', { empty, total: slots.length }) : tx('Every slot is covered')}
                 </p>
               </div>
               {onAnnounce && (
@@ -290,12 +320,14 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                   onClick={() => onAnnounce({
                     title: `Sign up for ${s.title}`,
                     body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
-                      + `Pick an hour to keep on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
+                      + (s.weekday != null ? `Sign up week by week: pick an hour for this week or next ` : `Pick an hour `)
+                      + `on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
                       + (s.notes ? `\n\n${s.notes}` : ''),
                   })}
-                  className="text-xs font-semibold text-navy border border-gray-200 rounded-lg px-3 min-h-[36px] hover:border-navy/40 flex-shrink-0"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-gold text-navy rounded-lg px-3 min-h-[40px] hover:bg-gold/90 flex-shrink-0"
                 >
-                  {tx('Announce')}
+                  <MegaphoneIcon className="w-4 h-4" aria-hidden="true" />
+                  {tx('Notify the parish')}
                 </button>
               )}
               <ConfirmDeleteButton
@@ -308,14 +340,15 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                 <TrashIcon className="w-5 h-5" aria-hidden="true" />
               </ConfirmDeleteButton>
             </div>
+            {s.weekday != null && <div className="px-4 pt-3"><WeekPicker s={s} value={date} onChange={(d) => pickDate(s, d)} /></div>}
             <ul className="divide-y divide-gray-50">
               {slots.map(sl => {
-                const names = people[key(s.id, sl.index)] ?? []
+                const names = people[key(s.id, date, sl.index)] ?? []
                 return (
                   <li key={sl.index} className="px-4 py-2 flex items-center gap-3 text-sm">
                     <span className="w-36 flex-shrink-0 text-gray-600">{formatClock(sl.start)} – {formatClock(sl.end)}</span>
                     <span className={`flex-1 min-w-0 truncate ${names.length ? 'text-navy' : 'text-amber-700'}`}>
-                      {names.length ? names.join(', ') : 'Nobody yet'}
+                      {names.length ? names.join(', ') : tx('Nobody yet')}
                     </span>
                     <span className="text-xs text-gray-500 flex-shrink-0">{names.length}/{s.capacity}</span>
                   </li>
