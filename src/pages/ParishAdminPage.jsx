@@ -34,7 +34,7 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { READ_EVENT } from '../hooks/useNotifications'
 import { supabase, authJsonHeaders } from '../lib/supabase'
 import { apiUrl, isNative, openExternal, canPurchaseInApp, canEnterCard } from '../lib/platform'
-import CardFromComputer from '../components/shared/CardFromComputer'
+import CardFromComputer, { PlanFromComputer } from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { checkEmail, checkUrl } from '../utils/validate'
 import { locateAddress } from '../lib/geocode'
@@ -1237,6 +1237,7 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
               </li>
             ))}
           </ul>
+          <PlanFromComputer kind="parish" className="mb-4" />
           {/* Restarting needs a card, which is only entered on a computer */}
           {returning && !canEnterCard() ? <CardFromComputer /> : <button
             onClick={handleStartTrial}

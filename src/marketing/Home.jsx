@@ -6,14 +6,15 @@ import { Reveal, RisingWords, Eyebrow, Ornament, Medallion, SectionHeading, Rose
 import { d, glowHandlers, reduceMotion, useParallax } from './motion'
 
 const CHIPS = [
-  ['church', 'Parish Feed'], ['book', 'Daily Readings'], ['sunrise', 'Morning Offering'], ['lamp', 'Examination'],
-  ['fellowship', 'Groups'], ['keys', 'Confession Tracker'], ['bell', 'Notifications'], ['candle', 'Prayer Requests'],
+  ['church', 'Parish Feed'], ['bell', 'Notifications'], ['clock', 'Mass & Confession Times'], ['scroll', 'Weekly Bulletin'],
+  ['calendar', 'Events & RSVP'], ['hourglass', 'Adoration Sign-ups'], ['book', 'Daily Readings'], ['fellowship', 'Groups'],
+  ['candle', 'Prayer Requests'], ['keys', 'Confession Tracker'],
 ]
 
 const LAYERS = [
-  { icon: 'church', numeral: 'I', title: 'Parish', desc: 'Announcements, events, Mass times, parish groups, and a community feed for your parish.' },
-  { icon: 'chalice', numeral: 'II', title: 'Faith', desc: 'Daily readings, saints, a private confession tracker, and prayer requests.' },
-  { icon: 'fellowship', numeral: 'III', title: 'Community', desc: 'Events with RSVP, groups, parish updates, and direct messages: the life of the parish, extended.' },
+  { icon: 'church', numeral: 'I', title: 'Parish', desc: 'Announcements, events, Mass and Confession times, the weekly bulletin, adoration sign-ups, and a community feed for your parish.' },
+  { icon: 'chalice', numeral: 'II', title: 'Faith', desc: 'Daily readings, saints, the Morning Offering, an examination of conscience, and a private confession tracker.' },
+  { icon: 'fellowship', numeral: 'III', title: 'Community', desc: 'Groups, Catholic organizations, prayer requests, and direct messages: the life of the parish, extended.' },
 ]
 
 const PROBLEMS = [
@@ -55,7 +56,7 @@ function Hero() {
           <GoldButton href={APP_URL} className="w-full sm:w-auto">Open the Free App</GoldButton>
           <GhostButton to="/parishes" LinkComp={Link} className="w-full sm:w-auto">Set Up Your Parish <Arrow /></GhostButton>
         </div>
-        <p className="fade-in text-white/40 text-sm mt-6 tracking-wide" style={d(0, 0, 1250)}>Works on any phone or computer · Free for every Catholic</p>
+        <p className="fade-in text-white/40 text-sm mt-6 tracking-wide" style={d(0, 0, 1250)}>The parish app for your phone · iPhone &amp; Android apps coming soon · Free for every Catholic</p>
       </div>
 
       <div className="relative mt-16 flex flex-wrap justify-center gap-2.5 max-w-3xl">
@@ -215,6 +216,34 @@ function PhoneShowcase() {
   )
 }
 
+/* The app is a phone app first: where to get it, honestly */
+function GetTheApp() {
+  return (
+    <section className="relative bg-navy py-24 px-6 overflow-hidden">
+      <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #E8D59A 1px, transparent 0)', backgroundSize: '28px 28px' }} />
+      <Reveal className="relative max-w-4xl mx-auto text-center">
+        <div className="rv flex justify-center"><Medallion name="phone" size="w-20 h-20" icon="w-10 h-10" /></div>
+        <h2 className="rv font-display font-semibold text-white text-4xl md:text-6xl leading-[1.05] mt-8" style={d(1)}>
+          Made for <span className="italic gilded">your phone.</span>
+        </h2>
+        <p className="rv text-white/65 text-lg leading-relaxed mt-6 max-w-2xl mx-auto" style={d(2)}>
+          inFold is a mobile app first. Apps for iPhone and Android are in testing now and coming soon to the App Store and
+          Google Play. You don&apos;t have to wait: open inFold in your phone&apos;s browser today and add it to your home screen.
+          It works on computers too, all with one account.
+        </p>
+        <div className="rv flex flex-wrap justify-center gap-3 mt-9" style={d(3)}>
+          {['iPhone · App Store', 'Android · Google Play'].map((l) => (
+            <span key={l} className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-white/[0.05] px-5 py-2.5 text-sm text-white/80">
+              {l}<span className="smallcaps text-[11px] text-gold">Coming soon</span>
+            </span>
+          ))}
+        </div>
+        <div className="rv mt-9" style={d(4)}><GoldButton href={APP_URL}>Open inFold on Your Phone</GoldButton></div>
+      </Reveal>
+    </section>
+  )
+}
+
 function ParishBand() {
   return (
     <section className="relative overflow-hidden py-24 px-6" style={{ background: 'linear-gradient(120deg, #B8973F 0%, #D9BC66 45%, #C9A84C 100%)' }}>
@@ -228,7 +257,8 @@ function ParishBand() {
             Keep your parishioners close <span className="italic">all week long.</span>
           </h2>
           <p className="rv text-navy/75 mt-4 max-w-lg text-lg" style={d(2)}>
-            Admin dashboard, push announcements, event RSVPs, and more. From $59 a month, with a 90-day free trial.
+            Announcements on parishioners&apos; phones, events and RSVPs, the bulletin, adoration sign-ups, and more. From $59 a month,
+            with a 90-day free trial and no card needed.
           </p>
         </div>
         <div className="rv flex-shrink-0" style={d(3)}>
@@ -287,6 +317,7 @@ export default function MarketingHome() {
       <Problem />
       <Layers />
       <PhoneShowcase />
+      <GetTheApp />
       <ParishBand />
       <Values />
       <FinalCta />

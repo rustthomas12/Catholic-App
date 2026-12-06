@@ -18,3 +18,26 @@ export default function CardFromComputer({ action = 'add a card', className = ''
     </p>
   )
 }
+
+/**
+ * On the plan screens (website only): plans are paid for on a computer.
+ * The free trial starts on any device with no card. Testers asked for this
+ * to be unmistakable. Never shown in the phone apps (store rules).
+ */
+export function PlanFromComputer({ kind = 'organization', className = '' }) {
+  if (isNative) return null
+  return (
+    <div role="note" className={`flex items-start gap-3 rounded-xl border border-navy/15 bg-navy/[0.04] p-3 text-left ${className}`}>
+      <ComputerDesktopIcon className="w-6 h-6 flex-shrink-0 text-navy" aria-hidden="true" />
+      <div className="text-sm text-gray-700">
+        <p className="font-bold text-navy">
+          {kind === 'parish' ? tx('Parish plans are paid for on a computer') : tx('Organization plans are paid for on a computer')}
+        </p>
+        <p className="mt-0.5">
+          {tx('You can start the free trial on any device, with no card. To keep the plan after the trial, sign in at')}{' '}
+          <strong>app.getinfold.app</strong>{' '}{tx('on a laptop or desktop computer and add a card under Billing. Cards can’t be added on a phone or tablet.')}
+        </p>
+      </div>
+    </div>
+  )
+}
