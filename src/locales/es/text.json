@@ -577,5 +577,9 @@
   "Adoration schedule added.": "Horario de adoración añadido.",
   "Upload this week's bulletin": "Sube el boletín de esta semana",
   "Parishioners can read it in the app, and they get a notification.": "Los feligreses pueden leerlo en la app y reciben una notificación.",
-  "To {{name}}": "Para {{name}}"
+  "To {{name}}": "Para {{name}}",
+  "Parish plans are paid for on a computer": "Los planes parroquiales se pagan desde una computadora",
+  "Organization plans are paid for on a computer": "Los planes de organización se pagan desde una computadora",
+  "You can start the free trial on any device, with no card. To keep the plan after the trial, sign in at": "Puedes empezar la prueba gratuita en cualquier dispositivo, sin tarjeta. Para mantener el plan después de la prueba, inicia sesión en",
+  "on a laptop or desktop computer and add a card under Billing. Cards can’t be added on a phone or tablet.": "desde una computadora portátil o de escritorio y añade una tarjeta en Facturación. No se pueden añadir tarjetas desde un teléfono o tableta."
 }

@@ -30,7 +30,7 @@ import { format, parseISO } from 'date-fns'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { supabase, authJsonHeaders } from '../lib/supabase'
 import { apiUrl, openExternal, publicOrigin, canPurchaseInApp, canEnterCard, isNative } from '../lib/platform'
-import CardFromComputer from '../components/shared/CardFromComputer'
+import CardFromComputer, { PlanFromComputer } from '../components/shared/CardFromComputer'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
 import { toast } from '../components/shared/Toast'
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton'
@@ -210,6 +210,7 @@ function SubscriptionPrompt({ onBilling, subscription }) {
           ? 'Restart your plan to use member management, events, announcements, and more again.'
           : 'Start your free 90-day trial to access member management, events, announcements, and more. No card needed.'}
       </p>
+      <PlanFromComputer className="max-w-sm mx-auto mb-6" />
       <button onClick={onBilling}
         className="bg-navy text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-navy/90 transition-colors">
         {subscription?.status === 'canceled' ? 'Go to Billing →' : 'Start Free Trial →'}
@@ -1477,6 +1478,7 @@ function BillingTab({ org, orgId, user, subscription, setSubscription, memberCou
               : `You currently have ${memberCount} member${memberCount !== 1 ? 's' : ''}.`}
           </p>
 
+          <PlanFromComputer className="mb-4" />
           {selectedTier === 'national_network' ? (
             <a href="mailto:info@getinfold.app?subject=National Network inquiry"
               className="block w-full text-center bg-purple-600 text-white font-bold py-3 rounded-xl text-sm hover:bg-purple-700 transition-colors">

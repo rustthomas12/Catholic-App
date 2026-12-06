@@ -11,9 +11,11 @@ const FEATURES = [
     items: [
       { icon: 'herald', title: 'Parish Feed', desc: 'Announcements, posts, and updates from your parish.' },
       { icon: 'calendar', title: 'Events & RSVP', desc: 'See upcoming parish events, RSVP with one tap, and get reminders.' },
-      { icon: 'clock', title: 'Mass Times', desc: 'An always up-to-date Mass schedule for your parish, viewable by any follower.' },
+      { icon: 'clock', title: 'Mass & Confession Times', desc: "Your parish's Mass and Confession schedule, one tap from the top of the parish page, kept up to date by the parish." },
+      { icon: 'scroll', title: 'Weekly Bulletin', desc: "Read this week's bulletin right in the app, with a notification when the new one is posted." },
+      { icon: 'hourglass', title: 'Adoration Sign-ups', desc: 'Pick an hour of adoration for this week or next, and cancel with a tap. Slots open fresh every week.' },
       { icon: 'bell', title: 'Push Notifications', desc: 'Notifications for announcements and events, delivered to your phone.' },
-      { icon: 'church', title: 'Parish Directory', desc: 'Find your parish among the 558 Massachusetts parishes in the directory.' },
+      { icon: 'church', title: 'Parish Directory', desc: 'Find your parish by name, city, or ZIP code, or join in seconds with its parish code or QR code.' },
       { icon: 'links', title: 'Parish Clusters', desc: 'Multiple parishes under one pastoral name (e.g. Carlo Acutis Parish), shown together.' },
     ],
   },
@@ -22,7 +24,7 @@ const FEATURES = [
     blurb: 'The friendships of parish life, carried through the week.',
     items: [
       { icon: 'fellowship', title: 'Groups', desc: "Public or private groups linked to your parish or organization: men's group, young adults, prayer circles." },
-      { icon: 'temple', title: 'Organizations', desc: 'Catholic organizations, such as councils, ministries, and apostolates, can have their own page and members alongside your parish.' },
+      { icon: 'temple', title: 'Organizations', desc: 'Catholic organizations, such as councils, ministries, and apostolates, have their own page, members, announcements, and events alongside your parish.' },
       { icon: 'letter', title: 'Direct Messages', desc: 'Message any parishioner or organization member directly. No Facebook required.' },
       { icon: 'candle', title: 'Prayer Intentions', desc: 'Share intentions with your community. Tap "I\'ll pray" to intercede for others.' },
       { icon: 'quill', title: 'Parish Contact', desc: 'Send a message to your parish office from within the app.' },
@@ -47,7 +49,10 @@ const FEATURES = [
       { icon: 'ledger', title: 'Admin Dashboard', desc: 'A full parish dashboard: parishioners, posts, events, messages, and billing.' },
       { icon: 'register', title: 'Parishioner List', desc: 'See who follows your parish with name, vocation, and join date. Export to CSV.' },
       { icon: 'megaphone', title: 'Announcements', desc: 'Announcements reach every follower directly, with no algorithm in the way.' },
-      { icon: 'calendar', title: 'Event Management', desc: 'Create events, track RSVPs, and view attendee breakdowns.' },
+      { icon: 'calendar', title: 'Event Management', desc: "Create events, see who's going, and remind people who haven't answered with one tap." },
+      { icon: 'scroll', title: 'Bulletin Upload', desc: 'Upload the weekly bulletin as a PDF. Parishioners get a notification and read it in the app.' },
+      { icon: 'hourglass', title: 'Adoration Schedules', desc: "Set up holy hours, see who's coming each week, and notify the parish in one tap." },
+      { icon: 'links', title: 'Parish Code & QR', desc: 'Print your QR code in the bulletin or share the link, and parishioners join in seconds.' },
       { icon: 'hourglass', title: 'Scheduled Posts', desc: 'Write posts in advance and schedule them to publish automatically.' },
       { icon: 'spires', title: 'Multi-Parish Clergy', desc: 'Pastors serving several parishes can be admin of each one.' },
     ],
@@ -56,7 +61,7 @@ const FEATURES = [
     id: 'platform', numeral: 'V', category: 'Platform',
     blurb: 'Quietly well made, on every device.',
     items: [
-      { icon: 'phone', title: 'Every Device', desc: 'Works in the browser on iPhone, Android, and computers, all from one account. App Store and Google Play apps are on the way.' },
+      { icon: 'phone', title: 'Made for Your Phone', desc: "A mobile app first. iPhone and Android apps are coming soon to the App Store and Google Play. Until then, open it in your phone's browser and add it to your home screen. Works on computers too, with one account." },
       { icon: 'orb', title: 'Bilingual (EN/ES)', desc: 'The app in Spanish too, for the more than one in three US Catholics who are Hispanic. Scripture readings are in English for now.' },
       { icon: 'shield', title: 'Private & Secure', desc: 'No ads. No data sold. Your content is only visible to the right community.' },
       { icon: 'flame', title: 'Real-Time', desc: 'Chat, notifications, and feeds update the moment something happens.' },
@@ -102,7 +107,7 @@ export default function FeaturesPage() {
         eyebrow="Everything in One App"
         title="Everything your parish needs"
         accent="through the week."
-        sub="Every feature is free for individual Catholics. Parishes subscribe to unlock the admin tools."
+        sub="Every feature is free for individual Catholics, on your phone or your computer. Parishes and organizations subscribe to unlock the admin tools."
       >
         <GoldButton href={APP_URL}>Try It Free</GoldButton>
       </PageHero>
