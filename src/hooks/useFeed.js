@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth.jsx'
 import { watchNewPosts, isHiddenRow } from '../lib/postLive'
-import { getMyMemberships } from '../lib/myMemberships'
+import { getMyMemberships, onMembershipsChanged } from '../lib/myMemberships'
 
 const DEFAULT_PAGE_SIZE = 20
 const FEED_TTL   = 3  * 60 * 1000  // 3 min: fresh enough to skip a foreground refresh
@@ -33,6 +33,18 @@ export function clearFeedCaches() {
     toRemove.forEach(k => localStorage.removeItem(k))
   } catch { /* ignore */ }
 }
+
+// Joining an organization (or anything) and posting right away: the post
+// didn't reach your home feed for up to 10 minutes (testers)
+onMembershipsChanged(() => {
+  _graphCache.clear()
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i)
+      if (key?.startsWith('parish_graph_')) localStorage.removeItem(key)
+    }
+  } catch { /* ignore */ }
+})
 
 function getFeedKey(userId, filter, parishId, groupId, orgId) {
   return `${userId}-${filter}-${parishId}-${groupId}-${orgId}`

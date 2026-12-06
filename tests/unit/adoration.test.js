@@ -51,3 +51,19 @@ describe('window helpers', () => {
     expect(validWindow('10:00', '')).toBe(false)
   })
 })
+
+describe('adorationDates (week by week)', () => {
+  it('a weekly schedule offers this week and next', async () => {
+    const { adorationDates } = await import('../../src/utils/adoration.js')
+    // Saturday Dec 5 2026; Friday schedule → Dec 11 and Dec 18
+    expect(adorationDates({ weekday: 5, on_date: null }, '2026-12-05')).toEqual(['2026-12-11', '2026-12-18'])
+    // On the day itself, today counts as this week
+    expect(adorationDates({ weekday: 6, on_date: null }, '2026-12-05')).toEqual(['2026-12-05', '2026-12-12'])
+    // Across a month end
+    expect(adorationDates({ weekday: 4, on_date: null }, '2026-12-30')).toEqual(['2026-12-31', '2027-01-07'])
+  })
+  it('a one-time schedule offers only its date', async () => {
+    const { adorationDates } = await import('../../src/utils/adoration.js')
+    expect(adorationDates({ weekday: null, on_date: '2026-12-25' }, '2026-12-05')).toEqual(['2026-12-25'])
+  })
+})

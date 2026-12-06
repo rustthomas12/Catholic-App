@@ -400,18 +400,20 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
 
   useEffect(() => {
     async function load() {
-      const [followRes, postRes, eventRes, msgRes] = await Promise.all([
+      const [followRes, postRes, eventRes, msgRes, bulRes] = await Promise.all([
         // Same count as the parish page; leaves out deleted accounts (083)
         supabase.rpc('parish_follower_counts', { p_parish_ids: [parishId] }),
         supabase.from('posts').select('id', { count: 'exact', head: true }).eq('parish_id', parishId).is('deleted_at', null).eq('is_removed', false),
         supabase.from('events').select('id', { count: 'exact', head: true }).eq('parish_id', parishId),
         supabase.from('parish_messages').select('id', { count: 'exact', head: true }).eq('parish_id', parishId).eq('is_read', false),
+        supabase.from('parish_bulletins').select('id', { count: 'exact', head: true }).eq('parish_id', parishId),
       ])
       setStats({
         followers: Number(followRes.data?.[0]?.followers ?? 0),
         posts: postRes.count ?? 0,
         events: eventRes.count ?? 0,
         unreadMessages: msgRes.count ?? 0,
+        bulletins: bulRes.count ?? 0,
       })
       setLoading(false)
     }

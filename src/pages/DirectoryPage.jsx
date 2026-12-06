@@ -254,25 +254,30 @@ export default function DirectoryPage() {
         <TopBar variant="navy" title={t('parish.directory_title')} />
         <div className="bg-navy px-4 pt-1 pb-5">
 
-          {/* Search bar */}
-          <div className="relative">
+          {/* Search bar: Enter or the keyboard's Search key jumps to the results */}
+          <form role="search" className="relative" onSubmit={(e) => {
+            e.preventDefault()
+            e.currentTarget.querySelector('input')?.blur()
+            setTimeout(() => document.getElementById('search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+          }}>
             <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('parish.search_short', 'Search by name or diocese...')}
               className="w-full bg-white pl-10 pr-10 py-3 rounded-xl text-sm text-navy placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold"
             />
             {query && (
-              <button aria-label={t('parish.clear_search', 'Clear search')}
+              <button type="button" aria-label={t('parish.clear_search', 'Clear search')}
                 onClick={clearQuery}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600 p-1"
               >
                 <XMarkIcon className="w-4 h-4" />
               </button>
             )}
-          </div>
+          </form>
 
           {/* City / ZIP + State row */}
           <div className="grid grid-cols-2 gap-2 mt-2">
@@ -521,7 +526,7 @@ export default function DirectoryPage() {
 
           {/* ── Search results ── */}
           {isSearching && (
-            <section>
+            <section id="search-results" className="scroll-mt-20">
               {/* Geo-based results when city/zip was entered and geocoded */}
               {geocodedLocation ? (
                 <>
