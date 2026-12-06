@@ -20,6 +20,7 @@ export default function SetupChecklist({ parishId, parish, stats, setActiveTab, 
     { key: 'confession', label: tx('Add Confession times'), hint: tx('Shown under Mass times on your parish page.'), done: has(parish?.confession_times), go: () => setActiveTab('masstimes') },
     { key: 'welcome', label: tx('Write a welcome message'), hint: tx('New parishioners see it when they join.'), done: has(parish?.welcome_message), go: () => setActiveTab('settings') },
     { key: 'post', label: tx('Post your first announcement'), hint: tx("So the feed isn't empty when people arrive."), done: (stats?.posts ?? 0) > 0, go: () => setActiveTab('announcements') },
+    { key: 'bulletin', label: tx('Upload this week\'s bulletin'), hint: tx('Parishioners can read it in the app, and they get a notification.'), done: (stats?.bulletins ?? 0) > 0, go: () => setActiveTab('bulletin') },
     { key: 'invite', label: tx('Invite your parishioners'), hint: tx('Print the QR code for the bulletin, or share the link.'), done: shared || (stats?.followers ?? 0) >= 5, go: onInvite },
   ]
   const doneCount = steps.filter(s => s.done).length

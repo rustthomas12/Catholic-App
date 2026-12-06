@@ -12,9 +12,10 @@ import PostCard from './PostCard'
  * 101). parishId = one parish (parish page); null = home + followed parishes
  * (Home feed). A card counts as seen once it's been on screen a moment (see
  * PostCard / lib/postSeen); it stays for this visit and is gone next time.
- * The same posts also stay in the timeline below. Not ranked: newest first.
+ * The feed below leaves them out while they're pinned here, so an
+ * announcement isn't shown twice (testers). Not ranked: newest first.
  */
-export default function FromTheParish({ parishId = null, onReady }) {
+export default function FromTheParish({ parishId = null, onReady, onPosts }) {
   const { t } = useTranslation('feed')
   const { user } = useAuth()
   const [posts, setPosts] = useState([])
@@ -31,7 +32,9 @@ export default function FromTheParish({ parishId = null, onReady }) {
       .then(({ data, ids }) => {
         if (cancelled) return
         const order = new Map(ids.map((id, i) => [id, i]))
-        setPosts(data.map((r) => normalisePost(r, user.id)).sort((a, b) => order.get(a.id) - order.get(b.id)))
+        const list = data.map((r) => normalisePost(r, user.id)).sort((a, b) => order.get(a.id) - order.get(b.id))
+        setPosts(list)
+        onPosts?.(list.map((p) => p.id))
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) onReady?.() })

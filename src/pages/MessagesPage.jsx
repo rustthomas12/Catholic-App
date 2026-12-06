@@ -6,6 +6,8 @@ import { mergeThread, OLDER_PAGE } from '../utils/thread'
 import TopBar, { TopBarAction } from '../components/shared/TopBar'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { BuildingLibraryIcon } from '@heroicons/react/24/outline'
+import { tx } from '../utils/tx'
 import {
   PaperAirplaneIcon,
   ArrowLeftIcon,
@@ -155,7 +157,7 @@ function useMessages(userId, partnerId, onRead) {
     // The newest 100 messages, oldest first
     const fetchThread = () => supabase
       .from('direct_messages')
-      .select('id, sender_id, recipient_id, content, is_read, created_at')
+      .select('id, sender_id, recipient_id, content, is_read, created_at, org_id, parish_id')
       .or(
         `and(sender_id.eq.${userId},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${userId})`
       )
@@ -257,11 +259,31 @@ function useMessages(userId, partnerId, onRead) {
     return run
   }, [userId, partnerId, profile?.full_name])
 
+  // Messages sent through an organization's or parish's Contact button:
+  // name it on the message, so the admin knows who it was written to
+  const [placeNames, setPlaceNames] = useState({})
+  const orgKey = [...new Set(messages.map(m => m.org_id).filter(Boolean))].sort().join(',')
+  const parishKey = [...new Set(messages.map(m => m.parish_id).filter(Boolean))].sort().join(',')
+  useEffect(() => {
+    if (!orgKey && !parishKey) return
+    let cancelled = false
+    Promise.all([
+      orgKey ? supabase.from('organizations').select('id, name').in('id', orgKey.split(',')) : { data: [] },
+      parishKey ? supabase.from('parishes').select('id, name').in('id', parishKey.split(',')) : { data: [] },
+    ]).then(([o, p]) => {
+      if (cancelled) return
+      const names = {}
+      for (const r of [...(o.data ?? []), ...(p.data ?? [])]) names[r.id] = r.name
+      setPlaceNames(names)
+    })
+    return () => { cancelled = true }
+  }, [orgKey, parishKey])
+
   const oldest = messages[0]?.created_at
   const loadOlder = useCallback(async () => {
     const { data, error } = await supabase
       .from('direct_messages')
-      .select('id, sender_id, recipient_id, content, is_read, created_at')
+      .select('id, sender_id, recipient_id, content, is_read, created_at, org_id, parish_id')
       .or(`and(sender_id.eq.${userId},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${userId})`)
       .lt('created_at', oldest)
       .order('created_at', { ascending: false })
@@ -272,7 +294,7 @@ function useMessages(userId, partnerId, onRead) {
     return {}
   }, [userId, partnerId, oldest])
 
-  return { messages, loading, send, hasOlder, loadOlder }
+  return { messages, loading, send, hasOlder, loadOlder, placeNames }
 }
 
 // ── NewConversationModal ───────────────────────────────────
@@ -346,7 +368,7 @@ function NewConversationModal({ userId, onSelect, onClose }) {
 // ── ConversationView ───────────────────────────────────────
 function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraft = '' }) {
   const { t } = useTranslation()
-  const { messages, loading, send, hasOlder, loadOlder } = useMessages(userId, partner.id, onRead)
+  const { messages, loading, send, hasOlder, loadOlder, placeNames } = useMessages(userId, partner.id, onRead)
   const [draft, setDraft] = useState(initialDraft)
   const bottomRef = useRef(null)
   const listRef = useRef(null)
@@ -480,6 +502,12 @@ function ConversationView({ userId, partner, onBack, onRead, onSent, initialDraf
               <div className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${
                 isMine ? 'bg-navy text-white rounded-br-sm' : 'bg-white text-navy border border-gray-100 rounded-bl-sm'
               }`}>
+                {placeNames[msg.org_id || msg.parish_id] && (
+                  <p className={`flex items-center gap-1 text-[11px] font-semibold mb-1 ${isMine ? 'text-gold' : 'text-gold-deep'}`}>
+                    <BuildingLibraryIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                    {tx('To {{name}}', { name: placeNames[msg.org_id || msg.parish_id] })}
+                  </p>
+                )}
                 <p className="whitespace-pre-wrap break-words"><LinkedText className={isMine ? 'text-white' : 'text-blue-700'}>{msg.content}</LinkedText></p>
                 <p className={`text-[10px] mt-1 ${isMine ? 'text-white/75 text-right' : 'text-gray-500'}`}>
                   {messageTime(msg.created_at)}

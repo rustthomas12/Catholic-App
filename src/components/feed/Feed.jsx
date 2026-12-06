@@ -104,6 +104,8 @@ export default function Feed({
   const showStrip = !groupId && !orgId && !userId && (parishId ? filter === 'all' : (filter === 'all' || filter === 'parish'))
   const showComing = filter === 'all' && !parishId && !groupId && !orgId && !userId
   const [stripDone, setStripDone] = useState(false)
+  // Posts pinned in "From the parish" aren't repeated in the timeline
+  const [pinnedIds, setPinnedIds] = useState(() => new Set())
   const [comingDone, setComingDone] = useState(false)
   const [waitedEnough, setWaitedEnough] = useState(false)
   const [revealed, setRevealed] = useState(false)
@@ -175,7 +177,7 @@ export default function Feed({
 
       {/* Unseen announcements and featured posts: Home (home + followed
           parishes) and a parish's own feed */}
-      {showStrip && <FromTheParish parishId={parishId} onReady={() => setStripDone(true)} />}
+      {showStrip && <FromTheParish parishId={parishId} onReady={() => setStripDone(true)} onPosts={(ids) => setPinnedIds(new Set(ids))} />}
 
       {/* Next few events, on the main Home feed only */}
       {showComing && <ComingUp onSeeAll={onSeeAllEvents} onReady={() => setComingDone(true)} />}
@@ -210,7 +212,7 @@ export default function Feed({
       )}
 
       {/* Posts list */}
-      {feed.posts.map((post) => (
+      {feed.posts.filter((post) => !pinnedIds.has(post.id)).map((post) => (
         <div key={post.id} ref={post.id === justPosted ? justPostedRef : undefined}
           className={`relative after:absolute after:inset-0 after:pointer-events-none after:ring-inset after:ring-gold after:transition-shadow after:duration-700 md:after:rounded-xl ${post.id === justPosted ? 'after:ring-4' : 'after:ring-0'}`}>
           <PostCard post={post} onDelete={handleDelete} showSource />

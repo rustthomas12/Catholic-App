@@ -57,10 +57,12 @@ export default function ParishCard({
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
       {/* Navy header */}
       <div className="bg-navy px-4 py-3.5 flex items-start justify-between gap-3">
-        {parish.avatar_url && <ParishPicture src={parish.avatar_url} className="w-11 h-11 rounded-xl" />}
+        {/* The whole top of the card opens the parish too, not only "View parish" */}
+        <Link to={`/parish/${parish.id}`} className="flex-1 min-w-0 flex items-start gap-3 group">
+        {parish.avatar_url && <ParishPicture src={parish.avatar_url} className="w-11 h-11 rounded-xl flex-shrink-0" />}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className="text-white font-bold text-sm leading-snug">
+            <h3 className="text-white font-bold text-sm leading-snug group-hover:underline">
               {parish.name}
             </h3>
             {parish.is_official && (
@@ -72,6 +74,7 @@ export default function ParishCard({
             {parish.diocese ? ` · ${parish.diocese}` : ''}
           </p>
         </div>
+        </Link>
 
         {onFollow && (
           <button

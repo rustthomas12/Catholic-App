@@ -165,6 +165,17 @@ export function AdorationSignup({ parishId }) {
   )
 }
 
+// The ready-to-send announcement for a schedule
+function announcement(s) {
+  return {
+    title: `Sign up for ${s.title}`,
+    body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
+      + (s.weekday != null ? `Sign up week by week: pick an hour for this week or next ` : `Pick an hour `)
+      + `on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
+      + (s.notes ? `\n\n${s.notes}` : ''),
+  }
+}
+
 // ── Parish team ─────────────────────────────────────────────
 const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }
 
@@ -181,7 +192,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
     if (!validWindow(form.start_time, form.end_time)) { toast.error(tx("The start and end times can't be the same.")); return }
     if (form.kind === 'once' && (!form.on_date || form.on_date < today())) { toast.error(tx('Pick a date from today on.')); return }
     setSaving(true)
-    const { error } = await supabase.from('adoration_schedules').insert({
+    const { data: added, error } = await supabase.from('adoration_schedules').insert({
       parish_id: parishId,
       title: form.title.trim() || 'Eucharistic Adoration',
       weekday: form.kind === 'weekly' ? Number(form.weekday) : null,
@@ -193,12 +204,17 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
       location: form.location.trim() || null,
       notes: form.notes.trim() || null,
       created_by: user?.id,
-    })
+    }).select().single()
     setSaving(false)
     if (error) { toast.error(tx('Could not save the schedule. Please try again.')); return }
-    toast.success(tx('Adoration schedule added. Tap "Notify the parish" to send everyone a notification.'))
     setForm(null)
     reload()
+    // Straight to the announcement, filled in: one tap on Send notifies
+    // everyone (testers set up adoration and expected the parish to hear)
+    if (onAnnounce && added) {
+      toast.success(tx('Schedule added. Check the announcement and tap Send to notify the parish.'))
+      onAnnounce(announcement(added))
+    } else toast.success(tx('Adoration schedule added.'))
   }
 
   async function remove(s) {
@@ -317,13 +333,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
               {onAnnounce && (
                 <button
                   type="button"
-                  onClick={() => onAnnounce({
-                    title: `Sign up for ${s.title}`,
-                    body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
-                      + (s.weekday != null ? `Sign up week by week: pick an hour for this week or next ` : `Pick an hour `)
-                      + `on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
-                      + (s.notes ? `\n\n${s.notes}` : ''),
-                  })}
+                  onClick={() => onAnnounce(announcement(s))}
                   className="flex items-center gap-1.5 text-xs font-bold bg-gold text-navy rounded-lg px-3 min-h-[40px] hover:bg-gold/90 flex-shrink-0"
                 >
                   <MegaphoneIcon className="w-4 h-4" aria-hidden="true" />

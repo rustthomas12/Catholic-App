@@ -227,7 +227,7 @@ export function clearParishCaches() {
 }
 
 export function useFollowedParishes() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
 
   const cachedForUser = _followedCache?.userId === user?.id
 
@@ -246,11 +246,17 @@ export function useFollowedParishes() {
       return
     }
 
-    if (_followedCache?.userId === user.id) {
+    // A list missing your home parish is out of date (fetched while signing
+    // in, or before you joined): fetch it again rather than keep it until
+    // the app restarts (a tester's parish vanished from My Parishes)
+    const homeId = profile?.parish_id
+    const stale = homeId && _followedCache && !_followedCache.parishes.some(p => p.id === homeId)
+    if (_followedCache?.userId === user.id && !stale) {
       setParishes(_followedCache.parishes)
       setLoading(false)
       return
     }
+    if (stale) _followedCache = null
 
     if (!_followedPromise) {
       _followedPromise = supabase
@@ -259,7 +265,9 @@ export function useFollowedParishes() {
         .eq('user_id', user.id)
         .then(({ data }) => {
           const result = (data ?? []).map((d) => d.parish).filter(Boolean)
-          _followedCache = { parishes: result, userId: user.id }
+          // An empty answer isn't kept: it's often a request made before
+          // sign-in finished
+          _followedCache = result.length ? { parishes: result, userId: user.id } : null
           _followedPromise = null
           return result
         })
@@ -273,7 +281,7 @@ export function useFollowedParishes() {
       setParishes(result)
       setLoading(false)
     })
-  }, [user?.id, version]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.parish_id, version]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { parishes, loading }
 }

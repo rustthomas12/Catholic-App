@@ -572,5 +572,10 @@
   "Start the free trial in your organization dashboard. Then members can post here.": "Inicia la prueba gratuita en el panel de tu organización. Después los miembros podrán publicar aquí.",
   "The organization's administrator is still setting it up. You'll be able to post here soon.": "El administrador de la organización aún la está configurando. Pronto podrás publicar aquí.",
   "Open the dashboard": "Abrir el panel",
-  "Find more organizations": "Buscar más organizaciones"
+  "Find more organizations": "Buscar más organizaciones",
+  "Schedule added. Check the announcement and tap Send to notify the parish.": "Horario añadido. Revisa el anuncio y toca Enviar para avisar a la parroquia.",
+  "Adoration schedule added.": "Horario de adoración añadido.",
+  "Upload this week's bulletin": "Sube el boletín de esta semana",
+  "Parishioners can read it in the app, and they get a notification.": "Los feligreses pueden leerlo en la app y reciben una notificación.",
+  "To {{name}}": "Para {{name}}"
 }
