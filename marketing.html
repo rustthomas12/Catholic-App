@@ -21,6 +21,19 @@
       /* First paint: the hero's colour, before any CSS file arrives */
       html, body { margin: 0; background: #0E1830; }
     </style>
+    <script>
+      // First visit to the home page this session: play the church-doors
+      // intro (Home.jsx). Decided here, before the first paint, so the doors
+      // never flash for anyone else. Add ?intro to the address to see it again.
+      try {
+        var q = location.search.indexOf('intro') > -1
+        if (location.pathname === '/' && (q || !sessionStorage.getItem('infold-intro')) &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.setAttribute('data-intro', '')
+          sessionStorage.setItem('infold-intro', '1')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

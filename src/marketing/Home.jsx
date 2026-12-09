@@ -6,11 +6,52 @@ import Trinity from './Trinity'
 import { Reveal, RisingWords, Eyebrow, Medallion, SectionHeading, RoseWindow, Motes, GoldButton, GhostButton, Arrow } from './ui'
 import { d, reduceMotion, useParallax } from './motion'
 
+/* One carved door. The left door is drawn here; the right one is its mirror,
+   so the arch and the cross meet at the seam. */
+function DoorArt() {
+  return (
+    <svg viewBox="0 0 360 1000" preserveAspectRatio="xMaxYMid meet" fill="none" stroke="#C9A84C" strokeOpacity=".5" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M70 760V300C70 190 210 120 352 96" />
+      <path d="M100 740V310C100 215 220 158 352 136" strokeOpacity=".3" />
+      <path d="M70 800H352M70 940H352M70 800V940" />
+      <path d="M100 828H352M100 912H352M100 828V912" strokeOpacity=".3" />
+      <circle cx="318" cy="560" r="20" />
+      <g fill="#C9A84C" fillOpacity=".85" stroke="none">
+        <circle cx="318" cy="537" r="4" />
+        <rect x="296" y="260" width="64" height="9" />
+        <rect x="353" y="196" width="7" height="200" />
+      </g>
+    </svg>
+  )
+}
+
+/* First visit only: church doors part, light spills out, and the hero rises.
+   marketing.html decides before the first paint (html[data-intro]); this
+   clears the mark once everything has arrived, so later visits to Home
+   within the same session go straight in. */
+function Doors() {
+  useEffect(() => {
+    const html = document.documentElement
+    if (!html.hasAttribute('data-intro')) return undefined
+    const t = setTimeout(() => html.removeAttribute('data-intro'), 4600)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div className="doors" aria-hidden="true">
+      <div className="door-light" />
+      <div className="door door-l"><DoorArt /></div>
+      <div className="door door-r"><DoorArt /></div>
+      <div className="door-seam" />
+    </div>
+  )
+}
+
 function Hero() {
   const roseRef = useRef(null)
   useParallax(roseRef, 0.3)
   return (
-    <section className="relative min-h-[100svh] flex flex-col items-center justify-center text-center px-6 pt-32 pb-24 overflow-hidden bg-navy-deep">
+    <section className="hero-intro relative min-h-[100svh] flex flex-col items-center justify-center text-center px-6 pt-32 pb-24 overflow-hidden bg-navy-deep">
+      <Doors />
       <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 70% at 50% 38%, #26406f 0%, #18284f 42%, #0E1830 100%)' }} />
       <div className="rays absolute inset-0" />
       <div ref={roseRef} className="absolute inset-0 flex items-center justify-center pointer-events-none">
