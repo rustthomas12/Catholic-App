@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import MarketingLayout, { APP_URL } from './MarketingLayout'
+import MarketingLayout from './MarketingLayout'
 import { toast } from '../components/shared/Toast'
 import Emblem from './Emblem'
 import { Reveal, Medallion, PageHero } from './ui'
@@ -13,13 +12,6 @@ const REASONS = [
   'I have a feature request',
   'Press / media inquiry',
   'General question',
-]
-
-const QUICK_LINKS = [
-  { label: 'Set up your parish', to: '/parishes' },
-  { label: 'See all features', to: '/features' },
-  { label: 'Create a free account', href: `${APP_URL}/signup` },
-  { label: 'Privacy Policy', href: `${APP_URL}/privacy` },
 ]
 
 export default function ContactPage() {
@@ -64,24 +56,8 @@ export default function ContactPage() {
               </div>
             </a>
 
-            <div className="rv rounded-2xl bg-white border border-navy/[0.07] p-6 shadow-[0_14px_40px_-30px_rgba(27,42,74,.35)]" style={d(1)}>
-              <p className="smallcaps text-[15px] text-gold-deep mb-3">Quick links</p>
-              {QUICK_LINKS.map((l) => {
-                const cls = 'group flex items-center justify-between py-2.5 text-navy/80 hover:text-navy border-b border-navy/[0.06] last:border-0'
-                const inner = (
-                  <>
-                    <span>{l.label}</span>
-                    <span className="text-gold transition-transform duration-500 group-hover:translate-x-1">→</span>
-                  </>
-                )
-                return l.to
-                  ? <Link key={l.label} to={l.to} className={cls}>{inner}</Link>
-                  : <a key={l.label} href={l.href} className={cls}>{inner}</a>
-              })}
-            </div>
-
-            <div className="rv rounded-2xl bg-navy-deep p-6 flex items-center gap-4" style={d(2)}>
-              <span className="emb-draw text-gold" style={d(2)}><Emblem name="hourglass" className="w-8 h-8" /></span>
+            <div className="rv rounded-2xl bg-navy-deep p-6 flex items-center gap-4" style={d(1)}>
+              <span className="emb-draw text-gold" style={d(1)}><Emblem name="hourglass" className="w-8 h-8" /></span>
               <div>
                 <p className="text-white font-display text-xl font-semibold">Response time</p>
                 <p className="text-white/55 text-sm">We usually reply within 1–2 business days.</p>
