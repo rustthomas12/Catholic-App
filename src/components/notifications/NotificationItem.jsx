@@ -46,6 +46,7 @@ function TypeIcon({ type, message }) {
   if (type === 'post_flagged' || type === 'parish_post_flagged') return <ShieldExclamationIcon className={`${base} text-red-500`} />
   if (type === 'parish_moderator') return <ShieldCheckIcon className={`${base} text-gold`} />
   if (type === 'new_parish_member') return <UserPlusIcon className={`${base} text-gold`} />
+  if (type === 'parish_weekly') return <ClipboardDocumentCheckIcon className={`${base} text-gold`} />
   if (type === 'group_post' || type === 'group_leader_post') return <DocumentTextIcon className={`${base} text-navy`} />
   if (type === 'new_group_member') return <UserPlusIcon className={`${base} text-navy`} />
   if (type === 'new_org_member') return <BuildingOffice2Icon className={`${base} text-gold`} />

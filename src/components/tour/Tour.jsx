@@ -88,7 +88,7 @@ function buildSteps({ desktop, admin, mod, org }) {
       })
     } else {
       const tab = (id, title, body) => steps.push({ path, target: `tab-${id}`, title, body })
-      tab('dashboard', tx('Start here'), tx("Your setup checklist, and the parish's join code and QR code to share with parishioners."))
+      tab('dashboard', tx('Start here'), tx("Your setup checklist, then each week's list of what to tell the parish: holy days, events, adoration. The join code and QR code are here too."))
       tab('announcements', tx('Announcements'), tx("Post to everyone who follows the parish. They get a notification, and it stays at the top of their feed until they've seen it. You can schedule ahead."))
       tab('events', tx('Events'), tx('Add events people can RSVP to. They get a reminder the day before.'))
       tab('masstimes', tx('Mass & Confession'), tx('Keep your Mass and confession times current. Parishioners see them on the parish page.'))

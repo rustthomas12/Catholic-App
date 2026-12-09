@@ -36,6 +36,7 @@ function notificationPath(type: string, ref: string | null): string {
       return ref ? `/group/${ref}` : '/groups'
     case 'new_parish_member':
     case 'pastor_verified':
+    case 'parish_weekly':
       return ref ? `/parish-admin/${ref}` : '/'
     case 'parish_message':
       return ref ? `/parish-admin/${ref}?tab=messages` : '/'
@@ -111,6 +112,7 @@ function formatNotification(type: string, message: string | null, actorName: str
     parish_moderator:         { title: 'You\'re a parish moderator', body: body || 'You can now hide posts that break the community guidelines' },
     new_parish_member:        { title: 'New parish follower',     body: `${actor} is following your parish` },
     parish_message:           { title: 'New parish message',      body: body || `${actor} sent your parish a message` },
+    parish_weekly:            { title: 'Your week at the parish', body: body || "This week's checklist is ready" },
     pastor_verified:          { title: "You're verified",          body: body || 'Your parish dashboard is ready' },
     parish_added:             { title: 'Your parish is on inFold', body: body || 'The parish you asked for is now on inFold' },
     group_post:               { title: 'New group post',          body: body || `${actor} posted in your group` },

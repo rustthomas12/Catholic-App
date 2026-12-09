@@ -49,6 +49,8 @@ import { FlagQueue } from '../components/parish/ParishModeration'
 import { ReachTab, TrialSummary } from '../components/parish/ParishReach'
 import ParishJoinCode from '../components/parish/ParishJoinCode'
 import SetupChecklist from '../components/parish/SetupChecklist'
+import { setupFinished } from '../utils/parishSetup'
+import WeeklyChecklist from '../components/parish/WeeklyChecklist'
 import { dayIndexes, parseTimes } from '../utils/massTimes'
 import { markParishShared } from '../utils/parishSetup'
 import { AdorationAdmin } from '../components/parish/Adoration'
@@ -394,8 +396,9 @@ export default function ParishAdminPage() {
 }
 
 // ── Dashboard Tab ───────────────────────────────────────────
-function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab }) {
+function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab, onAnnounce }) {
   const [stats, setStats] = useState(null)
+  const [, setSetupHidden] = useState(false) // re-render when the launch list is hidden
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -453,11 +456,13 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab 
             : null} />
       )}
 
-      {/* New parish: the few things that make it worth joining */}
-      {adminRole !== 'pending' && (
-        <SetupChecklist parishId={parishId} parish={parish} stats={stats} setActiveTab={setActiveTab}
-          onInvite={() => document.getElementById('parish-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
-      )}
+      {/* New parish: the few things that make it worth joining. After
+          that, what to tell the parish each week. */}
+      {adminRole !== 'pending' && (setupFinished({ parishId, parish, stats })
+        ? <WeeklyChecklist parishId={parishId} parish={parish} stats={stats} setActiveTab={setActiveTab} onAnnounce={onAnnounce} />
+        : <SetupChecklist parishId={parishId} parish={parish} stats={stats} setActiveTab={setActiveTab}
+            onDismiss={() => setSetupHidden(true)}
+            onInvite={() => document.getElementById('parish-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />)}
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

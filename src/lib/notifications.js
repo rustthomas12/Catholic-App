@@ -83,6 +83,7 @@ export function notificationPath(type, referenceId) {
       return ref ? `/group/${ref}` : '/groups'
     case 'new_parish_member':
     case 'pastor_verified':
+    case 'parish_weekly': // reference = parish: its dashboard, with the week's checklist
       return ref ? `/parish-admin/${ref}` : '/'
     case 'parish_message':
       return ref ? `/parish-admin/${ref}?tab=messages` : '/'

@@ -15,6 +15,7 @@ import {
   ShieldExclamationIcon,
   UserPlusIcon,
   BookOpenIcon,
+  ClipboardDocumentListIcon,
 } from '@heroicons/react/24/outline'
 import { supabase } from '../lib/supabase'
 import { useTranslation } from 'react-i18next'
@@ -430,6 +431,14 @@ export default function NotificationSettingsPage() {
                 description={t('common:notif.when_a_parishioner_sends_your_parish', 'When a parishioner sends your parish a message')}
                 value={preferences.parish_message}
                 onChange={(v) => updatePreference('parish_message', v)}
+              />
+              <div className="border-t border-gray-50" />
+              <PrefRow
+                icon={ClipboardDocumentListIcon}
+                label={t('common:notif.parish_weekly', 'Weekly checklist')}
+                description={t('common:notif.parish_weekly_desc', "Monday morning: holy days, events and what to share this week")}
+                value={preferences.parish_weekly}
+                onChange={(v) => updatePreference('parish_weekly', v)}
               />
             </div>
           </div>
