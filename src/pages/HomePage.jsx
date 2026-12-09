@@ -236,6 +236,7 @@ export default function HomePage() {
             : <CommunitiesCard parishes={myParishes} orgs={myOrgs} className="bg-white rounded-2xl border border-gray-100 shadow-sm" />}
 
           {/* Daily faith card */}
+          <div data-tour="home-readings">
           <ReadingsCard
             variant="compact"
             readings={homeReadings}
@@ -245,6 +246,7 @@ export default function HomePage() {
             feastInfo={feastInfo}
             todayFormatted={todayFormatted}
           />
+          </div>
 
           {showParishBanner && <FollowMoreBanner hasParish={myParishes.length > 0} className="rounded-2xl" />}
           <ProfileCard />
@@ -324,7 +326,7 @@ function CommunitiesCard({ parishes, orgs, className }) {
   const { t } = useTranslation()
   if (parishes.length === 0 && orgs.length === 0) {
     return (
-      <div className={`${className} p-5 text-center`}>
+      <div data-tour="home-parishes" className={`${className} p-5 text-center`}>
         <BuildingLibraryIcon className="w-8 h-8 text-gray-200 mx-auto mb-2" />
         <p className="font-semibold text-navy text-sm mb-1">{t('home.connect_title', 'Connect with your parish')}</p>
         <p className="text-gray-500 text-xs mb-3">
@@ -346,7 +348,7 @@ function CommunitiesCard({ parishes, orgs, className }) {
   ].filter(Boolean).join(' · ')
 
   return (
-    <Link to="/communities" className={`${className} p-4 flex items-center gap-3 hover:bg-lightbg transition-colors`}>
+    <Link to="/communities" data-tour="home-parishes" className={`${className} p-4 flex items-center gap-3 hover:bg-lightbg transition-colors`}>
       <CommunityPictures parishes={parishes} orgs={orgs} />
       <div className="flex-1 min-w-0">
         <p className="font-bold text-navy text-sm">{t('home.communities', 'My parishes and organizations')}</p>

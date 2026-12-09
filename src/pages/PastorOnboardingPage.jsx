@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline'
 import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { queueTour } from '../lib/tour'
 import { supabase } from '../lib/supabase'
 import { isNative, openExternal, canPurchaseInApp } from '../lib/platform'
 import IosPlanNotice from '../components/shared/IosPlanNotice'
@@ -341,7 +342,7 @@ export default function PastorOnboardingPage() {
       <div className="min-h-screen bg-cream flex flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <IosPlanNotice kind="parish" />
-          <button onClick={() => navigate('/', { replace: true })} className="w-full bg-navy text-white font-bold py-3 rounded-2xl hover:bg-navy/90 transition-colors">
+          <button onClick={() => { queueTour(profile?.id); navigate('/', { replace: true }) }} className="w-full bg-navy text-white font-bold py-3 rounded-2xl hover:bg-navy/90 transition-colors">
             {tx('Back to home')}
           </button>
         </div>
@@ -373,7 +374,7 @@ export default function PastorOnboardingPage() {
             <StepParish
               onSelect={parish => { setSelectedParish(parish); recordStep('parish_chosen', parish.id); setStep(2) }}
             />
-            <button onClick={() => navigate('/', { replace: true })} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-2 min-h-[44px]">
+            <button onClick={() => { queueTour(profile?.id); navigate('/', { replace: true }) }} className="w-full text-sm text-gray-500 hover:text-navy transition-colors text-center mt-4 py-2 min-h-[44px]">
               {tx('Not right now')}
             </button>
           </>

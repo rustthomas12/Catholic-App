@@ -24,6 +24,7 @@ export default function SectionTabs({ tabs, active, onChange, isLocked, label = 
               key={id}
               type="button"
               role="tab"
+              data-tour={`tab-${id}`}
               aria-selected={selected}
               onClick={() => onChange(id)}
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl sm:rounded-full px-1 sm:px-3 min-h-[40px] text-xs sm:text-sm leading-tight font-semibold border transition-colors ${

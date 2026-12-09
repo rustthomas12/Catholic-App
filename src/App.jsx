@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from './hooks/useAuth.jsx'
 import ErrorBoundary from './components/shared/ErrorBoundary'
 import ProtectedRoute from './components/shared/ProtectedRoute'
 import Navigation from './components/shared/Navigation'
+import TourHost from './components/tour/TourHost'
 import { Toaster, toast } from './components/shared/Toast'
 import InstallPrompt from './components/shared/InstallPrompt'
 import ConnectionBanner from './components/shared/ConnectionBanner'
@@ -217,6 +218,7 @@ function AppInner() {
       <a href="#main" className="skip-link">{i18n.t('common:a11y.skip', 'Skip to content')}</a>
       <ConnectionBanner />
       <Navigation />
+      <TourHost />
       <main id="main" tabIndex={-1} className="outline-none">
       <Suspense fallback={<div className="min-h-screen bg-cream" />}>
         <Routes>

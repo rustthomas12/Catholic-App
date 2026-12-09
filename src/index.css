@@ -278,6 +278,10 @@ html.cap-native .fixed.inset-0 > .absolute.top-4 {
 [class*="bg-navy"] .bg-white .text-gray-500 { color: #596170; }
 [class*="bg-navy"] .text-gold[class*="bg-gold/"] { color: #e3c97f; }
 
+/* Guided tour card (components/tour) */
+.tour-card { animation: tour-in .28s ease-out both; }
+@keyframes tour-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+
 /* Honor the OS "Reduce Motion" setting */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

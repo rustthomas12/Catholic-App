@@ -545,7 +545,7 @@ export default function CreatePost({ onPost, groupId: contextGroupId = null, par
   return (
     <>
       {/* Trigger bar */}
-      <div className="bg-white border-b border-gray-100 md:rounded-xl md:border md:shadow-sm md:mb-2 px-4 py-3">
+      <div data-tour="compose" className="bg-white border-b border-gray-100 md:rounded-xl md:border md:shadow-sm md:mb-2 px-4 py-3">
         <div className="flex items-center gap-3">
           <Avatar
             src={profile?.avatar_url}
