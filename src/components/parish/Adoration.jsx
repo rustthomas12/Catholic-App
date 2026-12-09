@@ -6,7 +6,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../shared/Toast'
 import ConfirmDeleteButton from '../shared/ConfirmDeleteButton'
-import { adorationDates, adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { adorationDates, adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { when, announcement } from './adorationText'
 
 // Eucharistic adoration with holy hour sign-ups (migrations 114, 137).
 // Sign-ups are week by week: each is for one date (this week or next).
@@ -15,12 +16,6 @@ import { adorationDates, adorationSlots, formatClock, isOvernight, normalizeEnd,
 
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
-function when(s) {
-  const span = `${formatClock(s.start_time)} – ${formatClock(s.end_time)}${isOvernight(s) ? ` ${tx('(next day)')}` : ''}`
-  return s.weekday != null
-    ? `${tx('Every {{day}}', { day: tx(WEEKDAYS[s.weekday]) })} · ${span}`
-    : `${format(parseISO(s.on_date), 'EEEE, MMMM d')} · ${span}`
-}
 
 // Upcoming schedules for a parish, how full each slot is, and the viewer's
 // own sign-ups. With `withNames`, every sign-up with the person's name (the
@@ -165,16 +160,6 @@ export function AdorationSignup({ parishId }) {
   )
 }
 
-// The ready-to-send announcement for a schedule
-function announcement(s) {
-  return {
-    title: `Sign up for ${s.title}`,
-    body: `${s.title}: ${when(s)}${s.location ? `, ${s.location}` : ''}. `
-      + (s.weekday != null ? `Sign up week by week: pick an hour for this week or next ` : `Pick an hour `)
-      + `on the parish page under Events. Tap your time to sign up, and tap it again to cancel.`
-      + (s.notes ? `\n\n${s.notes}` : ''),
-  }
-}
 
 // ── Parish team ─────────────────────────────────────────────
 const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }

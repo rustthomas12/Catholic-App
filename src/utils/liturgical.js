@@ -22,7 +22,7 @@ import i18n from './i18n'
  * @param {number} year
  * @returns {Date} Easter Sunday
  */
-function getEaster(year) {
+export function getEaster(year) {
   const a = year % 19
   const b = Math.floor(year / 100)
   const c = year % 100

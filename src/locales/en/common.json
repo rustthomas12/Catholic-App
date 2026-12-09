@@ -215,6 +215,8 @@
   },
   "notif": {
     "group_messages": "Group messages",
-    "group_messages_desc": "Group chats, and posts from your groups' leaders"
+    "group_messages_desc": "Group chats, and posts from your groups' leaders",
+    "parish_weekly": "Weekly checklist",
+    "parish_weekly_desc": "Monday morning: holy days, events and what to share this week"
   }
 }
