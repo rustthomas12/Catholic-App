@@ -2,32 +2,9 @@ import { useRef, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import MarketingLayout, { APP_URL } from './MarketingLayout'
 import Emblem from './Emblem'
-import { Reveal, RisingWords, Eyebrow, Ornament, Medallion, SectionHeading, RoseWindow, Motes, GoldButton, GhostButton, Arrow } from './ui'
-import { d, glowHandlers, reduceMotion, useParallax } from './motion'
-
-const CHIPS = [
-  ['church', 'Parish Feed'], ['bell', 'Notifications'], ['clock', 'Mass & Confession Times'], ['scroll', 'Weekly Bulletin'],
-  ['calendar', 'Events & RSVP'], ['hourglass', 'Adoration Sign-ups'], ['book', 'Daily Readings'], ['fellowship', 'Groups'],
-  ['candle', 'Prayer Requests'], ['keys', 'Confession Tracker'],
-]
-
-const LAYERS = [
-  { icon: 'church', numeral: 'I', title: 'Parish', desc: 'Announcements, events, Mass and Confession times, the weekly bulletin, adoration sign-ups, and a community feed for your parish.' },
-  { icon: 'chalice', numeral: 'II', title: 'Faith', desc: 'Daily readings, saints, the Morning Offering, an examination of conscience, and a private confession tracker.' },
-  { icon: 'fellowship', numeral: 'III', title: 'Community', desc: 'Groups, Catholic organizations, prayer requests, and direct messages: the life of the parish, extended.' },
-]
-
-const PROBLEMS = [
-  { icon: 'scroll', title: 'Bulletins go unread', desc: 'Folded in a pew, left in the car, recycled by Tuesday.' },
-  { icon: 'letter', title: 'Emails go to spam', desc: 'Lost between receipts and newsletters, if they arrive at all.' },
-  { icon: 'herald', title: 'Social media is built for engagement', desc: 'Its feeds are tuned to keep people scrolling, not to build community.' },
-]
-
-const VALUES = [
-  { icon: 'shield', title: 'Your data is yours', desc: "We don't sell your information. Your confession tracker and your messages are private." },
-  { icon: 'cross', title: 'Mission first', desc: 'Built by a practicing Catholic, for the Church. Revenue comes from parishes, not from your attention.' },
-  { icon: 'lily', title: 'Always free for individuals', desc: 'Every Catholic can use inFold forever, at no cost. No premium tier, no paywalled prayers.' },
-]
+import Trinity from './Trinity'
+import { Reveal, RisingWords, Eyebrow, Medallion, SectionHeading, RoseWindow, Motes, GoldButton, GhostButton, Arrow } from './ui'
+import { d, reduceMotion, useParallax } from './motion'
 
 function Hero() {
   const roseRef = useRef(null)
@@ -45,12 +22,12 @@ function Hero() {
       <div className="relative max-w-5xl mx-auto">
         <div className="fade-in" style={d(0, 0, 100)}><Eyebrow light>Pro Ecclesia · Pro Fide</Eyebrow></div>
         <h1 className="font-display font-semibold text-white text-[3.05rem] leading-[0.98] sm:text-7xl md:text-8xl lg:text-[7.5rem] mt-7">
-          <RisingWords text="Every announcement." base={250} step={110} />
+          <RisingWords text="Your parish." base={250} step={110} />
           <br />
-          <span className="italic font-medium"><RisingWords text="Every event." base={480} step={110} className="gilded pr-2" /></span>
+          <span className="italic font-medium"><RisingWords text="All week long." base={480} step={110} className="gilded pr-2" /></span>
         </h1>
-        <p className="fade-in text-white/70 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed mt-8" style={d(0, 0, 900)}>
-          Everything happening at your parish, in one place, the moment it&apos;s posted.
+        <p className="fade-in text-white/70 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed mt-8 text-balance" style={d(0, 0, 900)}>
+          Announcements, events, daily prayer, and your parish community, in one free app.
         </p>
         <div className="fade-in flex flex-col sm:flex-row items-center justify-center gap-4 mt-11" style={d(0, 0, 1100)}>
           <GoldButton href={APP_URL} className="w-full sm:w-auto">Open the Free App</GoldButton>
@@ -59,63 +36,33 @@ function Hero() {
         <p className="fade-in text-white/40 text-sm mt-6 tracking-wide" style={d(0, 0, 1250)}>The parish app for your phone · iPhone &amp; Android apps coming soon · Free for every Catholic</p>
       </div>
 
-      <div className="relative mt-16 flex flex-wrap justify-center gap-2.5 max-w-3xl">
-        {CHIPS.map(([icon, label], i) => (
-          <span key={label} className="fade-in inline-flex items-center gap-2 rounded-full border border-gold/20 bg-white/[0.04] px-4 py-2 text-[13px] text-white/70" style={d(i, 70, 1400)}>
-            <Emblem name={icon} className="w-4 h-4 text-gold" strokeWidth={2.4} />{label}
-          </span>
-        ))}
+      {/* A labelled cue, so it's obvious there's more below the fold */}
+      {/* Centred by a full-width row: the fade-in animation would override a translate */}
+      <div className="absolute bottom-6 inset-x-0 flex justify-center">
+      <a
+        href="#offer"
+        className="group fade-in flex flex-col items-center gap-2.5 text-white/75 hover:text-white transition-colors"
+        style={d(0, 0, 1500)}
+      >
+        <span className="text-[13px] font-semibold uppercase tracking-[.16em] whitespace-nowrap">See what&apos;s inside</span>
+        <span className="scroll-bob grid place-items-center w-11 h-11 rounded-full border border-gold/50 bg-white/[0.04] text-gold group-hover:bg-gold/15 group-hover:border-gold transition-colors">
+          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+      </a>
       </div>
-
-      <div className="absolute bottom-7 left-1/2 -translate-x-1/2 fade-in" style={d(0, 0, 2200)} aria-hidden="true">
-        <div className="w-px h-14 bg-white/15 overflow-hidden"><div className="scroll-cue w-px h-6 bg-gradient-to-b from-transparent via-gold to-transparent" /></div>
-      </div>
-    </section>
-  )
-}
-
-function Problem() {
-  return (
-    <section className="bg-cream py-28 px-6">
-      <SectionHeading
-        eyebrow="The Problem"
-        title={<>Your parish deserves better <span className="italic text-gold-deep">ways to stay in touch.</span></>}
-        sub="Sunday is wonderful. Then the week begins, and the parish goes quiet."
-      />
-      <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
-        {PROBLEMS.map((p, i) => (
-          <div key={p.title} className="rv text-center px-6 py-10 rounded-2xl bg-white/70 border border-navy/[0.06]" style={d(i, 140)}>
-            <span className="emb-draw inline-block text-navy/40" style={d(i, 140)}><Emblem name={p.icon} className="w-12 h-12" strokeWidth={1.5} /></span>
-            <h3 className="font-display text-2xl font-semibold text-navy mt-5">{p.title}</h3>
-            <p className="text-navy/55 text-[15px] leading-relaxed mt-2">{p.desc}</p>
-          </div>
-        ))}
-      </Reveal>
     </section>
   )
 }
 
 function Layers() {
   return (
-    <section className="relative bg-navy py-28 px-6 overflow-hidden">
+    <section id="offer" className="relative bg-navy py-28 px-6 overflow-hidden">
       <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #E8D59A 1px, transparent 0)', backgroundSize: '28px 28px' }} />
       <div className="relative">
-        <SectionHeading light eyebrow="The Solution" title={<>Three layers. <span className="italic gilded">One app.</span></>} />
-        <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-7 mt-16">
-          {LAYERS.map((l, i) => (
-            <div
-              key={l.title}
-              {...glowHandlers()}
-              className="rv card-glow arch border border-gold/25 bg-gradient-to-b from-white/[0.06] to-white/[0.015] px-8 pt-14 pb-10 text-center hover:border-gold/50"
-              style={d(i, 150)}
-            >
-              <Medallion name={l.icon} size="w-20 h-20" icon="w-10 h-10" className="mx-auto" style={d(i, 150)} />
-              <p className="font-display italic text-gold/70 text-lg mt-6">{l.numeral}</p>
-              <h3 className="font-display text-3xl font-semibold text-white mt-1">{l.title}</h3>
-              <p className="text-white/60 text-[15px] leading-relaxed mt-4">{l.desc}</p>
-            </div>
-          ))}
-        </Reveal>
+        <SectionHeading light eyebrow="What We Offer" title={<>Three layers. <span className="italic gilded">One app.</span></>} />
+        <Trinity />
         <Reveal className="text-center mt-14">
           <div className="rv"><GhostButton to="/features" LinkComp={Link}>See every feature <Arrow /></GhostButton></div>
         </Reveal>
@@ -155,19 +102,19 @@ function PhoneShowcase() {
     <section className="bg-cream py-28 px-6 overflow-hidden">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         <Reveal>
-          <div className="rv"><Eyebrow className="!justify-start">During the Week</Eyebrow></div>
+          <div className="rv"><Eyebrow className="!justify-start">How It Helps</Eyebrow></div>
           <h2 className="rv font-display font-semibold text-navy text-4xl md:text-6xl leading-[1.05] mt-4" style={d(1)}>
-            The parish, <span className="italic text-gold-deep">in their pocket.</span>
+            The parish, <span className="italic text-gold-deep">in your pocket.</span>
           </h2>
           <p className="rv text-navy/60 text-lg leading-relaxed mt-6 max-w-lg" style={d(2)}>
-            Announcements from the pastor go straight to parishioners&apos; phones. Events, prayer requests, and the day&apos;s readings
-            sit together in one calm feed, with no ads and nothing designed to keep people scrolling.
+            Bulletins go unread and emails land in spam. With inFold, announcements go straight to your phone, and events,
+            prayer requests, and the day&apos;s readings sit together in one calm feed.
           </p>
           <ul className="mt-8 space-y-4">
             {[
               ['bell', 'Announcements arrive as a notification, never buried by an algorithm'],
               ['moon', 'Quiet by design: at most five parish notifications a day'],
-              ['keys', 'Your confession tracker stays private, always'],
+              ['shield', 'No ads, and your data is never sold. Your messages and confession tracker stay private'],
             ].map(([icon, t], i) => (
               <li key={t} className="rv flex items-start gap-4" style={d(i + 3)}>
                 <Medallion name={icon} size="w-11 h-11" icon="w-5 h-5" className="flex-shrink-0" style={d(i + 3)} />
@@ -219,17 +166,17 @@ function PhoneShowcase() {
 /* The app is a phone app first: where to get it, honestly */
 function GetTheApp() {
   return (
-    <section className="relative bg-navy py-24 px-6 overflow-hidden">
+    <section id="get" className="relative bg-navy py-24 px-6 overflow-hidden">
       <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #E8D59A 1px, transparent 0)', backgroundSize: '28px 28px' }} />
       <Reveal className="relative max-w-4xl mx-auto text-center">
         <div className="rv flex justify-center"><Medallion name="phone" size="w-20 h-20" icon="w-10 h-10" /></div>
-        <h2 className="rv font-display font-semibold text-white text-4xl md:text-6xl leading-[1.05] mt-8" style={d(1)}>
-          Made for <span className="italic gilded">your phone.</span>
+        <div className="rv mt-8" style={d(1)}><Eyebrow light>How to Get It</Eyebrow></div>
+        <h2 className="rv font-display font-semibold text-white text-4xl md:text-6xl leading-[1.05] mt-4" style={d(1)}>
+          Free for <span className="italic gilded">every Catholic.</span>
         </h2>
         <p className="rv text-white/65 text-lg leading-relaxed mt-6 max-w-2xl mx-auto" style={d(2)}>
-          inFold is a mobile app first. Apps for iPhone and Android are in testing now and coming soon to the App Store and
-          Google Play. You don&apos;t have to wait: open inFold in your phone&apos;s browser today and add it to your home screen.
-          It works on computers too, all with one account.
+          Open inFold in your phone&apos;s browser today and add it to your home screen. Apps for iPhone and Android are coming
+          soon. One account works everywhere, computers included.
         </p>
         <div className="rv flex flex-wrap justify-center gap-3 mt-9" style={d(3)}>
           {['iPhone · App Store', 'Android · Google Play'].map((l) => (
@@ -271,56 +218,14 @@ function ParishBand() {
   )
 }
 
-function Values() {
-  return (
-    <section className="bg-cream py-28 px-6">
-      <SectionHeading eyebrow="Our Commitment" title={<>No algorithm. No ads. <span className="italic text-gold-deep">No data sold.</span></>} />
-      <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-7 mt-16">
-        {VALUES.map((v, i) => (
-          <div key={v.title} {...glowHandlers()} className="rv card-glow arch bg-white border border-gold/25 px-8 pt-14 pb-10 text-center shadow-[0_20px_50px_-30px_rgba(27,42,74,.35)]" style={d(i, 150)}>
-            <Medallion name={v.icon} size="w-20 h-20" icon="w-10 h-10" className="mx-auto" style={d(i, 150)} />
-            <h3 className="font-display text-2xl font-semibold text-navy mt-7">{v.title}</h3>
-            <p className="text-navy/60 text-[15px] leading-relaxed mt-3">{v.desc}</p>
-          </div>
-        ))}
-      </Reveal>
-    </section>
-  )
-}
-
-function FinalCta() {
-  return (
-    <section className="relative overflow-hidden bg-navy-deep py-32 px-6 text-center">
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 60% 70% at 50% 50%, #22385f 0%, #0E1830 75%)' }} />
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <RoseWindow className="w-[700px] h-[700px] shrink-0 text-gold/[0.10]" />
-      </div>
-      <Reveal className="relative max-w-3xl mx-auto">
-        <div className="rv flex justify-center"><Ornament className="w-56 text-gold/70" /></div>
-        <blockquote className="rv font-display italic text-white/85 text-2xl md:text-3xl leading-snug mt-8" style={d(1)}>
-          “For where there are two or three gathered together in my name, there am I in the midst of them.”
-        </blockquote>
-        <p className="rv smallcaps text-gold/80 mt-4" style={d(2)}>Matthew 18:20</p>
-        <h2 className="rv font-display font-semibold text-white text-5xl md:text-7xl leading-[1.02] mt-14" style={d(3)}>
-          Your parish community <span className="italic gilded">is waiting.</span>
-        </h2>
-        <div className="rv mt-11" style={d(4)}><GoldButton href={APP_URL} className="text-base px-10">Get Started, It&apos;s Free</GoldButton></div>
-      </Reveal>
-    </section>
-  )
-}
-
 export default function MarketingHome() {
   return (
     <MarketingLayout>
       <Hero />
-      <Problem />
       <Layers />
       <PhoneShowcase />
       <GetTheApp />
       <ParishBand />
-      <Values />
-      <FinalCta />
     </MarketingLayout>
   )
 }

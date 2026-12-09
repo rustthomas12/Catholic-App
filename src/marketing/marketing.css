@@ -168,8 +168,6 @@ body {
 .notif { transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
 .notif[data-on='false'] { opacity: 0; transform: translate3d(0, -120%, 0); }
 
-.scroll-cue { animation: cue 2.4s ease-in-out infinite; }
-@keyframes cue { 0% { transform: translateY(-100%); } 100% { transform: translateY(220%); } }
 
 .nav-link { position: relative; }
 .nav-link::after { content: ''; position: absolute; left: 50%; right: 50%; bottom: -6px; height: 1px; background: var(--gold);
@@ -195,4 +193,43 @@ body {
   .emb-dot { opacity: 1 !important; }
   .mote, .notif { display: none; }
   .feed-card { opacity: 1 !important; transform: none !important; }
+}
+
+/* Home hero: the "see what's inside" chevron bobs gently */
+.scroll-bob { animation: bob 2s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .scroll-bob { animation: none; } }
+
+/* ── Home: Trinity diagram (Trinity.jsx) ── */
+.tri-node {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 9999px; transform: translate(-50%, -50%); cursor: pointer;
+  background: radial-gradient(circle at 50% 30%, rgba(232, 213, 154, .16), rgba(201, 168, 76, .02) 72%), #16244a;
+  border: 1px solid rgba(201, 168, 76, .6);
+  outline: 1px solid rgba(201, 168, 76, .22); outline-offset: 5px;
+  transition: opacity .45s ease, transform .6s var(--ease-out), box-shadow .6s var(--ease-out), border-color .4s;
+}
+.tri-node:focus-visible { outline: 2px solid #E8D59A; outline-offset: 5px; }
+.tri-node[data-on="true"] {
+  transform: translate(-50%, -50%) scale(1.07); border-color: #E8D59A;
+  box-shadow: 0 0 0 8px rgba(201, 168, 76, .10), 0 0 48px rgba(201, 168, 76, .35);
+}
+/* Fade what's inside, not the circle, so the frame never shows through */
+.tri-node > * { transition: opacity .45s ease; }
+.tri-node[data-dim="true"] { border-color: rgba(201, 168, 76, .3); }
+.tri-node[data-dim="true"] > * { opacity: .4; }
+.tri-centre {
+  display: grid; place-items: center; transform: translate(-50%, -50%); border-radius: 9999px;
+  background: #1B2A4A; border: 1px solid rgba(201, 168, 76, .4);
+}
+.branch { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .35s ease; }
+.branch[data-on="true"] { stroke-dashoffset: 0; transition: stroke-dashoffset .75s var(--ease-out); transition-delay: var(--d, 0ms); }
+.leaf { opacity: 0; transform: translate(-50%, -20px) scale(.85); pointer-events: none;
+        transition: opacity .25s ease, transform .25s ease; }
+.leaf[data-on="true"] { opacity: 1; transform: translate(-50%, -20px) scale(1);
+        transition: opacity .5s ease, transform .6s var(--ease-out); transition-delay: calc(var(--d, 0ms) + 380ms); }
+.leaf-row { animation: fade-in .55s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .branch { transition: none !important; }
+  .leaf-row { animation: none !important; }
 }

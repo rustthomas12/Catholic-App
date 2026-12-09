@@ -18,13 +18,6 @@ const FOUNDER = [
   { icon: 'pin', text: 'Parishioner who felt the isolation firsthand' },
 ]
 
-const VALUES = [
-  { title: 'The Church comes first', body: "Every feature, every decision, every line of code is measured against one standard: does this serve the Church? If it doesn't, we don't build it." },
-  { title: 'Free means free', body: 'When we say inFold is free for individuals, we mean it. No premium tier, no paywalled rosary, no upsell on your confession tracker. Your faith is not a revenue stream.' },
-  { title: 'Privacy is non-negotiable', body: 'Your confession dates are private. Your messages are private. A Catholic should be able to share their spiritual life without fear.' },
-  { title: 'Parish first, platform second', body: 'inFold exists to strengthen the parish, not to replace it or compete with it. We measure success by how many Catholics are more connected to their local church.' },
-]
-
 export default function AboutPage() {
   return (
     <MarketingLayout>
@@ -98,22 +91,8 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Values */}
-      <section className="bg-cream py-28 px-6">
-        <SectionHeading eyebrow="Our Values" title={<>What we <span className="italic text-gold-deep">stand for.</span></>} />
-        <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 mt-16">
-          {VALUES.map((v, i) => (
-            <div key={v.title} {...glowHandlers()} className="rv card-glow rounded-2xl bg-white border border-navy/[0.07] p-9 shadow-[0_14px_40px_-30px_rgba(27,42,74,.35)]" style={d(i, 120)}>
-              <p className="font-display italic text-gold text-4xl leading-none">{['I', 'II', 'III', 'IV'][i]}</p>
-              <h3 className="font-display text-3xl font-semibold text-navy mt-4">{v.title}</h3>
-              <p className="text-navy/60 text-[15px] leading-relaxed mt-3">{v.body}</p>
-            </div>
-          ))}
-        </Reveal>
-      </section>
-
       {/* CTA */}
-      <section className="bg-navy-deep py-28 px-6 text-center">
+      <section className="bg-navy py-28 px-6 text-center">
         <Reveal className="max-w-2xl mx-auto">
           <div className="rv flex justify-center"><Ornament className="w-56 text-gold/70" /></div>
           <p className="rv font-display italic text-gold/80 text-2xl mt-8" style={d(1)}>Pro Ecclesia. Pro Fide.</p>

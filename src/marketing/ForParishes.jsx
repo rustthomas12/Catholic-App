@@ -7,31 +7,22 @@ import { glowHandlers, d } from './motion'
 
 // Every plan includes every feature; the price follows parish size.
 const TIERS = [
-  { label: 'Small', price: '$59', size: 'Under 200 parishioners', features: ['Every feature included', '90-day free trial, no card needed', 'Email support'] },
-  { label: 'Medium', price: '$119', size: '200–500 parishioners', featured: true, features: ['Every feature included', '90-day free trial, no card needed', 'Priority support'] },
-  { label: 'Large', price: '$229', size: '500–1,500 parishioners', features: ['Every feature included', '90-day free trial, no card needed', 'Priority support', 'Help setting up clusters and multi-parish staff'] },
-  { label: 'Cathedral', price: '$389', size: '1,500+ parishioners', features: ['Every feature included', '90-day free trial, no card needed', 'Dedicated onboarding', 'Custom contract available'] },
+  { label: 'Small', price: '$59', size: 'Under 200 parishioners', features: ['Email support'] },
+  { label: 'Medium', price: '$119', size: '200–500 parishioners', featured: true, features: ['Priority support'] },
+  { label: 'Large', price: '$229', size: '500–1,500 parishioners', features: ['Priority support', 'Help setting up clusters and multi-parish staff'] },
+  { label: 'Cathedral', price: '$389', size: '1,500+ parishioners', features: ['Dedicated onboarding', 'Custom contract available'] },
 ]
 
+// The six that matter most to a pastor; the rest are listed in one line
 const ADMIN_FEATURES = [
-  { icon: 'ledger', title: 'Admin Dashboard', desc: 'Full control over your parish presence: posts, events, parishioners, and billing in one place.' },
-  { icon: 'herald', title: 'Push Announcements', desc: "Announcements from the pastor and staff go straight to parishioners' phones, with no algorithm and no spam filter. Overnight posts arrive at 8am." },
-  { icon: 'stellaMaris', title: 'From the Parish', desc: 'New announcements and posts you feature sit at the top of the home feed until each parishioner has seen them.' },
-  { icon: 'reach', title: 'Reach', desc: 'See how many parishioners saw each announcement, how many are active each week, and how your parish is growing. Totals only, never who read what.' },
-  { icon: 'moon', title: 'Quiet Phones', desc: "Parishioner posts stay in the app, with one evening summary of the day's best post. Nobody gets more than five parish notifications a day." },
-  { icon: 'shield', title: 'Moderation', desc: 'Reported posts go to your moderation queue, and you can hide a post in one tap. Community guidelines and a limit of three community posts per person a day keep things calm.' },
+  { icon: 'herald', title: 'Announcements That Land', desc: "Announcements from the pastor and staff go straight to parishioners' phones, with no algorithm and no spam filter. Overnight posts arrive at 8am." },
+  { icon: 'reach', title: 'See Your Reach', desc: 'See how many parishioners saw each announcement, how many are active each week, and how your parish is growing. Totals only, never who read what.' },
   { icon: 'calendar', title: 'Events & RSVPs', desc: "Create events, see who's going and who hasn't answered, and send a reminder to RSVP with one tap." },
   { icon: 'scroll', title: 'Weekly Bulletin', desc: 'Upload the bulletin as a PDF. Parishioners get a notification and read it right in the app.' },
-  { icon: 'hourglass', title: 'Adoration Sign-ups', desc: "Set up holy hours. Parishioners sign up week by week, you see who's coming, and one tap notifies the parish." },
-  { icon: 'register', title: 'Parishioner List', desc: 'See who follows your parish with name, vocation, and join date. Export to CSV anytime.' },
-  { icon: 'clock', title: 'Mass & Confession Times', desc: 'Update your Mass and Confession schedule yourself, instantly visible to all followers. No webmaster needed.' },
-  { icon: 'links', title: 'Parish Code & QR', desc: 'Print your QR code in the bulletin or share your link. Parishioners join in seconds, and a launch checklist walks you through setup.' },
-  { icon: 'fellowship', title: 'Groups Management', desc: "Create and manage parish groups: men's group, young adults, OCIA, Rosary Society, and more." },
-  { icon: 'links', title: 'Parish Clusters', desc: 'Group several parishes under one pastoral name (e.g. "Carlo Acutis Parish"). Each church keeps its own page.' },
-  { icon: 'spires', title: 'Multi-Parish Clergy', desc: 'Pastors who serve several parishes can be set up as admin across all of them.' },
-  { icon: 'hourglass', title: 'Scheduled Posts', desc: 'Write your Sunday post on Friday, and schedule it to go live at the right moment.' },
-  { icon: 'letter', title: 'Inbox', desc: 'Receive messages from parishioners in a dedicated parish inbox.' },
+  { icon: 'clock', title: 'Mass & Confession Times', desc: 'Update your schedule yourself, instantly visible to all followers. No webmaster needed.' },
+  { icon: 'shield', title: 'Calm & Moderated', desc: 'Reported posts go to your moderation queue, and nobody gets more than five parish notifications a day.' },
 ]
+const ADMIN_ALSO = 'Adoration sign-ups · Scheduled posts · Parishioner list & CSV export · Groups · Parish inbox · Parish code & QR · Clusters & multi-parish clergy'
 
 const EMPTY = { name: '', diocese: '', city: '', state: '', contact_name: '', contact_email: '', contact_phone: '', parishioners: '', notes: '' }
 
@@ -131,7 +122,7 @@ export default function ForParishesPage() {
 
       {/* Admin tools */}
       <section className="bg-cream py-28 px-6">
-        <SectionHeading eyebrow="Admin Tools" title={<>Everything a parish <span className="italic text-gold-deep">needs.</span></>} />
+        <SectionHeading eyebrow="How It Helps" title={<>Reach your parish <span className="italic text-gold-deep">all week.</span></>} />
         <Reveal className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-16">
           {ADMIN_FEATURES.map((f, i) => (
             <div
@@ -145,6 +136,10 @@ export default function ForParishesPage() {
               <p className="text-navy/60 text-[15px] leading-relaxed mt-2">{f.desc}</p>
             </div>
           ))}
+        </Reveal>
+        <Reveal className="max-w-4xl mx-auto mt-12 text-center">
+          <p className="rv smallcaps text-gold-deep">Also included</p>
+          <p className="rv text-navy/55 text-[15px] leading-relaxed mt-3" style={d(1)}>{ADMIN_ALSO}</p>
         </Reveal>
       </section>
 
@@ -181,70 +176,39 @@ export default function ForParishesPage() {
             </div>
           ))}
         </Reveal>
-        <Reveal className="max-w-4xl mx-auto mt-12 text-center">
-          <p className="rv smallcaps text-gold-deep">All plans include</p>
-          <p className="rv text-navy/55 text-[15px] leading-relaxed mt-3" style={d(1)}>
-            Parish admin dashboard · Announcements & events · Mass & Confession times · Push notifications · Weekly bulletin ·
-            Adoration sign-ups · Reach · Moderation · Scheduled posts · CSV export · Parish clusters & multi-parish staff ·
-            Community feed · Faith content
-          </p>
-          <p className="rv flex items-start justify-center gap-2 text-navy/70 text-[15px] leading-relaxed mt-6 max-w-2xl mx-auto" style={d(2)}>
+        <Reveal className="max-w-2xl mx-auto mt-10 text-center">
+          <p className="rv flex items-start justify-center gap-2 text-navy/65 text-[15px] leading-relaxed" style={d(1)}>
             <Emblem name="phone" className="w-5 h-5 mt-0.5 text-gold-deep flex-shrink-0" />
-            <span>Start your free trial on any device. To keep your plan after the trial, add a card from a laptop or desktop computer at app.getinfold.app. Cards can&apos;t be added on a phone or tablet.</span>
+            <span>Start the trial on any device. To keep your plan afterward, add a card on a computer at app.getinfold.app.</span>
           </p>
         </Reveal>
       </section>
 
-      {/* Organizations */}
-      <section id="organizations" className="bg-cream py-28 px-6 scroll-mt-20">
-        <SectionHeading
-          eyebrow="For Catholic Organizations"
-          title={<>Councils, ministries, <span className="italic text-gold-deep">and apostolates.</span></>}
-          sub="Your organization gets its own page in the app, with members, announcements, events, and a feed for members, right alongside their parishes."
-        />
-        <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
-          {[
-            { icon: 'temple', title: 'Your own page', desc: 'Members join in the app. Announcements reach their phones, and their posts sit beside their parish news.' },
-            { icon: 'calendar', title: 'Events and RSVPs', desc: "Plan meetings and events, see who's coming, and remind the rest with one tap." },
-            { icon: 'ledger', title: 'Set up on a computer', desc: 'Start a 90-day free trial with no card. Plans are set up and paid for on a laptop or desktop computer at app.getinfold.app.' },
-          ].map((f, i) => (
-            <div key={f.title} {...glowHandlers()} className="rv card-glow rounded-2xl bg-white border border-navy/[0.07] p-8 text-center shadow-[0_14px_40px_-28px_rgba(27,42,74,.35)] hover:border-gold/40" style={d(i, 130)}>
-              <Medallion name={f.icon} size="w-16 h-16" icon="w-8 h-8" className="mx-auto" style={d(i, 130)} />
-              <h3 className="font-display text-2xl font-semibold text-navy mt-6">{f.title}</h3>
-              <p className="text-navy/60 text-[15px] leading-relaxed mt-3">{f.desc}</p>
-            </div>
-          ))}
-        </Reveal>
-        <Reveal className="text-center mt-12">
-          <div className="rv"><GoldButton href="https://app.getinfold.app/organizations/new">Start Your Organization <Arrow /></GoldButton></div>
-        </Reveal>
-      </section>
-
-      {/* Dioceses */}
-      <section id="dioceses" className="relative bg-navy py-28 px-6 overflow-hidden scroll-mt-20">
+      {/* Organizations and dioceses */}
+      <section id="organizations" className="relative bg-navy py-28 px-6 overflow-hidden scroll-mt-20">
         <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #E8D59A 1px, transparent 0)', backgroundSize: '28px 28px' }} />
         <div className="relative">
-          <SectionHeading
-            light
-            eyebrow="For Dioceses"
-            title={<>One plan for <span className="italic gilded">your parishes.</span></>}
-            sub={<><span className="text-gold font-semibold">$49 per parish per month</span>, whatever the parish&apos;s size. You choose which parishes to cover, and can add more at any time.</>}
-          />
-          <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
+          <SectionHeading light eyebrow="Beyond the Parish" title={<>Organizations <span className="italic gilded">&amp; dioceses.</span></>} />
+          <Reveal className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 mt-16">
             {[
-              { icon: 'crown', title: 'You choose the parishes', desc: 'Start with a few and add more as they come on board. The bill adjusts automatically.' },
-              { icon: 'reach', title: 'See reach across the diocese', desc: 'Followers, weekly activity, and announcement reach for every covered parish and in total. Totals only.' },
-              { icon: 'keys', title: 'Nobody pays twice', desc: 'A parish already paying for itself stops being charged when its current paid month ends. Its page and data stay.' },
+              {
+                icon: 'temple', title: 'Catholic organizations',
+                desc: 'Councils, ministries, and apostolates get their own page, with members, announcements, and events right beside their parishes. 90-day free trial, no card needed.',
+                cta: 'Start Your Organization', href: 'https://app.getinfold.app/organizations/new',
+              },
+              {
+                id: 'dioceses', icon: 'crown', title: 'Dioceses',
+                desc: "$49 per parish per month, whatever the parish's size. Choose which parishes to cover, see reach across the diocese, and no parish pays twice.",
+                cta: 'Talk to Us', href: 'mailto:info@getinfold.app?subject=Diocese%20plan',
+              },
             ].map((f, i) => (
-              <div key={f.title} {...glowHandlers()} className="rv card-glow rounded-2xl border border-gold/25 bg-white/[0.04] p-8 text-center hover:border-gold/50" style={d(i, 130)}>
-                <Medallion name={f.icon} size="w-16 h-16" icon="w-8 h-8" className="mx-auto" style={d(i, 130)} />
-                <h3 className="font-display text-2xl font-semibold text-white mt-6">{f.title}</h3>
-                <p className="text-white/60 text-[15px] leading-relaxed mt-3">{f.desc}</p>
+              <div key={f.title} id={f.id} {...glowHandlers()} className="rv card-glow rounded-2xl border border-gold/25 bg-white/[0.04] p-9 text-center flex flex-col items-center hover:border-gold/50 scroll-mt-24" style={d(i, 130)}>
+                <Medallion name={f.icon} size="w-16 h-16" icon="w-8 h-8" style={d(i, 130)} />
+                <h3 className="font-display text-3xl font-semibold text-white mt-6">{f.title}</h3>
+                <p className="text-white/60 text-[15px] leading-relaxed mt-3 flex-1">{f.desc}</p>
+                <GoldButton href={f.href} className="mt-8">{f.cta} <Arrow /></GoldButton>
               </div>
             ))}
-          </Reveal>
-          <Reveal className="text-center mt-12">
-            <div className="rv"><GoldButton href="mailto:info@getinfold.app?subject=Diocese%20plan">Talk to us about a diocese plan <Arrow /></GoldButton></div>
           </Reveal>
         </div>
       </section>
