@@ -55,7 +55,7 @@ function LayerNode({ layer, x, y, total, size, active, onPick, hover = false, co
   return (
     <button
       type="button"
-      className="tri-node absolute"
+      className={`tri-node absolute ${compact ? '' : 'pb-4'}`}
       style={{ left: pct(x, total.w), top: pct(y, total.h), width: size, height: size }}
       data-on={on}
       data-dim={!!active && !on}
@@ -64,9 +64,9 @@ function LayerNode({ layer, x, y, total, size, active, onPick, hover = false, co
       onFocus={() => onPick(layer.id)}
       onMouseEnter={hover ? () => onPick(layer.id) : undefined}
     >
-      {!compact && <span className="font-display italic text-gold/70 text-base leading-none">{layer.numeral}</span>}
-      <Emblem name={layer.icon} className={`${compact ? 'w-6 h-6' : 'w-10 h-10 mt-1'} text-gold`} />
-      <span className={`font-display font-semibold text-white leading-none ${compact ? 'text-[15px] mt-1.5' : 'text-[1.7rem] mt-2'}`}>{layer.title}</span>
+      {!compact && <span className="font-display italic text-gold/70 text-lg leading-none">{layer.numeral}</span>}
+      <Emblem name={layer.icon} className={`${compact ? 'w-6 h-6' : 'w-14 h-14 mt-0.5'} text-gold`} />
+      <span className={`font-display font-semibold text-white leading-none ${compact ? 'text-[15px] mt-1.5' : 'text-[1.75rem] mt-1.5'}`}>{layer.title}</span>
     </button>
   )
 }
@@ -169,8 +169,8 @@ function MobileTree() {
                 aria-pressed={on}
                 onClick={() => pick(l.id)}
               >
-                <Emblem name={l.icon} className="w-7 h-7 text-gold" />
-                <span className="font-display font-semibold text-white leading-none text-[17px] mt-1.5">{l.title}</span>
+                <Emblem name={l.icon} className="w-9 h-9 text-gold" />
+                <span className="font-display font-semibold text-white leading-none text-[clamp(15px,4.5vw,18px)] mt-1.5">{l.title}</span>
               </button>
             )
           })}
