@@ -33,19 +33,22 @@ export default function MeShortcuts() {
       label: r.dioceses?.name || 'My diocese',
       hint: t('me.manage_diocese', 'Manage diocese plan'),
     })),
-    ...parishAdminRecords.map((r) => ({
+    ...parishAdminRecords.map((r, n) => ({
+      tour: n === 0 ? 'manage-parish' : undefined,
       to: `/parish-admin/${r.parish_id}`,
       Icon: BuildingLibraryIcon,
       label: r.parishes?.name || t('nav.my_parish'),
       hint: r.role === 'pending' ? t('me.pending_verification', 'Waiting for verification · set up Mass times now') : t('me.manage_parish'),
     })),
-    ...moderatorRecords.map((r) => ({
+    ...moderatorRecords.map((r, n) => ({
+      tour: n === 0 ? 'manage-moderate' : undefined,
       to: `/parish/${r.parish_id}/moderation`,
       Icon: ShieldCheckIcon,
       label: r.parishes?.name || t('nav.my_parish'),
       hint: t('me.moderate_parish', 'You moderate this parish'),
     })),
-    ...orgAdminRecords.map((r) => ({
+    ...orgAdminRecords.map((r, n) => ({
+      tour: n === 0 ? 'manage-org' : undefined,
       to: `/org-admin/${r.org_id}`,
       Icon: BuildingOffice2Icon,
       label: r.organizations?.name || t('nav.my_organization'),
@@ -69,10 +72,11 @@ export default function MeShortcuts() {
             {t('me.you_manage')}
           </h2>
           <div className="space-y-2">
-            {(showAll ? manage : manage.slice(0, 3)).map(({ to, label, hint, danger, ...item }) => (
+            {(showAll ? manage : manage.slice(0, 3)).map(({ to, label, hint, danger, tour, ...item }) => (
               <Link
                 key={to}
                 to={to}
+                data-tour={tour}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl border shadow-sm transition-colors min-h-[56px] ${
                   danger ? 'bg-red-50 border-red-200 hover:bg-red-100' : 'bg-navy border-navy hover:bg-navy/90'
                 }`}

@@ -53,7 +53,7 @@ function ReadingsTile({ readings, loading, error, liturgicalInfo, feastInfo }) {
   const day = (isTLM && active?.massName) || (feastInfo?.isFeast && feastInfo.feastName) || seasonLabel(liturgicalInfo)
 
   return (
-    <Link to="/faith" className={TILE} aria-label={[t('readings_title'), day, !failed && gospel?.reference].filter(Boolean).join(', ')}>
+    <Link to="/faith" data-tour="home-readings" className={TILE} aria-label={[t('readings_title'), day, !failed && gospel?.reference].filter(Boolean).join(', ')}>
       <span className={ICON}><Cross /></span>
       {busy ? <Bars /> : (
         <span className="flex-1 min-w-0">
@@ -81,7 +81,7 @@ function CommunitiesTile({ loading, parishes, orgs }) {
   const none = names.length === 0
   const more = names.length - 1
   return (
-    <Link to={none ? '/directory' : '/communities'} className={TILE}
+    <Link to={none ? '/directory' : '/communities'} data-tour="home-parishes" className={TILE}
       aria-label={none ? t('home.find_my_parish', 'Find my parish') : t('home.communities', 'My parishes and organizations')}>
       <CommunityPictures parishes={parishes} orgs={orgs} size="w-8 h-8" ring="ring-navy" max={2} />
       <span className="flex-1 min-w-0">

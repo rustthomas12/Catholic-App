@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BuildingLibraryIcon, UserGroupIcon, BellIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../hooks/useAuth.jsx'
+import { queueTour } from '../lib/tour'
 import { usePushNotifications } from '../hooks/usePushNotifications'
 import { useTranslation } from '../utils/i18n'
 import { supabase } from '../lib/supabase'
@@ -114,6 +115,8 @@ export default function OnboardingPage() {
     const { error } = await updateProfile({ onboarding_completed: true })
     setLeaving(false)
     if (error) { toast.error(t('common:status.error', 'Something went wrong')); return }
+    // Home opens the guided tour once they land
+    queueTour(user?.id || profile?.id)
     navigate('/', { replace: true })
   }
 

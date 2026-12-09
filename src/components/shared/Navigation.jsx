@@ -7,6 +7,7 @@ import {
   BellIcon, Cog6ToothIcon, BuildingLibraryIcon,
   BuildingOffice2Icon, ChatBubbleLeftRightIcon,
   ShieldExclamationIcon,
+  QuestionMarkCircleIcon,
 } from '@heroicons/react/24/outline'
 import {
   HomeIcon as HomeIconSolid,
@@ -216,6 +217,7 @@ function Navigation() {
               <Link
                 key={to}
                 to={to}
+                data-tour={`nav-${label.slice(4)}`}
                 aria-current={active ? 'page' : undefined}
                 className="relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 group"
               >
@@ -251,6 +253,7 @@ function Navigation() {
           {/* Me: your profile, with Settings behind its gear */}
           <Link
             to="/profile"
+            data-tour="nav-me"
             aria-current={meActive ? 'page' : undefined}
             className="relative flex flex-col items-center justify-center flex-1 h-full gap-0.5 group"
           >
@@ -284,7 +287,7 @@ function Navigation() {
             const { Icon, IconSolid, label, to, isFaith, isProfile } = tab
 
             return (
-              <Link key={to} to={to}
+              <Link key={to} to={to} data-tour={isProfile ? 'nav-me' : `nav-${label.slice(4)}`}
                 className={`relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                   active ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
                 }`}>
@@ -308,7 +311,7 @@ function Navigation() {
           })}
 
           {/* Notifications */}
-          <Link to="/notifications"
+          <Link to="/notifications" data-tour="nav-alerts"
             className={`relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
               location.pathname === '/notifications' ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
             }`}>
@@ -336,7 +339,7 @@ function Navigation() {
           </Link>
 
           {/* Messages */}
-          <Link to="/messages"
+          <Link to="/messages" data-tour="nav-messages"
             className={`relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
               location.pathname === '/messages' ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
             }`}>
@@ -383,8 +386,8 @@ function Navigation() {
                 </Link>
               ))}
 
-              {parishAdminRecords.map(record => (
-                <Link key={record.parish_id} to={`/parish-admin/${record.parish_id}`}
+              {parishAdminRecords.map((record, n) => (
+                <Link key={record.parish_id} to={`/parish-admin/${record.parish_id}`} data-tour={n === 0 ? 'manage-parish' : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                     location.pathname === `/parish-admin/${record.parish_id}` ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
                   }`}>
@@ -395,8 +398,8 @@ function Navigation() {
                 </Link>
               ))}
 
-              {orgAdminRecords.map(record => (
-                <Link key={record.org_id} to={`/org-admin/${record.org_id}`}
+              {orgAdminRecords.map((record, n) => (
+                <Link key={record.org_id} to={`/org-admin/${record.org_id}`} data-tour={n === 0 ? 'manage-org' : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                     location.pathname === `/org-admin/${record.org_id}` ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
                   }`}>
@@ -434,6 +437,13 @@ function Navigation() {
                 location.pathname.startsWith('/settings') ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
               }`}>
               <Cog6ToothIcon className="w-5 h-5" />
+            </Link>
+            <Link to="/guide" aria-label={t('guide.title', 'How inFold works')} title={t('guide.title', 'How inFold works')}
+              aria-current={location.pathname === '/guide' ? 'page' : undefined}
+              className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors flex-shrink-0 ${
+                location.pathname === '/guide' ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white'
+              }`}>
+              <QuestionMarkCircleIcon className="w-5 h-5" />
             </Link>
           </div>
           <div className="px-1 py-1 mb-1">

@@ -9,6 +9,9 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { useAdminAccess } from '../hooks/useAdminAccess'
 import useGoBack from '../hooks/useGoBack'
 import { useTranslation } from 'react-i18next'
+import { PlayCircleIcon } from '@heroicons/react/24/solid'
+import { startTour } from '../lib/tour'
+import { tx } from '../utils/tx'
 
 // "How inFold works": where everything is, with extra sections for the
 // roles the person actually has (parish team, moderator, organization or
@@ -70,6 +73,20 @@ export default function GuidePage() {
             ? t('guide.intro_admin', "Here is where everything is, starting with what you need to run {{parish}} on inFold.", { parish: parishName })
             : t('guide.intro', "Here is where everything is. The bar at the bottom of the screen (on a computer, the menu on the left) takes you to each part of the app.")}
         </p>
+
+        {/* The guided tour walks through the real buttons */}
+        <button type="button" onClick={startTour}
+          className="w-full flex items-center gap-3 rounded-2xl bg-navy px-4 py-3.5 text-left shadow-sm hover:bg-navy/90 transition-colors">
+          <PlayCircleIcon className="w-9 h-9 text-gold flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-bold text-white">{tx('Take the guided tour')}</span>
+            <span className="block text-xs text-white/75 mt-0.5">
+              {myParishAdmin || orgAdminRecords.length > 0 || moderatorParishIds.length > 0
+                ? tx('We show you each button, including the tools for your role.')
+                : tx('We show you each button and what it does.')}
+            </span>
+          </span>
+        </button>
 
         {myParishAdmin && (
           <Section accent
