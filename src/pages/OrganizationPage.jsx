@@ -220,9 +220,10 @@ export default function OrganizationPage() {
           )}
 
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden">
+            {/* A wide logo gets a wider tile, so it's shown whole and still readable */}
+            <div className={`min-w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden ${safeImageUrl(org.logo_url) ? 'bg-white px-1.5' : 'w-14 bg-white/10'}`}>
               {safeImageUrl(org.logo_url)
-                ? <img src={safeImageUrl(org.logo_url)} alt="" className="w-full h-full object-cover" />
+                ? <img src={safeImageUrl(org.logo_url)} alt="" className="h-full w-auto max-w-32 object-contain py-1" />
                 : <BuildingOffice2Icon className="w-7 h-7 text-white" />}
             </div>
             <div className="flex-1 min-w-0">

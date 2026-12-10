@@ -699,5 +699,11 @@
   "Our Lady of Guadalupe": "Nuestra Señora de Guadalupe",
   "Holy Week and Easter": "Semana Santa y Pascua",
   "Your setup checklist, then each week's list of what to tell the parish: holy days, events, adoration. The join code and QR code are here too.": "Tu lista de configuración y, después, la lista semanal de lo que hay que contarle a la parroquia: días de precepto, eventos, adoración. Aquí también están el código y el código QR de la parroquia.",
-  "Could not save. Please try again.": "No se pudo guardar. Inténtalo de nuevo."
+  "Could not save. Please try again.": "No se pudo guardar. Inténtalo de nuevo.",
+  "Organization created! We'll review your request to be a national organization and let you know.": "¡Organización creada! Revisaremos tu solicitud para ser una organización nacional y te avisaremos.",
+  "Type of organization": "Tipo de organización",
+  "Local organization": "Organización local",
+  "A group in one place, like a council, ministry or apostolate.": "Un grupo en un solo lugar, como un consejo, un ministerio o un apostolado.",
+  "National organization": "Organización nacional",
+  "Has local chapters across the country. inFold reviews national organizations before they go live as national; until then it works as a local organization.": "Tiene capítulos locales en todo el país. inFold revisa las organizaciones nacionales antes de activarlas como nacionales; mientras tanto funciona como organización local."
 }

@@ -93,6 +93,10 @@ export function notificationPath(type, referenceId) {
       return ref ? `/org-admin/${ref}` : '/organizations'
     case 'org_announcement':
       return ref ? `/organization/${ref}` : '/organizations'
+    case 'national_request':
+      return '/admin'
+    case 'national_request_resolved':
+      return ref ? `/org-admin/${ref}` : '/organizations'
     case 'chapter_request_resolved':
       return ref ? `/organization/${ref}` : '/organizations'
     case 'chapter_request':

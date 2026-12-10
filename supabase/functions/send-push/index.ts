@@ -46,6 +46,10 @@ function notificationPath(type: string, ref: string | null): string {
       return ref ? `/org-admin/${ref}` : '/organizations'
     case 'org_announcement':
       return ref ? `/organization/${ref}` : '/organizations'
+    case 'national_request':
+      return '/admin'
+    case 'national_request_resolved':
+      return ref ? `/org-admin/${ref}` : '/organizations'
     case 'chapter_request_resolved':
       return ref ? `/organization/${ref}` : '/organizations'
     case 'chapter_request':
@@ -121,6 +125,8 @@ function formatNotification(type: string, message: string | null, actorName: str
     org_announcement:         { title: 'Announcement',            body: body || 'New announcement from your organization' },
     chapter_request:          { title: 'Chapter request',         body: body || `${actor} requested a chapter` },
     chapter_request_resolved: { title: 'Chapter request update',  body: body || `Your chapter request was reviewed` },
+    national_request:          { title: 'National organization request', body: body || 'An organization asked to be national' },
+    national_request_resolved: { title: 'National organization',  body: body || 'Your request was reviewed' },
     morning_offering_reminder: { title: 'Morning Offering',       body: body || 'Offer your day to God before it begins.' },
     daily_readings_reminder:   { title: 'Daily Readings',          body: body || "Today's Mass readings are ready." },
   }

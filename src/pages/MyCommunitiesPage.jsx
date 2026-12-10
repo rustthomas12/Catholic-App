@@ -127,6 +127,7 @@ export default function MyCommunitiesPage() {
               badges: [o.isAdmin && t('common:communities.admin', 'Admin')].filter(Boolean),
               manage: o.isAdmin ? `/org-admin/${o.id}` : null,
               picture: safeImageUrl(o.logo_url) || null,
+              logo: true,
             }))}
             empty={{ text: t('common:communities.you_re_not_in_any_organizations', "You're not in any organizations yet."), to: '/organizations', action: t('common:communities.browse_organizations', 'Browse organizations') }}
           />
@@ -149,7 +150,7 @@ function Row({ item, icon: Icon }) { // eslint-disable-line no-unused-vars -- Ic
   return (
     <div className="flex items-center">
       <Link to={item.to} className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 hover:bg-lightbg transition-colors min-h-[60px]">
-        <ParishPicture src={item.picture} icon={Icon} className="w-10 h-10 rounded-xl bg-lightbg" />
+        <ParishPicture src={item.picture} icon={Icon} logo={item.logo} className="w-10 h-10 rounded-xl bg-lightbg" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-navy text-sm truncate">{item.name}</p>
           <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
