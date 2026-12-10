@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { getMyMemberships, onMembershipsChanged } from '../lib/myMemberships'
 import { useAuth } from './useAuth.jsx'
 import { useFollowedParishes } from './useParish.js'
 import { useAdminAccess } from './useAdminAccess'
@@ -32,19 +32,21 @@ export function useMyCommunities() {
   useEffect(() => {
     if (!userId) { setOrgs([]); setOrgsLoading(false); return }
     let cancelled = false
-    supabase
-      .from('organization_members')
-      .select('role, organizations(id, name, city, state, org_type, logo_url)')
-      .eq('user_id', userId)
-      .then(({ data }) => {
+    // The shared membership lookup already has the organizations (one fewer
+    // request at startup); refreshed when you join or leave one
+    const load = () => getMyMemberships(userId)
+      .then((m) => {
         if (cancelled) return
-        setOrgs((data ?? [])
-          .filter(m => m.organizations)
-          .map(m => ({ ...m.organizations, isAdmin: m.role === 'admin' }))
+        setOrgs(m.orgs
+          .filter(r => r.organizations)
+          .map(r => ({ ...r.organizations, isAdmin: r.role === 'admin' }))
           .sort((a, b) => a.name.localeCompare(b.name)))
-        setOrgsLoading(false)
       })
-    return () => { cancelled = true }
+      .catch(() => { /* offline: keep what's shown (or the saved list) */ })
+      .finally(() => { if (!cancelled) setOrgsLoading(false) })
+    load()
+    const off = onMembershipsChanged(load)
+    return () => { cancelled = true; off() }
   }, [userId])
 
   const parishes = useMemo(() => {

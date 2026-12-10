@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { markAppReady } from './lib/appReady'
 
 // Side-effect: initialize i18n
@@ -288,6 +288,8 @@ function AppInner() {
           <Route path="/communities"               element={<ProtectedRoute><RouteErrorBoundary><MyCommunitiesPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/organizations/new"         element={<ProtectedRoute><RouteErrorBoundary><CreateOrganizationPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/organization/:id"          element={<ProtectedRoute><RouteErrorBoundary><OrganizationPage /></RouteErrorBoundary></ProtectedRoute>} />
+          {/* Chapter, parent and post links used to point here (a 404); keep them working */}
+          <Route path="/organizations/:id"         element={<OrganizationLinkRedirect />} />
           <Route path="/org-admin/:orgId"          element={<ProtectedRoute><RouteErrorBoundary><OrgAdminPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/messages"                  element={<ProtectedRoute><RouteErrorBoundary><MessagesPage /></RouteErrorBoundary></ProtectedRoute>} />
           <Route path="/join/:inviteCode"          element={<JoinPage />} />
@@ -300,6 +302,11 @@ function AppInner() {
       </main>
     </>
   )
+}
+
+function OrganizationLinkRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/organization/${id}`} replace />
 }
 
 // getinfold.app is the marketing site, a separate page (marketing.html,

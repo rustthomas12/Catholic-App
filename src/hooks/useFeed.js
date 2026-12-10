@@ -219,17 +219,11 @@ export function useFeed(options = {}) {
     const groupIds  = m.groups.map(r => r.group_id)
 
     // Find parent org IDs for any chapters the user is a member of
+    // (they come with the memberships: no second round trip before the posts)
     const memberOrgIds = m.orgs.map(r => r.org_id)
-    let parentOrgIdsList = []
-    if (memberOrgIds.length > 0) {
-      const { data: chapterOrgs } = await supabase
-        .from('organizations')
-        .select('parent_org_id')
-        .in('id', memberOrgIds)
-        .eq('org_type', 'chapter')
-        .not('parent_org_id', 'is', null)
-      parentOrgIdsList = [...new Set((chapterOrgs ?? []).map(o => o.parent_org_id).filter(Boolean))]
-    }
+    const parentOrgIdsList = [...new Set(m.orgs
+      .filter(r => r.organizations?.org_type === 'chapter' && r.organizations.parent_org_id)
+      .map(r => r.organizations.parent_org_id))]
 
     // Posts from organizations you belong to show too, not only from the
     // national org above your chapter (a post to your own org never reached

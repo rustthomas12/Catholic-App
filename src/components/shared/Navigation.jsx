@@ -1,5 +1,5 @@
 import { tx } from '../../utils/tx'
-import { memo, useState, useEffect, useCallback } from 'react'
+import { memo, useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -133,7 +133,7 @@ function Navigation() {
   const location = useLocation()
   const navigate = useNavigate()
   const { isAuthenticated, profile, user, signOut } = useAuth()
-  const { unreadCount } = useNotifications()
+  const { unreadCount, loading: alertsLoading } = useNotifications()
   const { isPlatformAdmin, parishAdminRecords, orgAdminRecords, dioceseAdminRecords } = useAdminAccess()
   const season = getLiturgicalSeason()
   const { t } = useTranslation('common')
@@ -151,9 +151,17 @@ function Navigation() {
       .then(({ count }) => { setUnreadDMs(count ?? 0); setUnreadDMCount(count ?? 0) })
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Also on any new alert (every message brings one) — the direct_messages
-  // channel below can go quiet in a tab left open for hours
-  useEffect(() => { recountDMs() }, [recountDMs, location.pathname, unreadCount])
+  useEffect(() => { recountDMs() }, [recountDMs, location.pathname])
+  // Also on a new alert (every message brings one) — the direct_messages
+  // channel below can go quiet in a tab left open for hours. Only when the
+  // count goes up after the first load: the alerts arriving at startup used
+  // to recount a second time.
+  const lastAlerts = useRef(null)
+  useEffect(() => {
+    if (alertsLoading) return
+    if (lastAlerts.current !== null && unreadCount > lastAlerts.current) recountDMs()
+    lastAlerts.current = unreadCount
+  }, [alertsLoading, unreadCount, recountDMs])
 
   // One realtime channel per mount (unique name — re-using a name returns the
   // already-subscribed channel and .on() then throws).

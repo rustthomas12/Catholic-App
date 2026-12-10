@@ -7,7 +7,7 @@ import { tx } from '../utils/tx'
 import { friendlyError } from '../utils/errors'
 import LinkedText from '../components/shared/LinkedText'
 import { readAccess } from '../lib/membership'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   ChartBarIcon,
@@ -195,31 +195,46 @@ export default function ParishAdminPage() {
 
   useEffect(() => { document.title = 'Parish Admin | inFold' }, [])
 
+  // Start the parish and your role at once, without waiting for the profile
+  // (they used to run one after the other, after it). Only the decision
+  // below waits for the profile, so platform admins are recognized.
+  const requests = useRef(null)
+  const userId = user?.id
   useEffect(() => {
-    // Wait for the profile so platform admins are recognized
-    if (!user || authLoading || !profileReady) return
+    if (!userId) return
+    requests.current = {
+      key: `${parishId}:${userId}:${retryKey}`,
+      access: checkAccess(parishId, userId),
+      parish: readAccess(() => supabase.from('parishes').select('*').eq('id', parishId).maybeSingle()),
+    }
+  }, [parishId, userId, retryKey])
+
+  useEffect(() => {
+    if (!userId || authLoading || !profileReady) return
+    const r = requests.current
+    if (!r || r.key !== `${parishId}:${userId}:${retryKey}`) return
+    let live = true
     async function init() {
       setLoadFailed(false)
       if (!isAdmin) {
-        const access = await checkAccess(parishId, user.id)
+        const access = await r.access
+        if (!live) return
         if (access.error) { setLoadFailed(true); setLoading(false); return }
         if (!access.row) { navigate('/', { replace: true }); return }
         setAdminRole(access.row.role)
       } else {
         setAdminRole('admin')
       }
-      const { data, error } = await readAccess(() => supabase
-        .from('parishes')
-        .select('*')
-        .eq('id', parishId)
-        .maybeSingle()).then((r) => ({ data: r.row, error: r.error }))
+      const { row: data, error } = await r.parish
+      if (!live) return
       if (error) { setLoadFailed(true); setLoading(false); return }
       if (!data) { navigate('/', { replace: true }); return }
       setParish(data)
       setLoading(false)
     }
     init()
-  }, [parishId, user, isAdmin, authLoading, profileReady, navigate, retryKey])
+    return () => { live = false }
+  }, [parishId, userId, isAdmin, authLoading, profileReady, navigate, retryKey])
 
   const loadSubscription = useCallback(() => Promise.all([
     supabase
@@ -476,7 +491,7 @@ function DashboardTab({ parishId, parish, subscription, adminRole, setActiveTab,
       </div>
 
       <div id="parish-invite" className="scroll-mt-24">
-        <ParishJoinCode parishId={parishId} parishName={parish?.name} onShared={() => markParishShared(parishId)} />
+        <ParishJoinCode parishId={parishId} parishName={parish?.name} knownCode={parish?.join_code} onShared={() => markParishShared(parishId)} />
       </div>
 
       {/* Recent posts */}

@@ -12,7 +12,8 @@ import { supabase } from './supabase'
  *
  *   getMyMemberships(userId, { force }) → Promise<{
  *     parishFollows: [parish_id], parishAdmins: [{ parish_id, role }],
- *     groups: [{ group_id, role }], orgs: [{ org_id, role }] }>
+ *     groups: [{ group_id, role, groups: { id, name } }],
+ *     orgs: [{ org_id, role, organizations: { id, name, city, state, org_type, logo_url, parent_org_id } }] }>
  *   invalidateMyMemberships()  call after joining/leaving/following anything
  *   onMembershipsChanged(cb)   cb() after an invalidation; returns unsubscribe
  */
@@ -26,8 +27,11 @@ async function load(userId) {
   const [pf, pa, gm, om, pm, dm] = await Promise.all([
     supabase.from('parish_follows').select('parish_id').eq('user_id', userId),
     supabase.from('parish_admins').select('parish_id, role').eq('user_id', userId),
-    supabase.from('group_members').select('group_id, role').eq('user_id', userId),
-    supabase.from('organization_members').select('org_id, role').eq('user_id', userId),
+    // Group names and organization details ride along: the composer, the
+    // communities card and the feed (parent of a chapter) used to fetch
+    // them again, one more round trip each before Home was complete
+    supabase.from('group_members').select('group_id, role, groups(id, name)').eq('user_id', userId),
+    supabase.from('organization_members').select('org_id, role, organizations(id, name, city, state, org_type, logo_url, parent_org_id)').eq('user_id', userId),
     supabase.from('parish_moderators').select('parish_id').eq('user_id', userId),
     supabase.from('diocese_admins').select('diocese_id, dioceses(name)').eq('user_id', userId),
   ])

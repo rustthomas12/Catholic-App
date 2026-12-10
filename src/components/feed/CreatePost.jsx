@@ -6,6 +6,7 @@ import { PhotoIcon, XMarkIcon, BuildingLibraryIcon, UserGroupIcon } from '@heroi
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { supabase } from '../../lib/supabase'
+import { getMyMemberships } from '../../lib/myMemberships'
 import { uploadPostImage } from '../../utils/storage'
 import Avatar from '../shared/Avatar'
 import LoadingSpinner from '../shared/LoadingSpinner'
@@ -465,12 +466,8 @@ export default function CreatePost({ onPost, groupId: contextGroupId = null, par
         }
       }
 
-      // Groups
-      const { data: memberships } = await supabase
-        .from('group_members')
-        .select('groups(id, name)')
-        .eq('user_id', user.id)
-        .limit(10)
+      // Groups (from the shared membership lookup: no request of its own)
+      const memberships = await getMyMemberships(user.id).then(m => m.groups.slice(0, 10)).catch(() => null)
 
       if (memberships) {
         memberships.forEach(({ groups: g }) => {

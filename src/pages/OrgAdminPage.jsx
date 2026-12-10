@@ -2,6 +2,7 @@ import useGoBack from '../hooks/useGoBack'
 import { tx } from '../utils/tx'
 import PicturePicker from '../components/shared/PicturePicker'
 import { readAccess } from '../lib/membership'
+import { invalidateMyMemberships } from '../lib/myMemberships'
 import Modal from '../components/shared/Modal'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -663,21 +664,16 @@ function MembersTab({ orgId }) {
 
   useEffect(() => {
     async function load() {
+      // Members and their profiles in one request (was two, one after the other)
       const { data: memberRows } = await supabase
         .from('organization_members')
-        .select('user_id, role, joined_at')
+        .select('user_id, role, joined_at, profile:profiles!user_id(id, full_name, avatar_url, vocation_state)')
         .eq('org_id', orgId)
         .order('joined_at', { ascending: false })
       if (!memberRows?.length) { setLoading(false); return }
-      const userIds = memberRows.map(m => m.user_id)
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url, vocation_state')
-        .in('id', userIds)
-      const profileMap = Object.fromEntries((profiles ?? []).map(p => [p.id, p]))
       setMembers(
         memberRows
-          .map(m => ({ ...profileMap[m.user_id], role: m.role, joined_at: m.joined_at }))
+          .map(m => ({ ...m.profile, role: m.role, joined_at: m.joined_at }))
           .filter(m => m.id)
       )
       setLoading(false)
@@ -1220,7 +1216,11 @@ function SettingsTab({ org, setOrg, orgId }) {
     }
     const { error } = await supabase.from('organizations').update(updates).eq('id', orgId)
     if (error) toast.error('Failed to save changes.')
-    else { setOrg(prev => ({ ...prev, ...updates })); toast.success('Changes saved.') }
+    else {
+      setOrg(prev => ({ ...prev, ...updates }))
+      invalidateMyMemberships() // new name or logo shows on Home and My Communities at once
+      toast.success('Changes saved.')
+    }
     setSaving(false)
   }
 
