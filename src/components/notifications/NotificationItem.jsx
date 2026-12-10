@@ -50,7 +50,7 @@ function TypeIcon({ type, message }) {
   if (type === 'group_post' || type === 'group_leader_post') return <DocumentTextIcon className={`${base} text-navy`} />
   if (type === 'new_group_member') return <UserPlusIcon className={`${base} text-navy`} />
   if (type === 'new_org_member') return <BuildingOffice2Icon className={`${base} text-gold`} />
-  if (type === 'chapter_request' || type === 'chapter_request_resolved') return <BuildingOffice2Icon className={`${base} text-navy`} />
+  if (type === 'chapter_request' || type === 'chapter_request_resolved' || type === 'national_request' || type === 'national_request_resolved') return <BuildingOffice2Icon className={`${base} text-navy`} />
   return <HandRaisedIcon className={`${base} text-navy`} />
 }
 

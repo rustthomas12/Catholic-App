@@ -1108,6 +1108,49 @@ function HoursEditor({ value, onChange }) {
   )
 }
 
+const DESCRIPTION_MAX = 10000
+
+// Organization type. National is granted by inFold (Platform Admin approves
+// the request, migration 139); chapter by the national org's approval.
+function OrgTypeField({ org, setOrg, orgId }) {
+  const [busy, setBusy] = useState(false)
+  const pending = !!org.national_requested_at
+  async function setRequest(on) {
+    setBusy(true)
+    const { data, error } = await supabase.from('organizations')
+      .update({ national_requested_at: on ? new Date().toISOString() : null })
+      .eq('id', orgId).select('national_requested_at').single()
+    setBusy(false)
+    if (error) { toast.error('Could not send the request. Please try again.'); return }
+    setOrg(prev => ({ ...prev, national_requested_at: data.national_requested_at }))
+    toast.success(on ? "Request sent. We'll let you know once it's reviewed." : 'Request withdrawn.')
+  }
+  return (
+    <div>
+      <span className="text-xs font-semibold text-gray-500 mb-1 block">Organization type</span>
+      <div className="border border-gray-100 bg-gray-50 rounded-xl px-3 py-2 text-sm text-gray-600">
+        <p>
+          {{ national: 'National (manages chapters)', chapter: 'Chapter (under a national org)' }[org.org_type] || 'Local'}
+          {pending && <span className="ml-2 text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">National: waiting for approval</span>}
+        </p>
+        {org.org_type === 'standalone' && (
+          pending ? (
+            <p className="text-xs text-gray-500 mt-1">
+              inFold is reviewing your request to be a national organization.{' '}
+              <button type="button" disabled={busy} onClick={() => setRequest(false)} className="font-semibold text-navy underline disabled:opacity-50">Withdraw request</button>
+            </p>
+          ) : (
+            <p className="text-xs text-gray-500 mt-1">
+              Have local chapters across the country?{' '}
+              <button type="button" disabled={busy} onClick={() => setRequest(true)} className="font-semibold text-navy underline disabled:opacity-50">Ask to be a national organization</button>
+            </p>
+          )
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ── SettingsTab ────────────────────────────────────────────
 function SettingsTab({ org, setOrg, orgId }) {
   const { user } = useAuth()
@@ -1213,17 +1256,15 @@ function SettingsTab({ org, setOrg, orgId }) {
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
-        <div>
-          <label className="text-xs font-semibold text-gray-500 mb-1 block">Organization type</label>
-          {/* Set by billing (national plan) or chapter approval — not editable here */}
-          <p className="w-full border border-gray-100 bg-gray-50 rounded-xl px-3 py-2 text-sm text-gray-600">
-            {{ national: 'National (manages chapters)', chapter: 'Chapter (under a national org)' }[form.org_type] || 'Standalone'}
-          </p>
-        </div>
+        <OrgTypeField org={org} setOrg={setOrg} orgId={orgId} />
         <div>
           <label className="text-xs font-semibold text-gray-500 mb-1 block">Description</label>
           <textarea aria-label="Description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-            rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy" />
+            rows={8} maxLength={DESCRIPTION_MAX}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-y focus:outline-none focus:border-navy" />
+          {form.description.length > DESCRIPTION_MAX - 1000 && (
+            <p className="text-xs text-gray-500 text-right mt-1">{form.description.length.toLocaleString()} / {DESCRIPTION_MAX.toLocaleString()}</p>
+          )}
         </div>
         <div>
           <span className="text-xs font-semibold text-gray-500 mb-1 block">Logo</span>

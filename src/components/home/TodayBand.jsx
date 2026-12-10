@@ -86,7 +86,7 @@ function CommunitiesTile({ loading, parishes, orgs }) {
       <CommunityPictures parishes={parishes} orgs={orgs} size="w-8 h-8" ring="ring-navy" max={2} />
       <span className="flex-1 min-w-0">
         <span className={KICKER}>
-          <span>{t('home.parishes', 'Parishes')}</span>
+          <span>{!parishes.length && orgs.length ? t('common:communities.organizations', 'Organizations') : t('home.parishes', 'Parishes')}</span>
           {more > 0 && <span className="text-white/60 normal-case tracking-normal font-medium">+{more}</span>}
         </span>
         <span className={TITLE}>

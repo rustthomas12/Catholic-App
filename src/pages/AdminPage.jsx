@@ -22,6 +22,7 @@ import Avatar from '../components/shared/Avatar';
 import Modal from '../components/shared/Modal';
 import { toast } from '../components/shared/Toast';
 import ConfirmDeleteButton from '../components/shared/ConfirmDeleteButton';
+import { checkUrl } from '../utils/validate';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
 import SectionTabs from '../components/shared/SectionTabs';
 import QAChecklist from '../components/admin/QAChecklist';
@@ -774,6 +775,7 @@ export default function AdminPage() {
             <AssignParishPastor />
           </div>
           <PendingPastors />
+          <PendingNationalOrgs />
           <TrialsEnding />
           <SignupFunnel />
         </section>
@@ -1231,6 +1233,69 @@ function PendingPastors() {
       </div>
     </div>
     </>
+  )
+}
+
+// Organizations asking to be national (migration 139). Approving makes the
+// org national, so local chapters can ask to join it; declining leaves it a
+// local organization. Its admins are told either way.
+function PendingNationalOrgs() {
+  const [rows, setRows] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [open, setOpen] = useState(null)
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_national_requests')
+    setRows(error ? [] : data ?? [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  async function resolve(row, approve) {
+    setBusy(row.id)
+    const { error } = await supabase.rpc('admin_resolve_national_request', { p_org_id: row.id, p_approve: approve })
+    setBusy(null)
+    if (error) { toast.error('Could not save: ' + error.message); return }
+    toast.success(approve ? `${row.name} is now a national organization` : `${row.name} stays a local organization`)
+    load()
+  }
+
+  if (!rows?.length) return null
+  return (
+    <div className='bg-white rounded-xl border border-amber-200 shadow-sm p-4 mt-4'>
+      <h3 className='text-sm font-bold text-navy mb-3'>National organization requests ({rows.length})</h3>
+      <div className='space-y-2'>
+        {rows.map(r => (
+          <div key={r.id} className='border border-gray-100 rounded-lg px-3 py-2'>
+            <div className='flex flex-wrap items-center gap-2'>
+              <div className='flex-1 min-w-0'>
+                <Link to={`/organization/${r.id}`} className='text-sm font-semibold text-navy hover:underline truncate block'>{r.name}</Link>
+                <p className='text-xs text-gray-500 truncate'>
+                  {[r.category, [r.city, r.state].filter(Boolean).join(', '), `${r.member_count} member${r.member_count === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+                </p>
+                <p className='text-xs text-navy mt-0.5'>
+                  Asked by {r.requester_name || 'unknown'} · {new Date(r.requested_at).toLocaleDateString()}
+                  {r.website && !checkUrl(r.website).error && <> · <a href={checkUrl(r.website).value} target='_blank' rel='noopener noreferrer' className='underline'>website</a></>}
+                  {r.email && <> · {r.email}</>}
+                </p>
+              </div>
+              <button disabled={busy === r.id} onClick={() => resolve(r, true)}
+                className='text-xs font-semibold px-3 py-1.5 rounded-lg bg-navy text-white disabled:opacity-50'>Approve as national</button>
+              <ConfirmDeleteButton
+                title='Decline this request?'
+                message={`${r.name} stays a local organization. Its admins are told the request wasn't approved.`}
+                confirmLabel='Decline'
+                aria-label={`Decline ${r.name}'s national request`}
+                onConfirm={() => resolve(r, false)}
+                className='text-xs font-semibold px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 disabled:opacity-50'>Decline</ConfirmDeleteButton>
+            </div>
+            {r.description && (
+              <button type='button' onClick={() => setOpen(open === r.id ? null : r.id)} className='text-left w-full mt-1'>
+                <p className={`text-xs text-gray-600 whitespace-pre-line ${open === r.id ? '' : 'line-clamp-2'}`}>{r.description}</p>
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

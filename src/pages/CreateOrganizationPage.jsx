@@ -12,6 +12,8 @@ import { canPurchaseInApp } from '../lib/platform'
 import { invalidateMyMemberships } from '../lib/myMemberships'
 import { useTranslation } from 'react-i18next'
 
+const DESCRIPTION_MAX = 10000
+
 const CATEGORIES = [
   'Apostolate', 'Charity', 'Education', 'Media', 'Men\'s Ministry',
   'Women\'s Ministry', 'Youth', 'Family', 'Pro-Life', 'Prayer',
@@ -34,7 +36,9 @@ export default function CreateOrganizationPage() {
   })
 
   // Chapter request state
-  const [isChapter, setIsChapter] = useState(false)
+  // local | national (needs platform approval) | chapter (needs the national org's approval)
+  const [kind, setKind] = useState('local')
+  const isChapter = kind === 'chapter'
   const [parentSearch, setParentSearch] = useState('')
   const [parentResults, setParentResults] = useState([])
   const [parentSearching, setParentSearching] = useState(false)
@@ -106,6 +110,8 @@ export default function CreateOrganizationPage() {
       website: website.value,
       email: email.value,
       created_by: user.id,
+      // Becomes national only once inFold approves it (migration 139)
+      ...(kind === 'national' ? { national_requested_at: new Date().toISOString() } : {}),
     }
 
     // Chapters are linked to their national org only once its admins approve
@@ -147,6 +153,8 @@ export default function CreateOrganizationPage() {
 
       if (requestError) toast.error(`Organization created, but the chapter request to ${selectedParent.name} could not be sent. Please contact info@getinfold.app and we'll link it.`)
       else toast.success(t('common:createorg.organization_created_your_chapter_request_has', 'Organization created! Your chapter request has been sent.'))
+    } else if (kind === 'national') {
+      toast.success(tx("Organization created! We'll review your request to be a national organization and let you know."))
     } else {
       toast.success(t('common:createorg.organization_created', 'Organization created!'))
     }
@@ -201,10 +209,13 @@ export default function CreateOrganizationPage() {
                 value={form.description}
                 onChange={e => handleChange('description', e.target.value)}
                 placeholder={t('common:createorg.what_does_your_organization_do', 'What does your organization do?')}
-                rows={3}
-                maxLength={500}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-navy"
+                rows={6}
+                maxLength={DESCRIPTION_MAX}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-y focus:outline-none focus:border-navy"
               />
+              {form.description.length > DESCRIPTION_MAX - 1000 && (
+                <p className="text-xs text-gray-500 text-right mt-1">{form.description.length.toLocaleString()} / {DESCRIPTION_MAX.toLocaleString()}</p>
+              )}
             </div>
 
             {/* City + State */}
@@ -257,21 +268,28 @@ export default function CreateOrganizationPage() {
             </div>
           </div>
 
-          {/* Chapter section */}
+          {/* Kind: local, national (inFold approves) or a chapter (the national org approves) */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <button
-              type="button"
-              onClick={() => { setIsChapter(v => !v); setSelectedParent(null); setParentSearch('') }}
-              className="flex items-center gap-3 w-full text-left"
-            >
-              <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${isChapter ? 'bg-navy border-navy' : 'border-gray-300'}`}>
-                {isChapter && <svg viewBox="0 0 12 12" fill="none" className="w-3 h-3"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-navy">{t('common:createorg.this_is_a_chapter_of_a', 'This is a chapter of a national organization')}</p>
-                <p className="text-xs text-gray-500">{t('common:createorg.link_your_local_chapter_to_a', 'Link your local chapter to a national org presence')}</p>
-              </div>
-            </button>
+            <p className="text-xs font-semibold text-gray-500 mb-2">{tx('Type of organization')}</p>
+            <div role="radiogroup" aria-label={tx('Type of organization')} className="space-y-2">
+              {[
+                ['local', tx('Local organization'), tx('A group in one place, like a council, ministry or apostolate.')],
+                ['national', tx('National organization'), tx('Has local chapters across the country. inFold reviews national organizations before they go live as national; until then it works as a local organization.')],
+                ['chapter', t('common:createorg.this_is_a_chapter_of_a', 'This is a chapter of a national organization'), t('common:createorg.link_your_local_chapter_to_a', 'Link your local chapter to a national org presence')],
+              ].map(([value, label, hint]) => (
+                <button key={value} type="button" role="radio" aria-checked={kind === value}
+                  onClick={() => { setKind(value); setSelectedParent(null); setParentSearch('') }}
+                  className={`flex items-start gap-3 w-full text-left rounded-xl border px-3 py-2.5 transition-colors ${kind === value ? 'border-navy bg-lightbg' : 'border-gray-200 hover:border-navy/40'}`}>
+                  <span className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${kind === value ? 'border-navy' : 'border-gray-300'}`}>
+                    {kind === value && <span className="w-2 h-2 rounded-full bg-navy" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-navy">{label}</span>
+                    <span className="block text-xs text-gray-500">{hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
 
             {isChapter && (
               <div className="mt-4 space-y-3">
