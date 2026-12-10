@@ -471,7 +471,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                   )}
                   {post.org && (
                     <Link
-                      to={`/organizations/${post.org.id}`}
+                      to={`/organization/${post.org.id}`}
                       className="hover:underline inline-flex items-center min-h-[24px]"
                       onClick={(e) => e.stopPropagation()}
                     >

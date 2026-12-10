@@ -15,16 +15,18 @@ function joinLink(code) {
   return `${publicOrigin()}/p/${code}`
 }
 
-export default function ParishJoinCode({ parishId, parishName, compact = false, onShared }) {
-  const [code, setCode] = useState(null)
+// knownCode: the code when the caller already loaded the parish (saves a request)
+export default function ParishJoinCode({ parishId, parishName, compact = false, onShared, knownCode }) {
+  const [code, setCode] = useState(knownCode ?? null)
   const [qr, setQr] = useState(null) // data URL
 
   useEffect(() => {
+    if (knownCode) { setCode(knownCode); return }
     let live = true
     supabase.from('parishes').select('join_code').eq('id', parishId).maybeSingle()
       .then(({ data }) => { if (live) setCode(data?.join_code ?? null) })
     return () => { live = false }
-  }, [parishId])
+  }, [parishId, knownCode])
 
   useEffect(() => {
     if (!code || compact) return

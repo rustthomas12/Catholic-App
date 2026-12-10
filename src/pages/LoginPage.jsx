@@ -39,6 +39,11 @@ export default function LoginPage() {
     try { return localStorage.getItem('infold-pending-invite-org') || 'an organization' } catch { return 'an organization' }
   })
   useEffect(() => { clearAuthNotice() }, [])
+  // Download the home screen while they type, so it's ready the moment
+  // they're signed in (it used to start downloading only after)
+  useEffect(() => {
+    if (returnUrl === '/') import('./HomePage.jsx').catch(() => { /* loads normally */ })
+  }, [returnUrl])
 
   // Redirect already-authenticated users
   useEffect(() => {

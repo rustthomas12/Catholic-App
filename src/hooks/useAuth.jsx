@@ -10,6 +10,7 @@ import { clearFeedCaches } from './useFeed.js'
 import { resetPostSeen } from '../lib/postSeen'
 import { clearGroupCaches } from './useGroups.js'
 import { clearPageCache } from '../lib/pageCache.js'
+import { getMyMemberships } from '../lib/myMemberships'
 
 const AuthContext = createContext(null)
 
@@ -288,6 +289,8 @@ export function AuthProvider({ children }) {
         return { error: authError(error) }
       }
       if (data.user) {
+        // Home waits on these: start them now, alongside the checks below
+        getMyMemberships(data.user.id).catch(() => { /* retried when needed */ })
         // Check suspension before allowing access
         const { data: profile } = await supabase
           .from('profiles')

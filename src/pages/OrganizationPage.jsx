@@ -62,7 +62,10 @@ function useOrganization(orgId) {
       memberCheck,
       // Members can't read the plan itself: ask whether it's set up (migration 137)
       supabase.rpc('org_is_open', { p_org_id: orgId }),
-    ]).then(async ([orgRes, countRes, memberRes, subRes]) => {
+      // Chapters (none unless it's national), alongside the rest instead of after
+      supabase.from('organizations').select('id, name, city, state')
+        .eq('parent_org_id', orgId).eq('org_type', 'chapter').order('name'),
+    ]).then(async ([orgRes, countRes, memberRes, subRes, chaptersRes]) => {
       if (cancelled) return
       if (orgRes.error) { setError(orgRes.error.message); setLoading(false); return }
 
@@ -83,16 +86,7 @@ function useOrganization(orgId) {
         if (!cancelled) setParentOrg(parent)
       }
 
-      // Load chapters if national
-      if (orgData.org_type === 'national') {
-        const { data: chaps } = await supabase
-          .from('organizations')
-          .select('id, name, city, state')
-          .eq('parent_org_id', orgId)
-          .eq('org_type', 'chapter')
-          .order('name')
-        if (!cancelled) setChapters(chaps || [])
-      }
+      if (orgData.org_type === 'national') setChapters(chaptersRes.data || [])
 
       setLoading(false)
     })
@@ -209,7 +203,7 @@ export default function OrganizationPage() {
           {/* Chapter breadcrumb */}
           {org.org_type === 'chapter' && parentOrg && (
             <Link
-              to={`/organizations/${parentOrg.id}`}
+              to={`/organization/${parentOrg.id}`}
               className="inline-flex items-center gap-1.5 text-xs text-white/60 hover:text-white/90 mb-3 transition-colors"
             >
               <BuildingOffice2Icon className="w-3.5 h-3.5" />
@@ -384,7 +378,7 @@ function ChaptersTab({ chapters }) {
       {chapters.map(chapter => (
         <Link
           key={chapter.id}
-          to={`/organizations/${chapter.id}`}
+          to={`/organization/${chapter.id}`}
           className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3.5 hover:shadow-md transition-shadow group"
         >
           <div className="w-9 h-9 bg-navy/5 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -438,7 +432,7 @@ function OrgAbout({ org, parentOrg }) {
       {/* Parent org card for chapters */}
       {org.org_type === 'chapter' && parentOrg && (
         <Link
-          to={`/organizations/${parentOrg.id}`}
+          to={`/organization/${parentOrg.id}`}
           className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3.5 hover:shadow-md transition-shadow group"
         >
           <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
