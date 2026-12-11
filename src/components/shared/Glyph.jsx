@@ -9,7 +9,7 @@ import {
 import SacredIcon from './SacredIcon'
 
 // Draws the emoji used in older page data as a matching line icon, so lists
-// written with emoji (marketing pages, pitch deck) render in the app's
+// written with emoji (marketing pages) render in the app's
 // traditional icon style instead. Unknown emoji are dropped, never shown.
 const SACRED = {
   '📢': 'megaphone', '📣': 'megaphone', '🔔': 'bell', '⛪': 'church', '🏘': 'church', '🙏': 'candle',

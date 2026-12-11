@@ -1080,7 +1080,7 @@ function MessagesTab({ parishId, parish }) {
   )
 }
 
-// ── Parish pricing tiers (matches pitch deck) ───────────────
+// ── Parish pricing tiers ────────────────────────────────────
 const PARISH_TIERS = [
   { key: 'small',    label: 'Small',    price: 59,  size: 'Under 200 parishioners',  suggested: false },
   { key: 'medium',   label: 'Medium',   price: 119, size: '200–500 parishioners',    suggested: true  },
