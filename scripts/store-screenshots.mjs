@@ -20,6 +20,9 @@ const DEVICES = {
   // App Store 6.9" iPhone: 1320 × 2868
   'iphone-6.9': { viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' },
+  // App Store 6.3" iPhone: 1206 × 2622
+  'iphone-6.3': { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' },
   // App Store 13" iPad: 2064 × 2752
   'ipad-13': { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' },
@@ -68,7 +71,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
   mkdirSync(`${OUT}/${name}`, { recursive: true })
   const context = await browser.newContext({
     ...device,
-    geolocation: { latitude: 42.2626, longitude: -71.8023 }, // Worcester, MA
+    geolocation: { latitude: 34.4480, longitude: -119.2429 }, // Ojai, CA (near Beta Parish, the demo parish)
     permissions: ['geolocation'],
     locale: 'en-US',
   })
@@ -78,6 +81,15 @@ for (const [name, device] of Object.entries(DEVICES)) {
       sessionStorage.setItem('pwa_install_dismissed', '1')
       localStorage.setItem('infold-push-dismissed', 'true')
       localStorage.setItem('parish_welcome_dismissed', '1')
+      localStorage.setItem('home_follow_more_dismissed', '1')
+      // The parish's welcome message, "Finish your profile" and the "New here?"
+      // guide strip are dismissed per account (and parish): answer
+      // "dismissed" for any of those keys
+      const getItem = Storage.prototype.getItem
+      Storage.prototype.getItem = function (k) {
+        if (/^infold-welcome-dismissed-|^infold-profile-card-dismissed:|^infold-guide-seen:/.test(k)) return '1'
+        return getItem.call(this, k)
+      }
       if (sess && !localStorage.getItem('parish-app-auth')) localStorage.setItem('parish-app-auth', JSON.stringify(sess))
     } catch { /* ignore */ }
   }, session)

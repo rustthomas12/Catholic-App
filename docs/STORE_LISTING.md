@@ -91,6 +91,7 @@ Welcome to inFold on iPhone and Android! Push notifications for parish announcem
 | Store slot | Folder | Size |
 |---|---|---|
 | App Store — iPhone 6.9" | `iphone-6.9/` | 1320 × 2868 |
+| App Store — iPhone 6.3" | `iphone-6.3/` | 1206 × 2622 |
 | App Store — iPad 13" | `ipad-13/` | 2064 × 2752 |
 | Google Play — Phone | `android-phone/` | 1080 × 2400 |
 
@@ -111,7 +112,11 @@ Google Play graphics: `store-assets/play-icon-512.png` (app icon) and
 - **Demo account:** `appreview@getinfold.app`. Created by `scripts/seed-review-account.mjs` with no password: set one with "Forgot password" on the login screen (mail reaches the getinfold.app catch-all), then enter it in App Store Connect / Play Console.
 - **Notes for the reviewer** (paste):
 ```
-inFold is a free Catholic community app. Sign in with the demo account above. It belongs to St. Paul the Apostle parish (Warren, MA), runs the "Daily Rosary Circle" group and has a few posts, including a prayer request, so you can see the feed, parish page, groups, readings and directory.
+inFold is a free Catholic community app. Sign in with the demo account above (email and password on the sign-in screen). The account follows a parish as its home parish: its posts are on the Home feed, and tapping the parish name on a post opens the parish page. It also runs the "Daily Rosary Circle" group and has a few posts, including a prayer request, so you can see the feed, parish page, groups, readings and directory.
+
+Sign in with Apple and Google (guideline 4.8): the sign-in and sign-up screens offer "Continue with Apple" and "Continue with Google". On iPhone both use the system sign-in sheets, and Google is only shown when Sign in with Apple is also shown. Sign in with Apple asks only for name and email, works with Hide My Email, and asks for nothing more than the usual onboarding every member sees (choosing a parish, which can be skipped). You can try either with your own Apple ID or Google account: it creates a new, empty account. Deleting an account made with Sign in with Apple also revokes the app's Apple sign-in for that Apple ID (guideline 5.1.1(v)).
+
+Give button (guidelines 3.1.1 and 3.2.2): a parish that has added an online-giving link shows a Give button on its parish page. It opens that parish's own giving website in an in-app Safari view (SFSafariViewController). inFold does not take, process or receive any money, and gets no share of it: donations go straight from the person to their parish (a nonprofit) through the parish's own giving provider.
 
 User-generated content (guideline 1.2): everything members write can be reported — posts ("…" menu > Report post), comments, group chat messages and prayer requests (flag icon), direct messages (conversation menu > Report conversation), and profiles and groups (flag on their page). Reports go to our moderation queue, admins are notified immediately, and we act within 24 hours (remove content, suspend users). Reports on a parish's posts also go to that parish's own moderators (pastor, staff and appointed parishioners), who can hide a post at once. Members must accept community guidelines before their first parish post, and community posts are limited to 3 a day. Members can block anyone from their profile, a post's menu, or a conversation; blocked users' content is hidden and they cannot message the blocker (Settings > Blocked users to unblock). Users must agree to the Terms (zero tolerance for objectionable content and abusive users) to sign up. Content Policy: https://app.getinfold.app/policy
 
