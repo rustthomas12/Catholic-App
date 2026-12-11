@@ -71,7 +71,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
   mkdirSync(`${OUT}/${name}`, { recursive: true })
   const context = await browser.newContext({
     ...device,
-    geolocation: { latitude: 42.2626, longitude: -71.8023 }, // Worcester, MA
+    geolocation: { latitude: 34.4480, longitude: -119.2429 }, // Ojai, CA (near Beta Parish, the demo parish)
     permissions: ['geolocation'],
     locale: 'en-US',
   })
