@@ -36,7 +36,7 @@ export default function ParishCard({
             {parish.name}
           </p>
           <p className="text-xs text-gray-500 truncate">
-            {parish.city}, {parish.state}
+            {[parish.city, parish.state].filter(Boolean).join(', ')}
             {typeof parish.distance === 'number' && (
               <span className="ml-1.5 text-gray-500">
                 · {formatDistance(parish.distance)}
@@ -70,7 +70,7 @@ export default function ParishCard({
             )}
           </div>
           <p className="text-gray-500 text-xs mt-0.5">
-            {parish.city}, {parish.state}
+            {[parish.city, parish.state].filter(Boolean).join(', ')}
             {parish.diocese ? ` · ${parish.diocese}` : ''}
           </p>
         </div>

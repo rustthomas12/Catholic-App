@@ -97,7 +97,7 @@ Welcome to inFold on iPhone and Android! Push notifications for parish announcem
 
 Upload in numeric order: home feed, group, readings, parish directory,
 saints, rosary, examination of conscience, Liturgy of the Hours (regenerated
-2026-11-14 with the current brand). Regenerate any time with
+2026-12-10 with the demo account in inFold Sample Parish). Regenerate any time with
 `node --env-file=.env.local scripts/store-screenshots.mjs` (see the script
 header; it signs in as the demo account without needing its password).
 
@@ -112,7 +112,7 @@ Google Play graphics: `store-assets/play-icon-512.png` (app icon) and
 - **Demo account:** `appreview@getinfold.app`. Created by `scripts/seed-review-account.mjs` with no password: set one with "Forgot password" on the login screen (mail reaches the getinfold.app catch-all), then enter it in App Store Connect / Play Console.
 - **Notes for the reviewer** (paste):
 ```
-inFold is a free Catholic community app. Sign in with the demo account above (email and password on the sign-in screen). The account follows a parish as its home parish: its posts are on the Home feed, and tapping the parish name on a post opens the parish page. It also runs the "Daily Rosary Circle" group and has a few posts, including a prayer request, so you can see the feed, parish page, groups, readings and directory.
+inFold is a free Catholic community app. Sign in with the demo account above (email and password on the sign-in screen). Its home parish is "inFold Sample Parish", a sample parish we set up so you can see what a parish looks like: its posts are on the Home feed, tapping the parish name opens the parish page (welcome message, Mass and confession times), and its upcoming "Parish Potluck Supper" event has an RSVP and a sign-up sheet for dishes, drinks, setup and cleanup. The account also runs the "Daily Rosary Circle" group and has a few posts, including a prayer request. The Parish Directory lists real parishes (public information); "Near me" shows the ones around you.
 
 Sign in with Apple and Google (guideline 4.8): the sign-in and sign-up screens offer "Continue with Apple" and "Continue with Google". On iPhone both use the system sign-in sheets, and Google is only shown when Sign in with Apple is also shown. Sign in with Apple asks only for name and email, works with Hide My Email, and asks for nothing more than the usual onboarding every member sees (choosing a parish, which can be skipped). You can try either with your own Apple ID or Google account: it creates a new, empty account. Deleting an account made with Sign in with Apple also revokes the app's Apple sign-in for that Apple ID (guideline 5.1.1(v)).
 

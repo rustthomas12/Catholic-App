@@ -137,6 +137,14 @@ export default function LiturgyOfHoursPage() {
             <p className="text-sm text-gray-700 italic leading-relaxed">{hour.closing}</p>
           </div>
 
+          {/* Required credit lines for the NRSV (psalms, readings) and the
+              ELLC (Benedictus, Magnificat, Nunc dimittis); left in English
+              like the texts themselves */}
+          <p className="text-[11px] text-gray-500 leading-relaxed px-1 pb-2">
+            Scripture quotations are from the New Revised Standard Version Bible, copyright © 1989 the National Council of the Churches of Christ in the United States of America. Used by permission. All rights reserved.
+            {' '}English translations of the Benedictus, Magnificat and Nunc dimittis © English Language Liturgical Consultation (ELLC), 1988.
+          </p>
+
         </div>
       </div>
     </div>

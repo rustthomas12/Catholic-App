@@ -458,7 +458,7 @@ function ParishAbout({ parish, cluster, isManaged }) {
                 <div>
                   <p className="text-sm text-navy">{parish.address}</p>
                   <p className="text-xs text-gray-500">
-                    {parish.city}, {parish.state} {parish.zip}
+                    {[parish.city, [parish.state, parish.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
                   </p>
                   <p className="text-xs text-navy font-medium mt-0.5">{t('parish:page.open_in_maps', 'Open in Maps →')}</p>
                 </div>
