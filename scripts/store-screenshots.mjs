@@ -81,6 +81,15 @@ for (const [name, device] of Object.entries(DEVICES)) {
       sessionStorage.setItem('pwa_install_dismissed', '1')
       localStorage.setItem('infold-push-dismissed', 'true')
       localStorage.setItem('parish_welcome_dismissed', '1')
+      localStorage.setItem('home_follow_more_dismissed', '1')
+      // The parish's welcome message, "Finish your profile" and the "New here?"
+      // guide strip are dismissed per account (and parish): answer
+      // "dismissed" for any of those keys
+      const getItem = Storage.prototype.getItem
+      Storage.prototype.getItem = function (k) {
+        if (/^infold-welcome-dismissed-|^infold-profile-card-dismissed:|^infold-guide-seen:/.test(k)) return '1'
+        return getItem.call(this, k)
+      }
       if (sess && !localStorage.getItem('parish-app-auth')) localStorage.setItem('parish-app-auth', JSON.stringify(sess))
     } catch { /* ignore */ }
   }, session)
