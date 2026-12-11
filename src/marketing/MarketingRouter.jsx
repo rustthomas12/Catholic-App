@@ -16,7 +16,6 @@ const Features = lazy(loaders.features)
 const ForParishes = lazy(loaders.parishes)
 const About = lazy(loaders.about)
 const Contact = lazy(loaders.contact)
-const PitchDeckPage = lazy(() => import('../pages/PitchDeckPage'))
 const IconSheet = import.meta.env.DEV ? lazy(() => import('./IconSheet')) : null
 
 function Fallback() {
@@ -52,7 +51,6 @@ export default function MarketingRouter() {
           <Route path="/parishes" element={<ForParishes />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/pitch" element={<PitchDeckPage />} />
           {IconSheet && <Route path="/__icons" element={<IconSheet />} />}
           <Route path="*" element={<Home />} />
         </Routes>

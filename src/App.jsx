@@ -67,7 +67,6 @@ const TermsPage                = lazy(() => import('./pages/TermsPage'))
 const PrivacyPage              = lazy(() => import('./pages/PrivacyPage'))
 const PolicyPage               = lazy(() => import('./pages/PolicyPage'))
 const NotFoundPage             = lazy(() => import('./pages/NotFoundPage'))
-const PitchDeckPage            = lazy(() => import('./pages/PitchDeckPage'))
 const RosaryTrackerPage        = lazy(() => import('./pages/RosaryTrackerPage'))
 const PrayerJournalPage        = lazy(() => import('./pages/PrayerJournalPage'))
 const LiturgyOfHoursPage       = lazy(() => import('./pages/LiturgyOfHoursPage'))
@@ -233,7 +232,6 @@ function AppInner() {
           <Route path="/privacy"         element={<PrivacyPage />} />
           <Route path="/policy"          element={<PolicyPage />} />
           {/* Investor deck lists plan prices; not part of the store apps */}
-          {!isNative && <Route path="/pitch"           element={<PitchDeckPage />} />}
           <Route path="/delete-account"  element={<DeleteAccountInfoPage />} />
 
           {/* Protected */}

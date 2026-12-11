@@ -29,7 +29,7 @@ import { LogoLockup } from './Logo'
 const PUBLIC_PATHS = [
   '/login', '/signup', '/onboarding',
   '/forgot-password', '/reset-password',
-  '/terms', '/privacy', '/policy', '/pitch',
+  '/terms', '/privacy', '/policy',
 ]
 
 function CrossIcon({ solid = false, className = '' }) {
