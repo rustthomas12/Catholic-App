@@ -164,7 +164,7 @@ export default function OnboardingPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-navy text-sm truncate">{parish.name}</p>
-                      <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
+                      <p className="text-gray-500 text-xs">{[parish.city, parish.state].filter(Boolean).join(', ')}</p>
                       <p className="text-navy text-xs mt-1 font-medium">{t('auth:onb.your_parish', 'Your parish ✓')}</p>
                     </div>
                     <button onClick={() => { setParish(null); updateProfile({ parish_id: null }) }}

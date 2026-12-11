@@ -587,13 +587,9 @@ const parishes = [
   { name: 'St. Stanislaus Bishop & Martyr Basilica', address: '570 Front Street', city: 'Chicopee', state: 'MA', zip: '01013', phone: '413-594-6669', website: 'http://www.ststansbasilica.org', diocese: 'Diocese of Springfield', latitude: 42.147735, longitude: -72.595145 },
 ]
 
-// These parishes get is_official = true for demo purposes
-// Includes one from each diocese plus extras for demo variety
-const B2B_DEMO_NAMES = [
-  'Saint Patrick', 'Saint Peter', 'Saint Mary', 'Saint Paul',
-  'Immaculate Conception', 'Sacred Heart', 'Saint Joseph',
-  'Our Lady of the Assumption', 'Saint John',
-]
+// Plain public listings: never marked official (the "Official Parish Page"
+// badge) and not on inFold until the parish itself joins
+const cleanUrl = (u) => (u ? u.replace(/#:~:text=.*$/, '') : null)
 
 async function seed() {
   console.log(`\n🕊️  inFold Parish Seeder`)
@@ -613,8 +609,6 @@ async function seed() {
       continue
     }
 
-    const isB2B = B2B_DEMO_NAMES.some(n => parish.name.includes(n))
-
     const { error } = await supabase.from('parishes').insert({
       name: parish.name,
       address: parish.address || null,
@@ -622,11 +616,12 @@ async function seed() {
       state: 'MA',
       zip: parish.zip || null,
       phone: parish.phone || null,
-      website: parish.website || null,
+      website: cleanUrl(parish.website),
       diocese: parish.diocese,
       latitude: parish.latitude,
       longitude: parish.longitude,
-      is_official: isB2B,
+      is_official: false,
+      data_source: 'massgis',
     })
 
     if (error) {

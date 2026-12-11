@@ -128,7 +128,7 @@ function StepParish({ onSelect }) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-navy text-sm truncate">{parish.name}</p>
-                <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
+                <p className="text-gray-500 text-xs">{[parish.city, parish.state].filter(Boolean).join(', ')}</p>
               </div>
               {selected?.id === parish.id && (
                 <CheckCircleSolid className="w-5 h-5 text-navy flex-shrink-0" />
@@ -234,7 +234,7 @@ function StepStart({ parish, onChangeParish }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-bold text-navy text-sm truncate">{parish.name}</p>
-          <p className="text-gray-500 text-xs">{parish.city}, {parish.state}</p>
+          <p className="text-gray-500 text-xs">{[parish.city, parish.state].filter(Boolean).join(', ')}</p>
         </div>
         <button type="button" onClick={onChangeParish} className="text-xs font-semibold text-navy underline underline-offset-2 min-h-[44px] px-1">
           {tx('Change')}
