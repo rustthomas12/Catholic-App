@@ -8,7 +8,7 @@
   "tracker_log": "I went to Confession today",
   "tracker_logged": "Confession recorded",
   "tracker_reminder": "Remind me every",
-  "tracker_privacy": "Your confession dates are private to you. They are never shown to other members, shared, or used for anything but your reminders.",
+  "tracker_privacy": "Your confession dates are kept only on this device. They are never sent to inFold, so no one else can see them, not even us. Because of that, they don't move to a new phone, and deleting the app deletes them.",
   "tracker_recorded_today": "Confession recorded today",
   "tracker_history": "History",
   "tracker_most_recent": "Most recent",

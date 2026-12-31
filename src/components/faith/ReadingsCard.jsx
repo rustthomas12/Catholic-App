@@ -112,7 +112,6 @@ function ReadingsFallback({ t, isTLM }) {
           {t('readings_link')}
         </a>
       )}
-      {!isTLM && <p className="text-gray-500 text-xs px-6">{t('readings_credit')}</p>}
     </div>
   )
 }

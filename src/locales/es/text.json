@@ -744,5 +744,8 @@
   "Drinks": "Bebidas",
   "Paper goods": "Platos y vasos desechables",
   "Setup": "Preparar el lugar",
-  "Cleanup": "Limpieza"
+  "Cleanup": "Limpieza",
+  "Confession reminder": "Recordatorio de confesión",
+  "It has been {{days}} days since your last confession.": "Han pasado {{days}} días desde tu última confesión.",
+  "Reminders come from the inFold app on your phone.": "Los recordatorios llegan desde la app inFold en tu teléfono."
 }

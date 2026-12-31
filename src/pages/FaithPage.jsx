@@ -14,6 +14,7 @@ import { getDaysAgo } from '../utils/dates'
 import ReadingsCard from '../components/faith/ReadingsCard'
 import SaintCard from '../components/faith/SaintCard'
 import Avatar from '../components/shared/Avatar'
+import { listConfessions } from '../lib/confessionStore'
 import SacredIcon from '../components/shared/SacredIcon'
 
 // Module-level caches so returning to Faith shows the last values at once
@@ -65,20 +66,14 @@ export default function FaithPage() {
   useEffect(() => {
     if (!user) return
     if (_confessionCache?.userId !== user.id) setConfessionLoading(true)
-    supabase
-      .from('confession_tracker')
-      .select('confessed_at')
-      .eq('user_id', user.id)
-      .order('confessed_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data, error: err }) => {
-        if (!err) {
-          _confessionCache = { data, userId: user.id }
-          setLastConfession(data)
-        }
-        setConfessionLoading(false)
+    // Dates live only on this device (lib/confessionStore)
+    listConfessions(user.id)
+      .then(([last]) => {
+        const data = last ? { confessed_at: last } : null
+        _confessionCache = { data, userId: user.id }
+        setLastConfession(data)
       })
+      .finally(() => setConfessionLoading(false))
   }, [user?.id])
 
   const handleFavoriteToggle = () => {

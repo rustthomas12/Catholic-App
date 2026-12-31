@@ -14,6 +14,7 @@ import Button from '../components/shared/Button'
 import { toast } from '../components/shared/Toast'
 import LanguageSwitcher from '../components/shared/LanguageSwitcher'
 import pkgJson from '../../package.json'
+import { forgetConfessions } from '../lib/confessionStore'
 import { useTranslation } from 'react-i18next'
 
 function SettingsRow({ icon: Icon, label, value, to, onClick, danger = false }) {
@@ -77,6 +78,8 @@ export default function SettingsPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || t('settings.delete_failed', 'Could not delete account'))
 
+      // The Confession Tracker's dates are only on this device: erase them too
+      await forgetConfessions(session.user?.id).catch(() => {})
       await signOut()
       navigate('/login', { replace: true })
     } catch (err) {

@@ -50,7 +50,7 @@ catholic,parish,mass readings,rosary,liturgy of the hours,confession,saints,pray
 inFold is the digital parish hall — a free, ad-free home for Catholic life, built to connect you with your parish, your faith and each other.
 
 YOUR PARISH, CLOSER
-• Find Catholic parishes near you on a map, with parish details and contact info
+• Find Catholic parishes on a map, with parish details and contact info (Massachusetts to start, more states coming)
 • Follow your parish for announcements, events and RSVPs
 • Join parish groups and ministries — young adults, men's and women's groups, Bible studies and more — with group posts and chat
 • Message other parishioners directly
@@ -64,7 +64,7 @@ DAILY PRAYER
 
 PREPARE FOR CONFESSION
 • A guided Examination of Conscience
-• A completely private Confession tracker — only you can ever see it
+• A private Confession tracker: your dates stay on your phone and are never sent to us
 
 PRAY FOR ONE ANOTHER
 • Share prayer intentions with your parish and know when others pray for you
@@ -112,7 +112,7 @@ Google Play graphics: `store-assets/play-icon-512.png` (app icon) and
 - **Demo account:** `appreview@getinfold.app`. Created by `scripts/seed-review-account.mjs` with no password: set one with "Forgot password" on the login screen (mail reaches the getinfold.app catch-all), then enter it in App Store Connect / Play Console.
 - **Notes for the reviewer** (paste):
 ```
-inFold is a free Catholic community app. Sign in with the demo account above (email and password on the sign-in screen). Its home parish is "inFold Sample Parish", a sample parish we set up so you can see what a parish looks like: its posts are on the Home feed, tapping the parish name opens the parish page (welcome message, Mass and confession times), and its upcoming "Parish Potluck Supper" event has an RSVP and a sign-up sheet for dishes, drinks, setup and cleanup. The account also runs the "Daily Rosary Circle" group and has a few posts, including a prayer request. The Parish Directory lists real parishes (public information); "Near me" shows the ones around you.
+inFold is a free Catholic community app. Sign in with the demo account above (email and password on the sign-in screen). Its home parish is "inFold Sample Parish", a sample parish we set up so you can see what a parish looks like: its posts are on the Home feed, tapping the parish name opens the parish page (welcome message, Mass and confession times), and its upcoming "Parish Potluck Supper" event has an RSVP and a sign-up sheet for dishes, drinks, setup and cleanup. The account also runs the "Daily Rosary Circle" group and has a few posts, including a prayer request. The Parish Directory lists Massachusetts parishes for now (public information), with more states coming. "Near me" only finds parishes within 50 miles, so to see it in action search a Massachusetts city such as Worcester or Boston.
 
 Sign in with Apple and Google (guideline 4.8): the sign-in and sign-up screens offer "Continue with Apple" and "Continue with Google". On iPhone both use the system sign-in sheets, and Google is only shown when Sign in with Apple is also shown. Sign in with Apple asks only for name and email, works with Hide My Email, and asks for nothing more than the usual onboarding every member sees (choosing a parish, which can be skipped). You can try either with your own Apple ID or Google account: it creates a new, empty account. Deleting an account made with Sign in with Apple also revokes the app's Apple sign-in for that Apple ID (guideline 5.1.1(v)).
 
@@ -125,6 +125,8 @@ Payments: the iOS app sells nothing and shows no prices. Every member feature is
 Account deletion: Settings > Delete my account (content is hidden immediately; the account is permanently erased after 90 days). Details: https://app.getinfold.app/delete-account
 
 Location is used only when the user taps "Near me" in the parish directory, to show nearby parishes.
+
+The Confession Tracker keeps its dates only on the device (they are never sent to our servers), and its reminder is a local notification the phone schedules itself.
 ```
 
 ---

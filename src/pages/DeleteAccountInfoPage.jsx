@@ -42,7 +42,9 @@ export default function DeleteAccountInfoPage() {
             <li>Immediately: you're signed out everywhere, your profile, posts, comments and prayer requests are
               hidden, notifications stop, and your email address and username are freed.</li>
             <li>After 90 days: your account and all of its data — including messages, group memberships, and your
-              private Confession tracker, prayer journal and intentions — are permanently erased.</li>
+              private prayer journal and intentions — are permanently erased.</li>
+            <li>Confession Tracker dates are never on our servers; they stay on your device. Deleting your account
+              in the app erases them from that device, and deleting the app erases them too.</li>
             <li>Billing records for parish or organization subscriptions may be kept as required by law.</li>
           </ul>
 

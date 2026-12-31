@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App as CapApp } from '@capacitor/app'
 import { FirebaseMessaging } from '@capacitor-firebase/messaging'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { useAuth } from '../../hooks/useAuth.jsx'
+import { syncConfessionReminder } from '../../lib/confessionStore'
 import { supabaseAuth } from '../../lib/supabase'
 import { APP_ORIGIN, isAndroid, closeExternal, deepLinkToPath, openExternal, parseAuthTokens } from '../../lib/platform'
 import { toast } from './Toast'
@@ -40,6 +43,11 @@ export default function NativeBridge() {
   const latestNavigate = useRef(null)
   const currentNavigate = useNavigate()
   useEffect(() => { latestNavigate.current = currentNavigate })
+
+  // Keep the phone's confession reminder in step at launch and sign-in (its
+  // dates live only on this device; see lib/confessionStore)
+  const { user } = useAuth()
+  useEffect(() => { if (user?.id) syncConfessionReminder(user.id) }, [user?.id])
 
   useEffect(() => {
     const navigate = (...args) => latestNavigate.current(...args)
@@ -109,6 +117,12 @@ export default function NativeBridge() {
       // Push notification tapped (app in background or closed)
       FirebaseMessaging.addListener('notificationActionPerformed', ({ notification }) => {
         const url = notification?.data?.url
+        navigate(typeof url === 'string' && url.startsWith('/') ? url : '/')
+      }),
+
+      // The phone's own confession reminder tapped
+      LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+        const url = notification?.extra?.url
         navigate(typeof url === 'string' && url.startsWith('/') ? url : '/')
       }),
     ]
