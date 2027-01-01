@@ -111,6 +111,15 @@
     "blocked": "Blocked",
     "blocked_hint": "These people can't follow the parish or post, comment or RSVP here.",
     "unblock": "Unblock",
-    "unblocked": "{{name}} is unblocked. They can follow the parish again."
+    "unblocked": "{{name}} is unblocked. They can follow the parish again.",
+    "mute": "Mute in the parish",
+    "mute_title": "Mute {{name}}?",
+    "mute_body": "They'll stay in the parish and keep seeing its posts, events and Mass times, but won't be able to post or comment here. Their existing posts stay. They won't be notified, and you can unmute them later.",
+    "mute_done": "{{name}} can no longer post or comment in this parish.",
+    "muted": "Muted",
+    "muted_hint": "These people are still in the parish but can't post or comment here.",
+    "unmute": "Unmute",
+    "unmuted": "{{name}} is unmuted. They can post and comment again.",
+    "person_actions": "Mute or block in the parish"
   }
 }

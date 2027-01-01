@@ -293,6 +293,15 @@
     "blocked": "Bloqueados",
     "blocked_hint": "Estas personas no pueden seguir la parroquia ni publicar, comentar o responder a eventos aquí.",
     "unblock": "Desbloquear",
-    "unblocked": "{{name}} ya no está en la lista de bloqueados y puede volver a seguir la parroquia."
+    "unblocked": "{{name}} ya no está en la lista de bloqueados y puede volver a seguir la parroquia.",
+    "mute": "Silenciar en la parroquia",
+    "mute_title": "¿Silenciar a {{name}}?",
+    "mute_body": "Seguirá en la parroquia y podrá ver sus publicaciones, eventos y horarios de Misa, pero no podrá publicar ni comentar aquí. Sus publicaciones actuales se quedan. No recibirá ningún aviso, y puedes quitar el silencio más tarde.",
+    "mute_done": "{{name}} ya no puede publicar ni comentar en esta parroquia.",
+    "muted": "Silenciados",
+    "muted_hint": "Estas personas siguen en la parroquia, pero no pueden publicar ni comentar aquí.",
+    "unmute": "Quitar silencio",
+    "unmuted": "Se quitó el silencio. {{name}} puede volver a publicar y comentar.",
+    "person_actions": "Silenciar o bloquear en la parroquia"
   }
 }

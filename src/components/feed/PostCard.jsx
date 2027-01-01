@@ -23,6 +23,7 @@ import { useAdminAccess } from '../../hooks/useAdminAccess'
 import Avatar from '../shared/Avatar'
 import Modal from '../shared/Modal'
 import ReportModal from '../shared/ReportModal'
+import ParishPersonActions from '../parish/ParishPersonActions'
 import { reportContent } from '../../lib/reports'
 import LoadingSpinner from '../shared/LoadingSpinner'
 import { CommentSkeleton } from '../shared/skeletons'
@@ -31,7 +32,7 @@ import { toast } from '../shared/Toast'
 import { publicOrigin } from '../../lib/platform'
 import LinkedText from '../shared/LinkedText'
 import SacredIcon from '../shared/SacredIcon'
-import { PencilIcon, EyeSlashIcon, StarIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
+import { PencilIcon, EyeSlashIcon, StarIcon, DocumentTextIcon, SpeakerXMarkIcon } from '@heroicons/react/24/outline'
 import { observeSeen } from '../../lib/postSeen'
 
 // ── Delete confirm modal ───────────────────────────────────
@@ -104,7 +105,7 @@ function ImageModal({ src, onClose }) {
 }
 
 // ── Comment item ───────────────────────────────────────────
-function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
+function CommentItem({ comment, currentUserId, onDelete, onModerate, onPersonAction }) {
   const { t } = useTranslation('feed')
   const [showDelete, setShowDelete] = useState(false)
   const [showReport, setShowReport] = useState(false)
@@ -167,6 +168,16 @@ function CommentItem({ comment, currentUserId, onDelete, onModerate }) {
           aria-label={t('moderate.hide_comment', 'Hide comment (moderator)')}
         >
           <EyeSlashIcon className="w-4 h-4" />
+        </button>
+      )}
+      {!isOwn && onPersonAction && !comment.pending && comment.author?.id && (
+        <button
+          onClick={() => onPersonAction(comment.author)}
+          className="md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-500 hover:text-red-600"
+          title={t('parish:people.person_actions')}
+          aria-label={t('parish:people.person_actions')}
+        >
+          <SpeakerXMarkIcon className="w-4 h-4" />
         </button>
       )}
       {!isOwn && currentUserId && (
@@ -262,6 +273,10 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
   }
   // Parish posts: the parish team. Group posts: the group's admins and moderators
   const canModerate = !isOwnPost && !post.org_id && (post.group ? canModerateGroup(post.group.id) : canModerateParish(post.parish?.id))
+  // Mute or block the author in the parish: the verified parish team
+  // (migrations 113, 147); appointed moderators only hide posts
+  const canParishAct = isParishCommunityPost && canFeatureInParish(post.parish.id)
+  const [personAction, setPersonAction] = useState(null) // { id, full_name }
   const [showHideModal, setShowHideModal] = useState(false)
   const [hideLoading, setHideLoading] = useState(false)
 
@@ -547,6 +562,15 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                           {post.group ? t('feed:moderate.hide_group_post') : t('feed:moderate.hide_post', 'Hide from parish')}
                         </button>
                       )}
+                      {canParishAct && post.author?.id && (
+                        <button
+                          onClick={() => { setMenuOpen(false); setPersonAction(post.author) }}
+                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 min-h-[44px]"
+                        >
+                          <SpeakerXMarkIcon className="w-4 h-4" />
+                          {t('parish:people.person_actions')}
+                        </button>
+                      )}
                       <button
                         onClick={() => { setMenuOpen(false); setShowReportModal(true) }}
                         className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-navy hover:bg-lightbg min-h-[44px]"
@@ -604,6 +628,15 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                         >
                           <EyeSlashIcon className="w-4 h-4" />
                           {post.group ? t('feed:moderate.hide_group_post') : t('feed:moderate.hide_post', 'Hide from parish')}
+                        </button>
+                      )}
+                      {canParishAct && post.author?.id && (
+                        <button
+                          onClick={() => { setMenuOpen(false); setPersonAction(post.author) }}
+                          className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 min-h-[44px]"
+                        >
+                          <SpeakerXMarkIcon className="w-4 h-4" />
+                          {t('parish:people.person_actions')}
                         </button>
                       )}
                       <button
@@ -777,6 +810,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
                     currentUserId={user?.id}
                     onDelete={deleteComment}
                     onModerate={canModerate ? handleModerateComment : undefined}
+                    onPersonAction={canParishAct ? setPersonAction : undefined}
                   />
                 ))}
               </div>
@@ -814,6 +848,7 @@ const PostCard = memo(function PostCard({ post: initialPost, onDelete, showSourc
       </article>
 
       {/* Modals */}
+      {canParishAct && <ParishPersonActions parishId={post.parish.id} person={personAction} onClose={() => setPersonAction(null)} />}
       {canModerate && (
         <Modal isOpen={showHideModal} onClose={() => setShowHideModal(false)} title={t('feed:moderate.hide_title', 'Hide this post?')}>
           <p className="text-sm text-gray-600 mb-4">
