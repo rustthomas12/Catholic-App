@@ -15,7 +15,7 @@ import {
   Cog6ToothIcon,
   ShieldCheckIcon,
   LinkIcon,
-  ClockIcon,
+  ClockIcon, CheckIcon,
 } from '@heroicons/react/24/outline'
 import { CheckBadgeIcon } from '@heroicons/react/24/solid'
 import { useAuth } from '../hooks/useAuth.jsx'
@@ -54,6 +54,7 @@ export default function ParishPage() {
   // ?tab=events etc. opens a tab directly (e.g. from an event reminder)
   const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'feed')
   const [showContact, setShowContact] = useState(false)
+  const [confirmUnfollow, setConfirmUnfollow] = useState(false)
 
   // Check if the current user admins THIS specific parish
   const adminRecord = parishAdminRecords.find(r => r.parish_id === id)
@@ -196,28 +197,6 @@ export default function ParishPage() {
               </Link>
             )}
 
-            <button
-              onClick={follow}
-              disabled={followLoading}
-              aria-pressed={isFollowing}
-              className={`flex-1 sm:flex-none text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors disabled:opacity-60 ${
-                isFollowing
-                  ? 'bg-white/20 text-white hover:bg-red-600/80'
-                  : 'bg-gold text-navy hover:bg-gold/90'
-              }`}
-            >
-              {followLoading ? '…' : isFollowing ? t('parish:page.unfollow', 'Unfollow') : t('parish:page.follow_parish', 'Follow Parish')}
-            </button>
-
-            {!isMyParish && (
-              <button
-                onClick={setAsMyParish}
-                className="flex-1 sm:flex-none text-sm font-semibold px-5 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
-              >
-                {t('parish:page.set_as_my_parish', 'Set as my parish')}
-              </button>
-            )}
-
             {isMyParish && (
               <div className="flex items-center gap-2 bg-black/20 rounded-xl px-3 py-2">
                 <CheckBadgeIcon className="w-4 h-4 text-gold flex-shrink-0" />
@@ -231,6 +210,36 @@ export default function ParishPage() {
                   <XMarkIcon className="w-3.5 h-3.5" />
                 </button>
               </div>
+            )}
+
+            {/* Following: a quiet button; unfollowing takes a second tap */}
+            <button
+              onClick={() => {
+                if (!isFollowing || confirmUnfollow) { setConfirmUnfollow(false); follow(); return }
+                setConfirmUnfollow(true)
+                setTimeout(() => setConfirmUnfollow(false), 3500)
+              }}
+              disabled={followLoading}
+              aria-pressed={isFollowing}
+              className={`flex items-center justify-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors disabled:opacity-60 ${
+                !isFollowing ? 'flex-1 sm:flex-none bg-gold text-navy hover:bg-gold/90'
+                  : confirmUnfollow ? 'bg-red-600/80 text-white'
+                  : 'bg-white/10 text-white/85 hover:bg-white/20'
+              }`}
+            >
+              {followLoading ? '…'
+                : !isFollowing ? t('parish:page.follow_parish', 'Follow Parish')
+                : confirmUnfollow ? t('parish:page.tap_again_unfollow', 'Tap again to unfollow')
+                : <><CheckIcon className="w-4 h-4" aria-hidden="true" />{t('parish:page.following', 'Following')}</>}
+            </button>
+
+            {!isMyParish && (
+              <button
+                onClick={setAsMyParish}
+                className="flex-1 sm:flex-none text-sm font-semibold px-5 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors"
+              >
+                {t('parish:page.set_as_my_parish', 'Set as my parish')}
+              </button>
             )}
 
             {/* Straight to the times in About */}

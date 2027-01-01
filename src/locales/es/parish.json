@@ -120,7 +120,9 @@
     "prepare_confession": "Prepárate: examen de conciencia",
     "give": "Donar",
     "see_mass_times": "Ver horarios de Misa y Confesión",
-    "mass_confession": "Misa y Confesión"
+    "mass_confession": "Misa y Confesión",
+    "following": "Siguiendo",
+    "tap_again_unfollow": "Toca otra vez para dejar de seguir"
   },
   "tabs": {
     "feed": "Publicaciones",

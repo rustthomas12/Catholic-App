@@ -318,6 +318,7 @@ export default function ParishAdminPage() {
         active={activeTab}
         onChange={setActiveTab}
         isLocked={(id) => isPending && !PENDING_TABS.includes(id)}
+        primary={isPending ? null : ['dashboard', 'announcements', 'events', 'bulletin', 'messages']}
         label={tx('Parish dashboard sections')}
       />
 
