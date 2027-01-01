@@ -7,7 +7,7 @@ import {
   CheckCircleIcon, XMarkIcon, UserPlusIcon,
 } from '@heroicons/react/24/outline'
 import { supabase, authJsonHeaders } from '../../lib/supabase'
-import { containsIlike } from '../../utils/search'
+import { parishSearchFilter } from '../../utils/search'
 import { checkUrl } from '../../utils/validate'
 import { toast } from '../shared/Toast'
 import Modal from '../shared/Modal'
@@ -206,8 +206,9 @@ function ParishFinder({ highlightId, onInvited }) {
     if (!term && !highlightId) { setRows([]); return }
     setBusy(true)
     const t = setTimeout(async () => {
-      let query = supabase.from('parishes').select('id, name, city, state, diocese, is_official, join_code').limit(15)
-      query = term ? query.or(`name.ilike.${containsIlike(term)},city.ilike.${containsIlike(term)},zip.ilike.${containsIlike(term)}`).order('name') : query.eq('id', highlightId)
+      let query = supabase.from('parishes').select('id, name, city, state, diocese, is_official, join_code').limit(40)
+      // Name, city, ZIP, invite code, state, or "Town, ST" (utils/search)
+      query = term ? query.or(parishSearchFilter(term)).order('name') : query.eq('id', highlightId)
       const { data } = await query
       if (!live) return
       const ids = (data ?? []).map(p => p.id)
@@ -226,7 +227,7 @@ function ParishFinder({ highlightId, onInvited }) {
       <div className="p-4 pt-2">
         <div className="relative">
           <MagnifyingGlassIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, city or ZIP…" aria-label="Search parishes"
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, town, state, ZIP or invite code…" aria-label="Search parishes"
             className="w-full pl-9 pr-3 min-h-[40px] text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-navy" />
         </div>
       </div>
