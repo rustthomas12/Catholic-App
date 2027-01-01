@@ -17,6 +17,13 @@ export default async function handler(req, res) {
   const { parishId, tierKey, action } = req.body || {}
   if (!parishId) return res.status(400).json({ error: 'Missing required fields' })
 
+  // Free for life (parishes.premium_sponsored, migration 143): never a
+  // trial, a card or a charge. The inFold team adds its admins directly.
+  const [parishRow] = await serviceSelect(`parishes?id=eq.${encodeURIComponent(parishId)}&select=premium_sponsored`)
+  if (parishRow?.premium_sponsored) {
+    if (action === 'admin-start-trial') return res.status(200).json({ ok: true, already: 'free_for_life' })
+    return res.status(409).json({ error: 'This parish has inFold free for life, so there is nothing to pay. Email info@getinfold.app and we will set up your access.' })
+  }
   if (action === 'add-card') return addCard(req, res, caller, parishId)
   if (action === 'admin-start-trial') return adminStartTrial(req, res, caller, parishId, tierKey)
 
