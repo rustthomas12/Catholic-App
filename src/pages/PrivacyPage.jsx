@@ -38,7 +38,7 @@ export default function PrivacyPage() {
               <li><strong>Content you create:</strong> posts, comments, photos, prayer requests and messages you share</li>
               <li><strong>Error reports:</strong> if the app crashes, it sends us the error message, the page you were on and your browser type, linked to your account so we can fix the problem. Error reports stay in our own database and are deleted after 30 days.</li>
               <li><strong>What you've seen and opened:</strong> when a parish announcement or featured post has been on your screen, or you open a notification, we record it. This keeps us from showing you the same post again and lets your parish see totals (for example, "142 people saw this announcement"). Parishes and dioceses only ever see totals, never who saw or opened what.</li>
-              <li><strong>Time zone:</strong> your device's time zone, so notifications that arrive overnight wait until 8am</li>
+              <li><strong>Time zone:</strong> your device's time zone, so reminders and the daily notification limit follow your local day</li>
               <li><strong>Device information:</strong> browser type, and in the iPhone and Android apps a push notification token so we can send the notifications you turn on</li>
             </ul>
           </Section>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
           <Section title="4. How We Use Your Information">
             <ul className="list-disc pl-5 space-y-1">
               <li>To provide and improve the inFold service</li>
-              <li>To send you notifications you have opted into, holding them overnight (9pm–8am your time) and limiting how many parish notifications arrive each day</li>
+              <li>To send you notifications you have opted into, and limiting how many parish notifications arrive each day</li>
               <li>To give parishes and dioceses total counts of how many people their announcements reached</li>
               <li>To show you relevant parish and group content</li>
               <li>To send transactional emails (welcome, password reset)</li>

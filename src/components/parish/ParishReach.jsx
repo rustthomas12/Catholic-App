@@ -122,7 +122,7 @@ export function ReachTab({ parishId }) {
             )}
           </div>
           <p className="text-[11px] text-gray-600">
-            {tx('"Saw it" counts people who had the announcement on screen in the app. Opens are counted from')}{' '}{format(new Date(2026, 10, 21), 'MMM d, yyyy')}{tx("; pushes held for quiet hours or over a person's daily limit aren't sent.")}
+            {tx('"Saw it" counts people who had the announcement on screen in the app. Opens are counted from')}{' '}{format(new Date(2026, 10, 21), 'MMM d, yyyy')}{tx("; pushes over a person's daily limit aren't sent.")}
           </p>
         </>
       )}

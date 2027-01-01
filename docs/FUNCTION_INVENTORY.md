@@ -140,7 +140,7 @@ Status: ✅ verified working · 🔧 fixed this pass · ⚠️ issue noted · �
 | N3 | Preferences: each switch saves and is honoured server-side; turn all off/on | ✅ (earlier rounds) |
 | N4 | Web push subscribe / unsubscribe; native push token | 🚫 needs a device |
 | N5 | Push prompt (after 3rd session), install prompt | 🔧 prompt counted page loads as sessions; said "enabled" after a decline |
-| N6 | Push rules: in-app-only types, quiet hours 9pm–8am (held, delivered at 8am), 5/day cap on parish/group posts, clergy always push (102) | ✅ |
+| N6 | Push rules: in-app-only types, no quiet hours (removed in 146), 5/day cap on parish/group posts, clergy always push (102) | ✅ |
 | N7 | 7pm community highlight, "Community posts" switch (103–105) | ✅ |
 | N8 | Push open tracking (?pn= link, stripped after recording) (107) | ✅ |
 

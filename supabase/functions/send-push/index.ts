@@ -165,8 +165,8 @@ serve(async (req) => {
     return new Response('No record in payload', { status: 400 })
   }
   // claim_notification_push (migration 102) applies the push rules: in-app
-  // only types, quiet hours (held until 8am local, then woken by the
-  // deliver-held-pushes cron job) and the daily cap. It returns the row only
+  // only types and the daily cap (quiet hours were removed in 146; a
+  // deliver_after time still held is woken by the deliver-held-pushes job). It returns the row only
   // if this call may push it, and marks it pushed in the same step.
   const { data: claimed, error: claimError } = await supabase
     .rpc('claim_notification_push', { p_id: id })

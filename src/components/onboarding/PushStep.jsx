@@ -27,7 +27,7 @@ export default function PushStep({ t, parish, push, onDone }) {
           {parish ? t('auth:onb.push_h1_parish', 'Hear from {{name}}', { name: parish.name }) : t('auth:onb.push_h1', "Don't miss what matters")}
         </h1>
         <p className="text-gray-600 mt-2 text-sm leading-relaxed">
-          {t('auth:onb.push_why', 'Mass changes, parish news, event reminders and replies to you. Parish news stays quiet between 9pm and 8am, and you choose what you get in Settings.')}
+          {t('auth:onb.push_why', 'Mass changes, parish news, event reminders and replies to you. You choose what you get in Settings.')}
         </p>
       </div>
       <div className="w-full flex flex-col gap-1">
