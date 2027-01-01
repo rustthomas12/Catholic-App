@@ -59,15 +59,39 @@ export function validWindow(start, end) {
   return toMin(e) % DAY !== toMin(start) % DAY
 }
 
-// The dates people can sign up for, week by week: a weekly schedule's next
-// two (this week and next), a one-time schedule's own date. `today` is
-// 'yyyy-MM-dd' in local time.
+// The Nth-weekday choices for a monthly schedule (week_of_month)
+export const WEEKS_OF_MONTH = [[1, 'First'], [2, 'Second'], [3, 'Third'], [4, 'Fourth'], [-1, 'Last']]
+
+/** A monthly schedule: the Nth weekday of the month, or a date of the month. */
+export function isMonthly(s) {
+  return s.week_of_month != null || s.day_of_month != null
+}
+
+const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+
+/** Whether a schedule takes place on a date (same rules as adoration_occurs_on, migration 145). */
+export function occursOn(s, dt) {
+  if (s.on_date) return iso(dt) === s.on_date
+  if (s.day_of_month != null) {
+    const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate()
+    return dt.getDate() === Math.min(s.day_of_month, last)
+  }
+  if (dt.getDay() !== Number(s.weekday)) return false
+  if (s.week_of_month == null) return true
+  if (Number(s.week_of_month) === -1) { const n = new Date(dt); n.setDate(n.getDate() + 7); return n.getMonth() !== dt.getMonth() }
+  return Math.ceil(dt.getDate() / 7) === Number(s.week_of_month)
+}
+
+// The dates people can sign up for: a weekly schedule's next two (this week
+// and next), a monthly one's next two (this month's and next month's), a
+// one-time schedule's own date. `today` is 'yyyy-MM-dd' in local time.
 export function adorationDates(s, today) {
   if (s.on_date) return [s.on_date]
   const [y, m, d] = today.split('-').map(Number)
-  const base = new Date(y, m - 1, d)
-  base.setDate(base.getDate() + ((s.weekday - base.getDay() + 7) % 7))
-  const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-  const next = new Date(base); next.setDate(base.getDate() + 7)
-  return [iso(base), iso(next)]
+  const out = []
+  for (let i = 0; i <= 70 && out.length < 2; i++) {
+    const dt = new Date(y, m - 1, d + i)
+    if (occursOn(s, dt)) out.push(iso(dt))
+  }
+  return out
 }

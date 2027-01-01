@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow } from '../../src/utils/adoration'
+import { adorationDates, adorationSlots, formatClock, isOvernight, normalizeEnd, validWindow } from '../../src/utils/adoration'
 
 describe('adorationSlots', () => {
   it('splits a window into hourly slots', () => {
@@ -65,5 +65,26 @@ describe('adorationDates (week by week)', () => {
   it('a one-time schedule offers only its date', async () => {
     const { adorationDates } = await import('../../src/utils/adoration.js')
     expect(adorationDates({ weekday: null, on_date: '2026-12-25' }, '2026-12-05')).toEqual(['2026-12-25'])
+  })
+})
+
+describe('monthly adoration dates', () => {
+  it('First Friday: this month and next', () => {
+    // Dec 2026: Fridays 4, 11, 18, 25; Jan 2027 first Friday is the 1st
+    expect(adorationDates({ weekday: 5, week_of_month: 1 }, '2026-12-01')).toEqual(['2026-12-04', '2027-01-01'])
+    expect(adorationDates({ weekday: 5, week_of_month: 1 }, '2026-12-05')).toEqual(['2027-01-01', '2027-02-05'])
+  })
+  it('Last Sunday of the month', () => {
+    expect(adorationDates({ weekday: 0, week_of_month: -1 }, '2026-12-01')).toEqual(['2026-12-27', '2027-01-31'])
+  })
+  it('Third Tuesday of the month', () => {
+    expect(adorationDates({ weekday: 2, week_of_month: 3 }, '2026-12-01')).toEqual(['2026-12-15', '2027-01-19'])
+  })
+  it('a date of the month, using the last day in shorter months', () => {
+    expect(adorationDates({ day_of_month: 15 }, '2026-12-16')).toEqual(['2027-01-15', '2027-02-15'])
+    expect(adorationDates({ day_of_month: 31 }, '2027-02-01')).toEqual(['2027-02-28', '2027-03-31'])
+  })
+  it('keeps weekly schedules as this week and next', () => {
+    expect(adorationDates({ weekday: 5 }, '2026-12-01')).toEqual(['2026-12-04', '2026-12-11'])
   })
 })
