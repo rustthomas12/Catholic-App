@@ -15,7 +15,7 @@ const TIERS = [
 
 // The six that matter most to a pastor; the rest are listed in one line
 const ADMIN_FEATURES = [
-  { icon: 'herald', title: 'Announcements That Land', desc: "Announcements from the pastor and staff go straight to parishioners' phones, with no algorithm and no spam filter. Overnight posts arrive at 8am." },
+  { icon: 'herald', title: 'Announcements That Land', desc: "Announcements from the pastor and staff go straight to parishioners' phones, with no algorithm and no spam filter." },
   { icon: 'reach', title: 'See Your Reach', desc: 'See how many parishioners saw each announcement, how many are active each week, and how your parish is growing. Totals only, never who read what.' },
   { icon: 'calendar', title: 'Events & RSVPs', desc: "Create events, see who's going and who hasn't answered, and send a reminder to RSVP with one tap." },
   { icon: 'scroll', title: 'Weekly Bulletin', desc: 'Upload the bulletin as a PDF. Parishioners get a notification and read it right in the app.' },

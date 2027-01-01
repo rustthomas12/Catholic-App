@@ -775,5 +775,6 @@
   "Day of the month": "Día del mes",
   "In shorter months, it falls on the last day of the month.": "En los meses más cortos, cae el último día del mes.",
   "Add a weekly or monthly holy hour schedule, or a one-time adoration, and parishioners can sign up for slots.": "Añade un horario semanal o mensual de horas santas, o una adoración única, y los feligreses podrán apuntarse por turnos.",
-  "Set up holy hours, weekly, monthly or one time. Parishioners sign up on the parish page under Events, and \"Notify the parish\" sends everyone a notification.": "Organiza horas santas semanales, mensuales o únicas. Los feligreses se inscriben en la página de la parroquia, en Eventos, y \"Avisar a la parroquia\" envía una notificación a todos."
+  "Set up holy hours, weekly, monthly or one time. Parishioners sign up on the parish page under Events, and \"Notify the parish\" sends everyone a notification.": "Organiza horas santas semanales, mensuales o únicas. Los feligreses se inscriben en la página de la parroquia, en Eventos, y \"Avisar a la parroquia\" envía una notificación a todos.",
+  "; pushes over a person's daily limit aren't sent.": "; no se envían las notificaciones que superan el límite diario de cada persona."
 }
