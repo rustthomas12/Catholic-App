@@ -69,7 +69,9 @@
     "confession_times": "Confession",
     "prepare_confession": "Prepare: examination of conscience",
     "give": "Give",
-    "mass_confession": "Mass & Confession"
+    "mass_confession": "Mass & Confession",
+    "following": "Following",
+    "tap_again_unfollow": "Tap again to unfollow"
   },
   "people": {
     "title": "Parishioners",

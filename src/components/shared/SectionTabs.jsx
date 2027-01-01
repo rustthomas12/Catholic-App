@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { tx } from '../../utils/tx'
-import { LockClosedIcon } from '@heroicons/react/24/outline'
+import { LockClosedIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
+import useMediaQuery from '../../hooks/useMediaQuery'
+import { useTourActive } from '../../lib/tour'
 
 /**
  * Section switcher for the parish and organization dashboards. The sections
@@ -11,12 +14,20 @@ import { LockClosedIcon } from '@heroicons/react/24/outline'
  *   active:    current id
  *   onChange:  (id) => void
  *   isLocked:  optional (id) => boolean — shows a lock (pending verification)
+ *   primary:   optional ids shown on phones; the rest sit behind "More"
+ *              (all show on wider screens, during the tour, and when the
+ *              open section is one of the rest)
  */
-export default function SectionTabs({ tabs, active, onChange, isLocked, label = tx('Sections'), className = '' }) {
+export default function SectionTabs({ tabs, active, onChange, isLocked, primary, label = tx('Sections'), className = '' }) {
+  const wide = useMediaQuery('(min-width: 640px)')
+  const touring = useTourActive()
+  const [more, setMore] = useState(false)
+  const canCollapse = !!primary?.length && !wide && !touring && primary.includes(active)
+  const shown = canCollapse && !more ? tabs.filter(t => primary.includes(t.id)) : tabs
   return (
     <nav aria-label={label} className={`bg-white border-b border-gray-100 ${className}`}>
       <div role="tablist" className="max-w-4xl mx-auto grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] sm:flex sm:flex-wrap gap-2 px-4 py-3">
-        {tabs.map(({ id, label: text, Icon }) => {
+        {shown.map(({ id, label: text, Icon }) => {
           const selected = active === id
           const locked = isLocked?.(id)
           return (
@@ -39,6 +50,13 @@ export default function SectionTabs({ tabs, active, onChange, isLocked, label = 
             </button>
           )
         })}
+        {canCollapse && (
+          <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more}
+            className="inline-flex items-center justify-center gap-1 rounded-xl px-1 min-h-[40px] text-xs leading-tight font-semibold border border-dashed border-gray-300 text-gray-600 hover:border-navy/40">
+            {more ? tx('Fewer') : tx('More')}
+            {more ? <ChevronUpIcon className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDownIcon className="w-3.5 h-3.5" aria-hidden="true" />}
+          </button>
+        )}
       </div>
     </nav>
   )

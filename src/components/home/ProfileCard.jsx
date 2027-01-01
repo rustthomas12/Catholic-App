@@ -4,16 +4,23 @@ import { XMarkIcon, UserCircleIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { useTranslation } from '../../utils/i18n'
 import PushReminder from '../shared/PushReminder'
+import { useTourActive } from '../../lib/tour'
 
 // After onboarding (kept short on purpose): what's still missing from your
-// profile. Gone once it's filled in, or for good when dismissed.
+// profile. Gone once it's filled in, or for good when dismissed. Not on a
+// new member's first day, nor during the tour: the first visit already has
+// the tour and the parish's welcome.
 const storageKey = (uid) => `infold-profile-card-dismissed:${uid}`
 
 export default function ProfileCard({ className = '' }) {
   const { t } = useTranslation('common')
   const { user, profile } = useAuth()
   const [dismissedFor, setDismissedFor] = useState(null)
-  if (!user || !profile) return null
+  const touring = useTourActive()
+  const [now] = useState(() => Date.now())
+  if (!user || !profile || touring) return null
+  const firstDay = profile.created_at && now - new Date(profile.created_at).getTime() < 86400e3
+  if (firstDay) return null
 
   let dismissed = dismissedFor === user.id
   try { dismissed = dismissed || localStorage.getItem(storageKey(user.id)) === '1' } catch { /* private mode */ }
