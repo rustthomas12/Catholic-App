@@ -496,6 +496,56 @@ function AppErrors() {
   )
 }
 
+
+// The expanded view of one user in the admin Users list (admin_users rows)
+function AdminUserDetails({ user }) {
+  const when = (d) => (d ? new Date(d).toLocaleDateString() : '—')
+  const ago = (d) => (d ? new Date(d).toLocaleString() : 'never')
+  const place = (p) => [p.city, p.state].filter(Boolean).join(', ')
+  const Row = ({ label, children }) => (
+    <div className='flex gap-3 py-1.5'>
+      <dt className='w-32 flex-shrink-0 text-gray-500'>{label}</dt>
+      <dd className='flex-1 min-w-0 text-gray-900 break-words'>{children}</dd>
+    </div>
+  )
+  const List = ({ items, render, empty = 'None' }) =>
+    items?.length ? <ul className='space-y-0.5'>{items.map((it) => <li key={it.id}>{render(it)}</li>)}</ul> : <span className='text-gray-500'>{empty}</span>
+  return (
+    <dl className='px-4 pb-4 pt-1 ml-11 text-xs divide-y divide-gray-50'>
+      <Row label='Email'>
+        {user.email ? <a href={`mailto:${user.email}`} className='text-navy underline'>{user.email}</a> : '—'}
+        {user.email && !user.email_confirmed && <span className='ml-1.5 text-amber-700'>(not confirmed)</span>}
+      </Row>
+      <Row label='Signs in with'>{(user.providers || []).map((p) => (p === 'email' ? 'Email + password' : p[0].toUpperCase() + p.slice(1))).join(', ') || '—'}</Row>
+      <Row label='Joined'>{when(user.created_at)}{user.onboarding_completed === false && <span className='ml-1.5 text-amber-700'>(onboarding not finished)</span>}</Row>
+      <Row label='Last sign-in'>{ago(user.last_sign_in_at)}</Row>
+      <Row label='Last active'>{ago(user.last_active_at)}</Row>
+      <Row label='Home parish'>
+        {user.home_parish ? <Link to={`/parish/${user.home_parish.id}`} className='text-navy underline'>{user.home_parish.name}</Link> : 'None'}
+        {user.home_parish && place(user.home_parish) && <span className='text-gray-500'> · {place(user.home_parish)}</span>}
+      </Row>
+      <Row label='Follows'>
+        <List items={user.followed_parishes} render={(p) => <><Link to={`/parish/${p.id}`} className='text-navy underline'>{p.name}</Link><span className='text-gray-500'> · since {when(p.since)}</span></>} />
+      </Row>
+      {user.parish_roles?.length > 0 && (
+        <Row label='Parish staff'>
+          <List items={user.parish_roles} render={(p) => <><Link to={`/parish/${p.id}`} className='text-navy underline'>{p.name}</Link><span className='text-gray-500'> · {p.role}</span></>} />
+        </Row>
+      )}
+      <Row label='Organizations'>
+        <List items={user.organizations} render={(o) => <><Link to={`/organization/${o.id}`} className='text-navy underline'>{o.name}</Link><span className='text-gray-500'> · {o.type} · {o.role} · since {when(o.since)}</span></>} />
+      </Row>
+      <Row label='Groups'>
+        <List items={user.groups} render={(g) => <><Link to={`/group/${g.id}`} className='text-navy underline'>{g.name}</Link><span className='text-gray-500'> · {g.role} · since {when(g.since)}</span></>} />
+      </Row>
+      <Row label='Posts'>{user.post_count ?? 0}</Row>
+      <Row label='Phone app'>{user.push_platforms?.length ? user.push_platforms.map((p) => (p === 'ios' ? 'iPhone' : 'Android')).join(', ') + ' (push on)' : 'No push-enabled phone'}</Row>
+      {user.vocation_state && <Row label='Vocation'>{user.vocation_state}</Row>}
+      {user.language && <Row label='Language'>{user.language === 'es' ? 'Spanish' : user.language === 'en' ? 'English' : user.language}</Row>}
+    </dl>
+  )
+}
+
 export default function AdminPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
@@ -507,6 +557,7 @@ export default function AdminPage() {
   const [flaggedPosts, setFlaggedPosts] = useState([]);
   const [contentReports, setContentReports] = useState([]);
   const [recentUsers, setRecentUsers] = useState([]);
+  const [openUserId, setOpenUserId] = useState(null);
   const [userSearch, setUserSearch] = useState('');
   const [userFilter, setUserFilter] = useState('all'); // 'all' | 'clergy' | 'suspended' | 'admin'
   const [loadingStats, setLoadingStats] = useState(true);
@@ -617,25 +668,14 @@ export default function AdminPage() {
   const loadRecentUsers = useCallback(async (search, filter = 'all') => {
     setLoadingUsers(true);
     try {
-      let query = supabase
-        .from('profiles')
-        .select('id, full_name, username, avatar_url, suspended_at, created_at, is_verified_clergy, is_admin, vocation_state')
-        .is('deleted_at', null)
-        .order('suspended_at', { ascending: false, nullsFirst: false })
-        .order('created_at', { ascending: false });
-
-      // Text search — match full_name OR username
-      const trimmed = (search ?? '').trim();
-      if (trimmed) {
-        query = query.or(`full_name.ilike.${containsIlike(trimmed)},username.ilike.${containsIlike(trimmed)}`);
-      }
-
-      // Role / status filters
-      if (filter === 'clergy')    query = query.eq('is_verified_clergy', true);
-      if (filter === 'suspended') query = query.not('suspended_at', 'is', null);
-      if (filter === 'admin')     query = query.eq('is_admin', true);
-
-      const { data, error } = await query.limit(50);
+      // admin_users (migration 142): profile plus email, sign-in methods,
+      // parishes, groups, organizations and more; searches name, username
+      // or email
+      const { data, error } = await supabase.rpc('admin_users', {
+        p_search: (search ?? '').trim() || null,
+        p_filter: filter,
+        p_limit: 50,
+      });
       if (error) {
         console.error('loadRecentUsers error:', error);
         throw error;
@@ -900,7 +940,7 @@ export default function AdminPage() {
             <MagnifyingGlassIcon className='w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500' />
             <input
               type='text'
-              placeholder='Search by name or username…'
+              placeholder='Search by name, username or email…'
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
               className='w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-navy bg-white'
@@ -945,9 +985,15 @@ export default function AdminPage() {
           ) : (
             <div className='bg-white rounded-xl border border-gray-100 shadow-sm divide-y divide-gray-50'>
               {recentUsers.map((user) => (
-                <div key={user.id} className='flex items-center gap-3 px-4 py-3'>
+                <div key={user.id}>
+                <div className='flex items-center gap-3 px-4 py-3'>
                   <Avatar src={user.avatar_url} name={user.full_name} size='sm' />
-                  <div className='flex-1 min-w-0'>
+                  <button
+                    type='button'
+                    onClick={() => setOpenUserId((id) => (id === user.id ? null : user.id))}
+                    aria-expanded={openUserId === user.id}
+                    className='flex-1 min-w-0 text-left'
+                  >
                     <div className='flex items-center gap-1.5 flex-wrap'>
                       <p className='text-sm font-medium text-gray-900 truncate'>{user.full_name}</p>
                       {user.is_verified_clergy && (
@@ -958,11 +1004,17 @@ export default function AdminPage() {
                       )}
                     </div>
                     <p className='text-xs text-gray-500 truncate'>
-                      {user.username ? `@${user.username} · ` : ''}
-                      {user.vocation_state ? `${user.vocation_state} · ` : ''}
-                      Joined {new Date(user.created_at).toLocaleDateString()}
+                      {user.email || 'no email'}
+                      {user.username ? ` · @${user.username}` : ''}
+                      {' · '}Joined {new Date(user.created_at).toLocaleDateString()}
                     </p>
-                  </div>
+                    <p className='text-xs text-gray-500 truncate'>
+                      {user.home_parish ? user.home_parish.name : 'No home parish'}
+                      {user.organizations?.length ? ` · ${user.organizations.length} org${user.organizations.length === 1 ? '' : 's'}` : ''}
+                      {user.groups?.length ? ` · ${user.groups.length} group${user.groups.length === 1 ? '' : 's'}` : ''}
+                      <span className='text-navy font-medium'> · {openUserId === user.id ? 'Hide details' : 'Details'}</span>
+                    </p>
+                  </button>
                   {user.suspended_at && (
                     <span className='text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium flex-shrink-0'>
                       Suspended
@@ -981,6 +1033,8 @@ export default function AdminPage() {
                     {user.suspended_at ? 'Unsuspend' : 'Suspend'}
                   </button>
                   )}
+                </div>
+                {openUserId === user.id && <AdminUserDetails user={user} />}
                 </div>
               ))}
             </div>
