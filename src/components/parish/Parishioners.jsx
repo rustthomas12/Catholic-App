@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useTranslation } from 'react-i18next'
-import { EllipsisVerticalIcon, NoSymbolIcon, UserPlusIcon, UserMinusIcon } from '@heroicons/react/24/outline'
+import { EllipsisVerticalIcon, NoSymbolIcon, SpeakerXMarkIcon, UserPlusIcon, UserMinusIcon } from '@heroicons/react/24/outline'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { friendlyError } from '../../utils/errors'
@@ -24,26 +24,29 @@ async function loadEveryone(parishId) {
 }
 
 // Dashboard → Parishioners: everyone who follows the parish, its staff, and
-// the people blocked from it
+// the people muted (147) or blocked (113)
 export default function Parishioners({ parishId, adminRole }) {
   const { t } = useTranslation(['parish', 'common'])
   const { user } = useAuth()
   const [people, setPeople] = useState([])
   const [blocked, setBlocked] = useState([])
+  const [muted, setMuted] = useState([]) // user_ids
   const [status, setStatus] = useState('loading') // loading | ready | failed
   const [search, setSearch] = useState('')
   const [shown, setShown] = useState(SHOWN)
   const [chosen, setChosen] = useState(null) // whose options are open
-  const [confirm, setConfirm] = useState(null) // 'block' | 'staff' | 'unstaff'
+  const [confirm, setConfirm] = useState(null) // 'mute' | 'block' | 'staff' | 'unstaff'
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     try {
       // People blocked from the parish (migration 113)
-      const [everyone, { data: bans }] = await Promise.all([
+      const [everyone, { data: bans }, { data: mutes }] = await Promise.all([
         loadEveryone(parishId),
         supabase.from('parish_bans').select('user_id, created_at').eq('parish_id', parishId).order('created_at', { ascending: false }),
+        supabase.from('parish_mutes').select('user_id').eq('parish_id', parishId),
       ])
+      setMuted((mutes ?? []).map(m => m.user_id))
       let names = {}
       if (bans?.length) {
         const { data } = await supabase.from('profiles').select('id, full_name').in('id', bans.slice(0, 200).map(b => b.user_id))
@@ -63,13 +66,20 @@ export default function Parishioners({ parishId, adminRole }) {
 
   async function act() {
     setBusy(true)
-    const { error } = confirm === 'block'
-      ? await supabase.rpc('block_from_parish', { p_parish_id: parishId, p_user_id: chosen.user_id })
+    const { error } = confirm === 'block' || confirm === 'mute'
+      ? await supabase.rpc(confirm === 'mute' ? 'mute_in_parish' : 'block_from_parish', { p_parish_id: parishId, p_user_id: chosen.user_id })
       : await supabase.rpc('set_parish_staff', { p_parish_id: parishId, p_user_id: chosen.user_id, p_on: confirm === 'staff' })
     setBusy(false)
     if (error) { toast.error(friendlyError(error, t('common:status.error'))); return }
     toast.success(t(`people.${confirm}_done`, { name: nameOf(chosen) }))
     close()
+    load()
+  }
+
+  async function unmute(p) {
+    const { error } = await supabase.rpc('unmute_in_parish', { p_parish_id: parishId, p_user_id: p.user_id })
+    if (error) { toast.error(t('common:status.error')); return }
+    toast.success(t('people.unmuted', { name: nameOf(p) }))
     load()
   }
 
@@ -137,7 +147,7 @@ export default function Parishioners({ parishId, adminRole }) {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-navy break-words">{nameOf(p)}</p>
                   <p className="text-xs text-gray-600">
-                    {[p.role && t(`people.role_${p.role}`), p.is_verified_clergy && t('people.clergy'),
+                    {[p.role && t(`people.role_${p.role}`), muted.includes(p.user_id) && t('people.muted'), p.is_verified_clergy && t('people.clergy'),
                       p.vocation_state && t(`people.voc_${p.vocation_state}`), format(parseISO(p.joined_at), 'MMM yyyy')].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -156,6 +166,27 @@ export default function Parishioners({ parishId, adminRole }) {
         <button type="button" onClick={() => setShown(n => n + SHOWN)} className="block mx-auto px-4 min-h-[44px] text-sm font-semibold text-navy hover:underline">
           {t('people.more', { count: found.length - shown })}
         </button>
+      )}
+
+      {muted.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-navy">{t('people.muted')} ({muted.length})</h3>
+          <p className="text-xs text-gray-600">{t('people.muted_hint')}</p>
+          <ul className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
+            {muted.map(id => {
+              const p = people.find(x => x.user_id === id) ?? { user_id: id }
+              return (
+                <li key={id} className="px-4 py-2 flex items-center gap-3">
+                  <p className="flex-1 min-w-0 text-sm text-navy break-words">{p.full_name ?? t('people.former')}</p>
+                  <button type="button" onClick={() => unmute(p)}
+                    className="text-sm font-semibold text-navy border border-navy/20 px-3 min-h-[40px] rounded-xl hover:bg-navy/5 flex-shrink-0">
+                    {t('people.unmute')}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
 
       {blocked.length > 0 && (
@@ -184,6 +215,11 @@ export default function Parishioners({ parishId, adminRole }) {
               <button type="button" onClick={() => setConfirm('unstaff')} className={`${option} text-navy hover:bg-lightbg`}><UserMinusIcon className="w-5 h-5" /> {t('people.unstaff')}</button>
             ) : (
               <button type="button" onClick={() => setConfirm('staff')} className={`${option} text-navy hover:bg-lightbg`}><UserPlusIcon className="w-5 h-5" /> {t('people.staff')}</button>
+            ))}
+            {!chosen?.role && (muted.includes(chosen?.user_id) ? (
+              <button type="button" onClick={() => { const p = chosen; close(); unmute(p) }} className={`${option} text-navy hover:bg-lightbg`}><SpeakerXMarkIcon className="w-5 h-5" /> {t('people.unmute')}</button>
+            ) : (
+              <button type="button" onClick={() => setConfirm('mute')} className={`${option} text-navy hover:bg-lightbg`}><SpeakerXMarkIcon className="w-5 h-5" /> {t('people.mute')}</button>
             ))}
             {!chosen?.role && (
               <button type="button" onClick={() => setConfirm('block')} className={`${option} text-red-600 hover:bg-red-50`}><NoSymbolIcon className="w-5 h-5" /> {t('people.block')}</button>
