@@ -246,7 +246,9 @@ export default function ParishAdminPage() {
   ])
     .then(([{ data }, { data: plan }]) => {
       setSubscription(data)
-      setDioceseCover(plan?.covered ? { id: plan.diocese_id, name: plan.diocese_name } : null)
+      // Free for life (migration 143) works like a diocese paying: all
+      // unlocked, no billing and no card nudges
+      setDioceseCover(plan?.comp ? { comp: true } : plan?.covered ? { id: plan.diocese_id, name: plan.diocese_name } : null)
       setSubLoading(false)
     })
     .catch(() => setSubLoading(false)), [parishId])
@@ -1174,6 +1176,20 @@ function BillingTab({ parishId, parish, subscription, setSubscription, dioceseCo
     if (type.includes('subscription.deleted')) return tx('Subscription canceled')
     if (type.includes('payment_failed')) return tx('Payment failed')
     return type
+  }
+
+  if (dioceseCover?.comp) {
+    return (
+      <div className="space-y-4">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <p className="text-gold text-xs font-bold tracking-widest uppercase mb-1">{tx('Your plan')}</p>
+          <h2 className="font-bold text-navy text-lg">{tx('Free for life')}</h2>
+          <p className="text-sm text-gray-600 mt-1">
+            {tx("Your parish has inFold free for life, with everything unlocked. There's nothing to pay, now or ever.")}
+          </p>
+        </div>
+      </div>
+    )
   }
 
   if (dioceseCover) {
