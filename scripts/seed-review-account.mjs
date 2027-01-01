@@ -17,6 +17,11 @@
  *   parish moves the account, its group and its parish posts there.
  * - Creates a public parish group it runs, and three posts of its own
  *   (parish post, prayer request, group post).
+ * - Sample parish only: a lived-in week. A sample pastor and four sample
+ *   parishioners (sample-*@getinfold.app, no passwords) with posts, an
+ *   announcement, a featured post, comments, "praying" responses, prayer
+ *   requests, a Bible study and a youth night alongside the potluck (with
+ *   RSVPs and sign-ups), and First Friday adoration with hours taken.
  * Safe to re-run: existing rows are reused, nothing is duplicated.
  */
 import { createClient } from '@supabase/supabase-js'
@@ -94,10 +99,10 @@ async function samplePotluck(parishId, creatorId) {
 
 const PARISH_ID = GIVEN_PARISH || await sampleParish()
 
-async function findUser() {
+async function findUser(email = EMAIL) {
   for (let page = 1; page < 50; page++) {
     const { users } = must(await db.auth.admin.listUsers({ page, perPage: 200 }), 'list users')
-    const hit = users.find((u) => u.email?.toLowerCase() === EMAIL)
+    const hit = users.find((u) => u.email?.toLowerCase() === email)
     if (hit) return hit
     if (users.length < 200) return null
   }
@@ -162,6 +167,168 @@ for (const p of POSTS) {
   must(await db.from('posts').insert({ author_id: uid, ...p }), 'post')
 }
 
-if (!GIVEN_PARISH) await samplePotluck(PARISH_ID, uid)
+if (!GIVEN_PARISH) {
+  await samplePotluck(PARISH_ID, uid)
+  await sampleCommunity(PARISH_ID, uid, group.id)
+}
 
 console.log('done: user', uid, '· parish', PARISH_ID, '· group', group.id)
+
+// ── A lived-in week in the sample parish ──────────────────────
+async function sampleCommunity(parishId, reviewerId, groupId) {
+  const PEOPLE = [
+    { key: 'pastor', name: 'Fr. Daniel Kerr', bio: 'Pastor of the sample parish.', clergy: true },
+    { key: 'maria', name: 'Maria G.', bio: 'Youth ministry volunteer. Coffee after the 10:30.' },
+    { key: 'james', name: 'James O.', bio: 'Lector and Wednesday Bible study regular.' },
+    { key: 'teresa', name: 'Teresa L.', bio: 'Mother of three, choir alto.' },
+    { key: 'paul', name: 'Paul N.', bio: 'New dad. Knights of Columbus.' },
+  ]
+  const who = {}
+  for (const p of PEOPLE) {
+    const email = `sample-${p.key}@getinfold.app`
+    let u = await findUser(email)
+    if (!u) u = must(await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: p.name, username: `sample_${p.key}` } }), 'sample user').user
+    must(await db.from('profiles').upsert({
+      id: u.id, full_name: p.name, username: `sample_${p.key}`, bio: p.bio, parish_id: parishId,
+      onboarding_completed: true, is_verified_clergy: !!p.clergy,
+    }), 'sample profile')
+    const f = must(await db.from('parish_follows').select('id').eq('user_id', u.id).eq('parish_id', parishId), 'sample follow lookup')
+    if (!f.length) must(await db.from('parish_follows').insert({ user_id: u.id, parish_id: parishId }), 'sample follow')
+    who[p.key] = u.id
+  }
+  must(await db.from('parish_admins').upsert({ parish_id: parishId, user_id: who.pastor, role: 'admin' }, { onConflict: 'parish_id,user_id' }), 'sample pastor')
+  for (const k of ['maria', 'teresa']) {
+    const m = must(await db.from('group_members').select('id').eq('group_id', groupId).eq('user_id', who[k]), 'sample member lookup')
+    if (!m.length) must(await db.from('group_members').insert({ group_id: groupId, user_id: who[k], role: 'member' }), 'sample member')
+  }
+
+  const ago = (hours) => new Date(Date.now() - hours * 3600e3).toISOString()
+  // Posts: [author, content, extra, hours ago]
+  const POSTS = [
+    ['pastor', 'First Friday Adoration\n\nJoin us in the chapel on the first Friday of every month, 9 AM to noon. Sign up for an hour under Events so our Lord is never left alone. Drop in any time, even for a few minutes.', { is_announcement: true }, 30],
+    ['maria', 'Our youth group packed 200 lunches for the shelter downtown on Saturday. Thank you to every family who donated bread, fruit and their time!', { featured: true }, 52],
+    ['teresa', 'Please pray for my son Michael, who starts a new job on Monday. He has been searching for a long time. Thank you!', { is_prayer_request: true }, 20],
+    ['james', "Is anyone driving to the Wednesday Bible study from the north side of town? Happy to share rides. We're starting the Gospel of John.", {}, 9],
+    ['paul', 'Thank you to everyone who brought meals after our daughter was born. We felt so loved by this parish. She will be baptized next month!', {}, 70],
+    ['maria', 'Tonight we pray the Glorious Mysteries. Add your intentions below!', { group: true }, 5],
+  ]
+  const ids = {}
+  for (const [k, content, extra, h] of POSTS) {
+    const have = must(await db.from('posts').select('id').eq('author_id', who[k]).eq('content', content).is('deleted_at', null), 'sample post lookup')[0]
+    const row = { author_id: who[k], content, created_at: ago(h),
+      ...(extra.group ? { group_id: groupId } : { parish_id: parishId }),
+      ...(extra.is_announcement ? { is_announcement: true } : {}),
+      ...(extra.is_prayer_request ? { is_prayer_request: true } : {}),
+      ...(extra.featured ? { featured_at: ago(h - 2), featured_by: who.pastor } : {}) }
+    ids[content.slice(0, 20)] = have?.id ?? must(await db.from('posts').insert(row).select('id').single(), 'sample post').id
+  }
+  const post = (start) => ids[start.slice(0, 20)]
+  // The reviewer's own posts get responses too
+  const mine = must(await db.from('posts').select('id, content').eq('author_id', reviewerId).is('deleted_at', null), 'reviewer posts')
+  const grandma = mine.find((p) => p.content.startsWith('Please pray for my grandmother'))?.id
+  const rosary = mine.find((p) => p.content.startsWith('Grateful for this parish'))?.id
+
+  const COMMENTS = [
+    [grandma, 'teresa', 'Praying for her and for your family. 🙏', 18],
+    [grandma, 'pastor', "I'll remember her at Mass this week.", 16],
+    [post('Please pray for my son'), 'maria', 'Praying! We went through this last year, it will come.', 14],
+    [post('Is anyone driving to'), 'paul', "I'm coming from Maple Street, I can pick you up at 6:40.", 7],
+    [post('Thank you to everyone who'), 'teresa', 'Congratulations! Such a blessing.', 60],
+    [post('Our youth group packed'), 'james', 'Amazing work, thank you to the teens!', 40],
+    [rosary, 'maria', 'Joined! Thanks for starting this.', 26],
+  ]
+  for (const [postId, k, content, h] of COMMENTS) {
+    if (!postId) continue
+    const have = must(await db.from('comments').select('id').eq('post_id', postId).eq('author_id', who[k]).eq('content', content), 'sample comment lookup')
+    if (!have.length) must(await db.from('comments').insert({ post_id: postId, author_id: who[k], content, created_at: ago(h) }), 'sample comment')
+  }
+  // Likes ("Praying" on prayer requests)
+  const LIKES = [
+    [grandma, ['maria', 'james', 'teresa', 'paul', 'pastor']],
+    [post('Please pray for my son'), ['maria', 'james', 'paul', 'pastor']],
+    [post('Our youth group packed'), ['teresa', 'james', 'paul', 'pastor']],
+    [post('Thank you to everyone who'), ['maria', 'teresa', 'james', 'pastor']],
+    [post('First Friday Adoration'), ['maria', 'teresa', 'paul']],
+    [post('Is anyone driving to'), ['paul']],
+    [rosary, ['maria', 'teresa']],
+  ]
+  for (const [postId, keys] of LIKES) {
+    if (!postId) continue
+    for (const k of keys) {
+      const have = must(await db.from('likes').select('id').eq('post_id', postId).eq('user_id', who[k]), 'sample like lookup')
+      if (!have.length) must(await db.from('likes').insert({ post_id: postId, user_id: who[k] }), 'sample like')
+    }
+  }
+
+  // Prayer wall
+  const PRAYERS = [
+    ['james', 'For all the sick of our parish, and those who care for them.', ['maria', 'teresa', 'paul']],
+    ['paul', 'For our daughter, as she is baptized next month.', ['maria', 'james', 'teresa', 'pastor']],
+  ]
+  for (const [k, content, prayers] of PRAYERS) {
+    let pr = must(await db.from('prayer_requests').select('id').eq('author_id', who[k]).eq('content', content).is('deleted_at', null), 'sample prayer lookup')[0]
+    if (!pr) pr = must(await db.from('prayer_requests').insert({ author_id: who[k], parish_id: parishId, content }).select('id').single(), 'sample prayer')
+    for (const p of prayers) {
+      const have = must(await db.from('prayer_responses').select('id').eq('prayer_request_id', pr.id).eq('user_id', who[p]), 'sample response lookup')
+      if (!have.length) must(await db.from('prayer_responses').insert({ prayer_request_id: pr.id, user_id: who[p] }), 'sample response')
+    }
+  }
+
+  // Two more upcoming events, kept a few days out like the potluck
+  // days: how far out; weekdayUtc (0-6): move forward to that UTC weekday
+  async function upcoming(title, days, utcHour, fields, weekdayUtc) {
+    const start = new Date(Date.now() + days * 86400e3)
+    while (weekdayUtc != null && start.getUTCDay() !== weekdayUtc) start.setUTCDate(start.getUTCDate() + 1)
+    start.setUTCHours(utcHour, 0, 0, 0)
+    const times = { start_time: start.toISOString(), end_time: new Date(+start + 90 * 60e3).toISOString() }
+    let ev = must(await db.from('events').select('id, start_time').eq('parish_id', parishId).eq('title', title), 'sample event lookup')[0]
+    if (!ev) ev = must(await db.from('events').insert({ title, parish_id: parishId, creator_id: who.pastor, ...fields, ...times }).select('id, start_time').single(), 'sample event')
+    else if (new Date(ev.start_time) < Date.now() + 86400e3 || (weekdayUtc != null && new Date(ev.start_time).getUTCDay() !== weekdayUtc)) must(await db.from('events').update(times).eq('id', ev.id), 'sample event date')
+    return ev.id
+  }
+  const bible = await upcoming('Wednesday Bible Study: the Gospel of John', 3, 0, {
+    description: 'We read the Gospel of John a chapter at a time, with coffee and a short reflection from Fr. Daniel. Bring a Bible, or borrow one of ours.', location: 'Parish library' }, 4) // 7 PM Eastern Wednesday = Thursday 00:00 UTC
+  const youth = await upcoming('Youth Night: pizza and Praise', 8, 23, {
+    description: 'For high schoolers: pizza, games, then praise and worship in the church. Parents welcome to stay for the last half hour.', location: 'Parish hall' })
+  const potluck = must(await db.from('events').select('id').eq('parish_id', parishId).eq('title', 'Parish Potluck Supper'), 'potluck lookup')[0]?.id
+  const RSVPS = [[potluck, ['maria', 'james', 'teresa', 'paul', 'pastor']], [bible, ['james', 'paul', 'teresa', 'pastor']], [youth, ['maria', 'pastor']]]
+  for (const [eventId, keys] of RSVPS) {
+    if (!eventId) continue
+    for (const k of keys) {
+      const have = must(await db.from('event_rsvps').select('id').eq('event_id', eventId).eq('user_id', who[k]), 'sample rsvp lookup')
+      if (!have.length) must(await db.from('event_rsvps').insert({ event_id: eventId, user_id: who[k], response: 'yes' }), 'sample rsvp')
+    }
+  }
+  if (potluck) {
+    const items = must(await db.from('event_signup_items').select('id, label').eq('event_id', potluck), 'potluck items')
+    const item = (label) => items.find((i) => i.label === label)?.id
+    const SIGNUPS = [['Main dish', 'teresa', 'Baked ziti'], ['Dessert', 'maria', 'Brownies'], ['Drinks', 'james', 'Lemonade and iced tea'], ['Setup', 'paul', null]]
+    for (const [label, k, note] of SIGNUPS) {
+      if (!item(label)) continue
+      const have = must(await db.from('event_signups').select('item_id').eq('item_id', item(label)).eq('user_id', who[k]), 'sample signup lookup')
+      if (!have.length) must(await db.from('event_signups').insert({ item_id: item(label), user_id: who[k], note }), 'sample signup')
+    }
+  }
+
+  // First Friday adoration, with a few hours taken on the next one
+  let ad = must(await db.from('adoration_schedules').select('id').eq('parish_id', parishId).eq('weekday', 5).eq('week_of_month', 1), 'adoration lookup')[0]
+  if (!ad) ad = must(await db.from('adoration_schedules').insert({
+    parish_id: parishId, title: 'First Friday Adoration', location: 'Chapel', weekday: 5, week_of_month: 1,
+    start_time: '09:00', end_time: '12:00', slot_minutes: 60, capacity: 2, created_by: who.pastor,
+    notes: 'Please stay until the next person arrives.' }).select('id').single(), 'adoration')
+  const nyToday = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }))
+  let d = new Date(nyToday.getFullYear(), nyToday.getMonth(), nyToday.getDate())
+  const dates = []
+  while (dates.length < 2) {
+    if (d.getDay() === 5 && d.getDate() <= 7) dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
+    d.setDate(d.getDate() + 1)
+  }
+  const onDate = dates.join(' and ')
+  for (const [i, date] of dates.entries()) {
+    for (const [slot, k] of (i === 0 ? [[0, 'maria'], [0, 'paul'], [1, 'teresa']] : [[0, 'james'], [2, 'maria']])) {
+      const have = must(await db.from('adoration_signups').select('user_id').eq('schedule_id', ad.id).eq('on_date', date).eq('user_id', who[k]), 'adoration signup lookup')
+      if (!have.length) must(await db.from('adoration_signups').insert({ schedule_id: ad.id, on_date: date, slot_index: slot, user_id: who[k] }), 'adoration signup')
+    }
+  }
+  console.log('sample community: 5 people, posts, events, adoration on', onDate)
+}
