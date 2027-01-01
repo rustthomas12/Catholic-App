@@ -25,7 +25,7 @@ export default function PrivacyPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
           <h1 className="text-2xl font-bold text-navy mb-1">Privacy Policy</h1>
-          <p className="text-xs text-gray-500 mb-6">Last updated: November 20, 2026</p>
+          <p className="text-xs text-gray-500 mb-6">Last updated: December 31, 2026</p>
 
           <Section title="1. Who We Are">
             <p>inFold is built by Thomas Rust in Massachusetts. We are a solo-founded Catholic social network. Our mission is to serve the Catholic community — not to profit from your data.</p>
@@ -35,11 +35,11 @@ export default function PrivacyPage() {
             <p>We collect only what we need to provide the service:</p>
             <ul className="list-disc pl-5 space-y-1 mt-2">
               <li><strong>Account information:</strong> your name, email address, parish selection, and vocation state that you provide at signup</li>
-              <li><strong>Content you create:</strong> posts, comments, and prayer requests you share</li>
+              <li><strong>Content you create:</strong> posts, comments, photos, prayer requests and messages you share</li>
               <li><strong>Error reports:</strong> if the app crashes, it sends us the error message, the page you were on and your browser type, linked to your account so we can fix the problem. Error reports stay in our own database and are deleted after 30 days.</li>
               <li><strong>What you've seen and opened:</strong> when a parish announcement or featured post has been on your screen, or you open a notification, we record it. This keeps us from showing you the same post again and lets your parish see totals (for example, "142 people saw this announcement"). Parishes and dioceses only ever see totals, never who saw or opened what.</li>
               <li><strong>Time zone:</strong> your device's time zone, so notifications that arrive overnight wait until 8am</li>
-              <li><strong>Device information:</strong> browser type, for PWA functionality only</li>
+              <li><strong>Device information:</strong> browser type, and in the iPhone and Android apps a push notification token so we can send the notifications you turn on</li>
             </ul>
           </Section>
 
@@ -69,8 +69,9 @@ export default function PrivacyPage() {
                 <ShieldCheckIcon className="w-5 h-5 text-navy flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-navy mb-1">This section is critically important.</p>
-                  <p>The Confession Tracker is protected by database-level security policies called Row Level Security (RLS). These policies make it <strong>technically impossible</strong> for anyone — including our engineering team, our database administrators, or any automated system — to read your confession records.</p>
-                  <p className="mt-2">Only your own account can access this data. This is enforced at the database level, not just as a policy. We designed it this way intentionally because we believe the privacy of your spiritual life is sacred.</p>
+                  <p>The dates you record in the Confession Tracker are kept <strong>only on your own device</strong>: in the app's storage on your phone, or in your browser if you use inFold on the web. They are <strong>never sent to inFold</strong>, so no one at inFold, no parish and no other member can see them.</p>
+                  <p className="mt-2">Confession reminders are scheduled by your phone itself, so they need nothing from us either. Because we never have the dates, we can't restore them: they don't move to a new device, and deleting the app (or clearing your browser's data) deletes them. Your device's own backups may include them, as they would any app data.</p>
+                  <p className="mt-2">We designed it this way because we believe the privacy of your spiritual life is sacred.</p>
                 </div>
               </div>
             </div>
@@ -79,6 +80,16 @@ export default function PrivacyPage() {
           <Section title="6. Data Storage">
             <p className="mb-2">If you sign in with Apple or Google, they share your name and email address with us (Google also shares your profile picture) so we can create your account. With Apple you can hide your email.</p>
             <p>Your data is stored on Supabase (supabase.com) on servers located in the United States. All data is encrypted in transit (HTTPS) and at rest.</p>
+            <p className="mt-2 mb-1">We use these service providers to run inFold. Each gets only what it needs for its job and may not use it for anything else:</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Supabase:</strong> our database, sign-in and photo storage</li>
+              <li><strong>Vercel:</strong> hosts the app and the website</li>
+              <li><strong>Google Cloud Vision:</strong> checks uploaded photos for explicit or violent images before they are shown</li>
+              <li><strong>Google Firebase Cloud Messaging and Apple Push Notification service:</strong> deliver push notifications</li>
+              <li><strong>Resend:</strong> sends account emails such as password resets</li>
+              <li><strong>Stripe:</strong> processes payments for parish and organization plans</li>
+              <li><strong>OpenStreetMap:</strong> shows maps and turns a city or ZIP code you type into a map location</li>
+            </ul>
           </Section>
 
           <Section title="7. Your Rights">

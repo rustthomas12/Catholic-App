@@ -8,7 +8,7 @@
   "tracker_log": "Fui a confesarme hoy",
   "tracker_logged": "Confesión registrada",
   "tracker_reminder": "Recuérdame cada",
-  "tracker_privacy": "Tus fechas de confesión son privadas. Nunca se muestran a otros miembros, no se comparten ni se usan para nada más que tus recordatorios.",
+  "tracker_privacy": "Tus fechas de confesión se guardan solo en este dispositivo. Nunca se envían a inFold, así que nadie más puede verlas, ni siquiera nosotros. Por eso no pasan a un teléfono nuevo, y si borras la app, se borran.",
   "tracker_recorded_today": "Confesión registrada hoy",
   "tracker_history": "Historial",
   "tracker_most_recent": "Más reciente",

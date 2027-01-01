@@ -74,7 +74,12 @@ export function getLiturgicalSeason(date = new Date()) {
 
   const d = date.getTime()
 
-  // Advent (current year)
+  // Christmas Day onward is the Christmas season, not Advent
+  if (date >= new Date(year, 11, 25)) {
+    return { season: 'christmas', color: '#C9A84C', textColor: '#1B2A4A', label: 'Christmas' }
+  }
+
+  // Advent (current year): its first Sunday through Christmas Eve
   if (d >= adventStart.getTime()) {
     return { season: 'advent', color: '#6B21A8', textColor: '#fff', label: 'Advent' }
   }
@@ -83,10 +88,10 @@ export function getLiturgicalSeason(date = new Date()) {
   const epiphany = new Date(year, 0, 6)
   const epiphanyDay = epiphany.getDay()
   const baptismOfLord = new Date(year, 0, 6 + (epiphanyDay === 0 ? 7 : 7 - epiphanyDay))
-  if (date >= new Date(year - 1, 11, 25) && date <= baptismOfLord) {
+  // ...through the whole of the Baptism of the Lord, not just its first moment
+  if (date >= new Date(year - 1, 11, 25) && date < new Date(year, 0, baptismOfLord.getDate() + 1)) {
     return { season: 'christmas', color: '#C9A84C', textColor: '#1B2A4A', label: 'Christmas' }
   }
-  // Dec 25 of current year onward already caught above by advent check
 
   // Holy Week (Palm Sunday through Holy Saturday)
   const holySaturday = new Date(easter)
@@ -103,13 +108,6 @@ export function getLiturgicalSeason(date = new Date()) {
   // Easter (Easter Sunday through Pentecost)
   if (d >= easter.getTime() && d <= pentecost.getTime()) {
     return { season: 'easter', color: '#C9A84C', textColor: '#1B2A4A', label: 'Easter' }
-  }
-
-  // Advent previous year (Jan 1 through Baptism of the Lord already handled above)
-  // Check if we're in previous year's Advent / Christmas
-  const prevAdventStart = getAdventStart(year - 1)
-  if (d >= prevAdventStart.getTime() && date < new Date(year, 0, 1)) {
-    return { season: 'advent', color: '#6B21A8', textColor: '#fff', label: 'Advent' }
   }
 
   // Ordinary Time

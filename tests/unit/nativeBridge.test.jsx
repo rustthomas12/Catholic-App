@@ -12,6 +12,9 @@ vi.mock('@capacitor/app', () => ({ App: {
 vi.mock('@capacitor-firebase/messaging', () => ({ FirebaseMessaging: { addListener: async () => ({ remove() {} }) } }))
 vi.mock('../../src/lib/supabase', () => ({ supabase: {}, supabaseAuth: { auth: {} } }))
 vi.mock('../../src/components/shared/Toast', () => ({ toast: {} }))
+vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { addListener: async () => ({ remove() {} }) } }))
+vi.mock('../../src/hooks/useAuth.jsx', () => ({ useAuth: () => ({ user: null }) }))
+vi.mock('../../src/lib/confessionStore', () => ({ syncConfessionReminder: async () => {} }))
 import NativeBridge from '../../src/components/shared/NativeBridge'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

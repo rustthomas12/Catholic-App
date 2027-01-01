@@ -9,6 +9,9 @@ import { format, differenceInCalendarDays, parseISO } from 'date-fns'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { supabase } from '../lib/supabase'
 import { toast } from '../components/shared/Toast'
+import { isNative } from '../lib/platform'
+import { tx } from '../utils/tx'
+import { listConfessions, addConfession, changeConfession, removeConfession, clearConfessions, syncConfessionReminder } from '../lib/confessionStore'
 
 const REMINDER_KEY = 'confession_reminder_days'
 const REMINDER_OPTIONS = [7, 14, 30, 45, 90, null]
@@ -35,18 +38,20 @@ export default function ConfessionTrackerPage() {
   const [editor, setEditor] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
 
-  // Load confession history (newest first)
+  // Confession history, newest first: dates kept only on this device
+  // (lib/confessionStore), shown as { id, confessed_at } rows
   const loadHistory = useCallback(async () => {
     if (!userId) return
-    const { data, error } = await supabase
-      .from('confession_tracker')
-      .select('id, confessed_at')
-      .eq('user_id', userId)
-      .order('confessed_at', { ascending: false })
-      .limit(10)
-    if (!error && data) setHistory(data)
+    const dates = await listConfessions(userId)
+    setHistory(dates.slice(0, 10).map((d) => ({ id: d, confessed_at: d })))
     setLoading(false)
   }, [userId])
+
+  // After any change: reload, and move the phone's reminder to match
+  const afterChange = useCallback(async () => {
+    await loadHistory()
+    syncConfessionReminder(userId, { ask: true })
+  }, [loadHistory, userId])
 
   useEffect(() => { loadHistory() }, [loadHistory])
 
@@ -69,40 +74,43 @@ export default function ConfessionTrackerPage() {
       return
     }
     setSavingEdit(true)
-    const { error } = entry
-      ? await supabase.from('confession_tracker').update({ confessed_at: date }).eq('id', entry.id).eq('user_id', user.id)
-      : await supabase.from('confession_tracker').insert({ user_id: user.id, confessed_at: date })
+    try {
+      if (entry) await changeConfession(user.id, entry.confessed_at, date)
+      else await addConfession(user.id, date)
+    } catch {
+      setSavingEdit(false)
+      toast.error(t('tracker_save_error'))
+      return
+    }
     setSavingEdit(false)
-    if (error) { toast.error(t('tracker_save_error')); return }
     setEditor(null)
     toast.success(t(entry ? 'tracker_updated' : 'tracker_added'))
-    loadHistory()
+    afterChange()
   }
 
   async function handleDeleteEntry() {
     if (!user?.id || !editor?.entry || savingEdit) return
     setSavingEdit(true)
-    const { error } = await supabase.from('confession_tracker').delete().eq('id', editor.entry.id).eq('user_id', user.id)
+    try { await removeConfession(user.id, editor.entry.confessed_at) } catch {
+      setSavingEdit(false)
+      toast.error(t('tracker_save_error'))
+      return
+    }
     setSavingEdit(false)
-    if (error) { toast.error(t('tracker_save_error')); return }
     setEditor(null)
     toast.success(t('tracker_deleted'))
-    loadHistory()
+    afterChange()
   }
 
   async function handleLog() {
     if (!user?.id || alreadyLoggedToday || logging) return
     setLogging(true)
-    const { data, error } = await supabase
-      .from('confession_tracker')
-      .insert({ user_id: user.id, confessed_at: todayStr })
-      .select('id, confessed_at')
-      .single()
-    if (error) {
-      toast.error(t('premium:confession.could_not_save_please_try_again', 'Could not save. Please try again.'))
-    } else {
-      setHistory(prev => [data, ...prev].slice(0, 10))
+    try {
+      await addConfession(user.id, todayStr)
       toast.success(t('tracker_logged'))
+      afterChange()
+    } catch {
+      toast.error(t('premium:confession.could_not_save_please_try_again', 'Could not save. Please try again.'))
     }
     setLogging(false)
   }
@@ -110,22 +118,20 @@ export default function ConfessionTrackerPage() {
   async function handleClearHistory() {
     if (!user?.id || clearing) return
     setClearing(true)
-    const { error } = await supabase
-      .from('confession_tracker')
-      .delete()
-      .eq('user_id', user.id)
-    if (error) {
-      toast.error(t('premium:confession.could_not_clear_history', 'Could not clear history.'))
-    } else {
+    try {
+      await clearConfessions(user.id)
       setHistory([])
       setClearConfirm(false)
       toast.success(t('tracker_history_cleared'))
+      syncConfessionReminder(user.id)
+    } catch {
+      toast.error(t('premium:confession.could_not_clear_history', 'Could not clear history.'))
     }
     setClearing(false)
   }
 
-  // The server sends the reminders, so the interval is saved to the account
-  // (notification_preferences); "Off" turns the confession reminder off.
+  // The interval is saved with the account's other notification settings
+  // (no dates); the phone schedules the reminder itself. "Off" turns it off.
   async function handleReminderChange(val) {
     const prev = reminderDays
     setReminderDays(val)
@@ -143,6 +149,7 @@ export default function ConfessionTrackerPage() {
       return
     }
     localStorage.setItem(REMINDER_KEY, String(val))
+    syncConfessionReminder(user.id, { ask: val !== null })
   }
 
   // Load the saved interval from the account (falls back to this device's choice)
@@ -251,6 +258,7 @@ export default function ConfessionTrackerPage() {
             {reminderDays !== null && (
               <p className="text-xs text-gray-500 mt-2">
                 {t('tracker_reminder_note', { days: reminderDays })}
+                {!isNative && <> {tx('Reminders come from the inFold app on your phone.')}</>}
               </p>
             )}
           </div>
