@@ -6,11 +6,12 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth.jsx'
 import { toast } from '../shared/Toast'
 import ConfirmDeleteButton from '../shared/ConfirmDeleteButton'
-import { adorationDates, adorationSlots, formatClock, normalizeEnd, validWindow, WEEKDAYS } from '../../utils/adoration'
+import { adorationDates, adorationSlots, formatClock, isMonthly, normalizeEnd, validWindow, WEEKDAYS, WEEKS_OF_MONTH } from '../../utils/adoration'
 import { when, announcement } from './adorationText'
 
-// Eucharistic adoration with holy hour sign-ups (migrations 114, 137).
-// Sign-ups are week by week: each is for one date (this week or next).
+// Eucharistic adoration with holy hour sign-ups (migrations 114, 137, 145).
+// Sign-ups are date by date: this week or next for a weekly schedule, this
+// month's or next month's date for a monthly one.
 // AdorationSignup: parishioners claim slots (parish page, Events tab).
 // AdorationAdmin:  the parish team creates schedules and sees who's coming.
 
@@ -57,17 +58,19 @@ function useAdoration(parishId, { withNames = false } = {}) {
 
 const dayLabel = (date) => format(parseISO(date), 'EEE, MMM d')
 
-// "This week · Fri, Dec 11" | "Next week · Fri, Dec 18"
+// "This week · Fri, Dec 11" | "Next week · Fri, Dec 18"; monthly schedules
+// show the month: "December · Fri, Dec 4" | "January · Fri, Jan 1"
 function WeekPicker({ s, value, onChange, dark = false }) {
   const dates = adorationDates(s, today())
   if (dates.length < 2) return null
+  const monthly = isMonthly(s)
   return (
-    <div role="radiogroup" aria-label={tx('Which week')} className="grid grid-cols-2 gap-2 mb-3">
+    <div role="radiogroup" aria-label={monthly ? tx('Which date') : tx('Which week')} className="grid grid-cols-2 gap-2 mb-3">
       {dates.map((d, i) => (
         <button key={d} type="button" role="radio" aria-checked={value === d} onClick={() => onChange(d)}
           className={`rounded-xl border px-3 py-2 text-left min-h-[48px] ${value === d
             ? 'border-navy bg-navy text-white' : dark ? 'border-gray-200 bg-white text-navy' : 'border-gray-200 text-navy hover:border-navy/40'}`}>
-          <span className="block text-xs font-semibold uppercase tracking-wide opacity-80">{i === 0 ? tx('This week') : tx('Next week')}</span>
+          <span className="block text-xs font-semibold uppercase tracking-wide opacity-80">{monthly ? format(parseISO(d), 'MMMM') : i === 0 ? tx('This week') : tx('Next week')}</span>
           <span className="block text-sm font-bold">{dayLabel(d)}</span>
         </button>
       ))}
@@ -128,7 +131,7 @@ export function AdorationSignup({ parishId }) {
               {s.notes && <p className="text-sm text-gray-600 mb-3 whitespace-pre-wrap">{s.notes}</p>}
               <WeekPicker s={s} value={date} onChange={(d) => pickDate(s, d)} />
               <p className="text-xs text-gray-500 mb-2">
-                {s.weekday != null ? tx('Sign up one week at a time: pick an hour for this date.') : tx('Pick a time to keep watch.')}{' '}{tx('Tap again to cancel.')}
+                {s.on_date ? tx('Pick a time to keep watch.') : isMonthly(s) ? tx('Sign up one month at a time: pick an hour for this date.') : tx('Sign up one week at a time: pick an hour for this date.')}{' '}{tx('Tap again to cancel.')}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {slots.map(slot => {
@@ -162,7 +165,7 @@ export function AdorationSignup({ parishId }) {
 
 
 // ── Parish team ─────────────────────────────────────────────
-const EMPTY = { kind: 'weekly', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }
+const EMPTY = { kind: 'weekly', month_mode: 'weekday', week_of_month: '1', day_of_month: '1', title: 'Eucharistic Adoration', weekday: '5', on_date: '', start_time: '09:00', end_time: '17:00', slot_minutes: '60', capacity: '2', location: '', notes: '' }
 
 export function AdorationAdmin({ parishId, onAnnounce }) {
   const { user } = useAuth()
@@ -180,7 +183,9 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
     const { data: added, error } = await supabase.from('adoration_schedules').insert({
       parish_id: parishId,
       title: form.title.trim() || 'Eucharistic Adoration',
-      weekday: form.kind === 'weekly' ? Number(form.weekday) : null,
+      weekday: form.kind === 'weekly' || (form.kind === 'monthly' && form.month_mode === 'weekday') ? Number(form.weekday) : null,
+      week_of_month: form.kind === 'monthly' && form.month_mode === 'weekday' ? Number(form.week_of_month) : null,
+      day_of_month: form.kind === 'monthly' && form.month_mode === 'date' ? Number(form.day_of_month) : null,
       on_date: form.kind === 'once' ? form.on_date : null,
       start_time: form.start_time,
       end_time: normalizeEnd(form.end_time),
@@ -217,7 +222,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-navy">{tx('Adoration')}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours. Parishioners sign up week by week on the parish page under Events, and "Notify the parish" sends everyone a notification.')}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{tx('Set up holy hours, weekly, monthly or one time. Parishioners sign up on the parish page under Events, and "Notify the parish" sends everyone a notification.')}</p>
         </div>
         {!form && (
           <button type="button" onClick={() => setForm(EMPTY)}
@@ -229,8 +234,8 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
 
       {form && (
         <form onSubmit={save} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx('Schedule type')}>
-            {[['weekly', 'Weekly', 'Same hours every week'], ['once', 'One time', 'A single date, e.g. First Friday']].map(([v, t, d]) => (
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tx('Schedule type')}>
+            {[['weekly', 'Weekly', 'Same hours every week'], ['monthly', 'Monthly', 'e.g. First Friday, or the 15th'], ['once', 'One time', 'A single date']].map(([v, t, d]) => (
               <button key={v} type="button" role="radio" aria-checked={form.kind === v} onClick={() => setForm(f => ({ ...f, kind: v }))}
                 className={`text-left rounded-xl border px-3 py-2.5 ${form.kind === v ? 'border-navy bg-navy/5' : 'border-gray-200'}`}>
                 <span className="block text-sm font-semibold text-navy">{tx(t)}</span>
@@ -238,12 +243,49 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
               </button>
             ))}
           </div>
+          {form.kind === 'monthly' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx('Repeats by')}>
+                {[['weekday', 'By weekday', 'e.g. First Friday'], ['date', 'By date', 'e.g. the 15th']].map(([v, t, d]) => (
+                  <button key={v} type="button" role="radio" aria-checked={form.month_mode === v} onClick={() => setForm(f => ({ ...f, month_mode: v }))}
+                    className={`text-left rounded-xl border px-3 py-2 ${form.month_mode === v ? 'border-navy bg-navy/5' : 'border-gray-200'}`}>
+                    <span className="block text-sm font-semibold text-navy">{tx(t)}</span>
+                    <span className="block text-xs text-gray-500">{tx(d)}</span>
+                  </button>
+                ))}
+              </div>
+              {form.month_mode === 'weekday' ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={label} htmlFor="ad-wom">{tx('Which')}</label>
+                    <select id="ad-wom" className={input} value={form.week_of_month} onChange={set('week_of_month')}>
+                      {WEEKS_OF_MONTH.map(([n, t]) => <option key={n} value={n}>{tx(t)}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={label} htmlFor="ad-mday">{tx('Day')}</label>
+                    <select id="ad-mday" className={input} value={form.weekday} onChange={set('weekday')}>
+                      {WEEKDAYS.map((d, i) => <option key={d} value={i}>{tx(d)}</option>)}
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className={label} htmlFor="ad-dom">{tx('Day of the month')}</label>
+                  <select id="ad-dom" className={input} value={form.day_of_month} onChange={set('day_of_month')}>
+                    {Array.from({ length: 31 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                  {Number(form.day_of_month) > 28 && <p className="text-xs text-gray-500 mt-1">{tx('In shorter months, it falls on the last day of the month.')}</p>}
+                </div>
+              )}
+            </div>
+          )}
           <div>
             <label className={label} htmlFor="ad-title">{tx('Title')}</label>
             <input id="ad-title" className={input} maxLength={80} value={form.title} onChange={set('title')} />
           </div>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-3">
-            <div>
+            {form.kind !== 'monthly' && <div>
               {form.kind === 'weekly' ? (<>
                 <label className={label} htmlFor="ad-day">{tx('Day')}</label>
                 <select id="ad-day" className={input} value={form.weekday} onChange={set('weekday')}>
@@ -253,7 +295,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                 <label className={label} htmlFor="ad-date">{tx('Date')}</label>
                 <input id="ad-date" type="date" className={input} min={today()} value={form.on_date} onChange={set('on_date')} required />
               </>)}
-            </div>
+            </div>}
             <div>
               <label className={label} htmlFor="ad-start">{tx('Starts')}</label>
               <input id="ad-start" type="time" step="900" className={input} value={form.start_time} onChange={set('start_time')} required />
@@ -299,7 +341,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
         <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
           <SunIcon className="w-10 h-10 text-gold/60 mx-auto mb-3" aria-hidden="true" />
           <p className="text-sm text-navy font-semibold">{tx('No adoration scheduled')}</p>
-          <p className="text-xs text-gray-500 mt-1">{tx('Add a weekly holy hour schedule or a one-time adoration, and parishioners can sign up for slots.')}</p>
+          <p className="text-xs text-gray-500 mt-1">{tx('Add a weekly or monthly holy hour schedule, or a one-time adoration, and parishioners can sign up for slots.')}</p>
         </div>
       ) : schedules.map(s => {
         const slots = adorationSlots(s)
@@ -335,7 +377,7 @@ export function AdorationAdmin({ parishId, onAnnounce }) {
                 <TrashIcon className="w-5 h-5" aria-hidden="true" />
               </ConfirmDeleteButton>
             </div>
-            {s.weekday != null && <div className="px-4 pt-3"><WeekPicker s={s} value={date} onChange={(d) => pickDate(s, d)} /></div>}
+            {!s.on_date && <div className="px-4 pt-3"><WeekPicker s={s} value={date} onChange={(d) => pickDate(s, d)} /></div>}
             <ul className="divide-y divide-gray-50">
               {slots.map(sl => {
                 const names = people[key(s.id, date, sl.index)] ?? []
