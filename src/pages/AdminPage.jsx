@@ -385,16 +385,42 @@ function AssignParishPastor() {
       toast.error(`${user.full_name} can now manage ${parish.name}, but could not be marked as verified clergy.`)
     } else {
       toast.success(`${user.full_name} is now pastor/admin of ${parish.name}`)
-      setParish(null)
       setUser(null)
+      setTeamKey((k) => k + 1)
     }
+  }
+
+  // The chosen parish's current team, to remove someone (migration 144)
+  const [team, setTeam] = useState(null)
+  const [teamKey, setTeamKey] = useState(0)
+  const [removing, setRemoving] = useState(null) // { user_id, name, badge }
+  useEffect(() => {
+    if (!parish) { setTeam(null); return }
+    let live = true
+    supabase.from('parish_admins')
+      .select('user_id, role, created_at, profile:profiles!user_id(full_name, username, is_verified_clergy)')
+      .eq('parish_id', parish.id).order('created_at')
+      .then(({ data }) => { if (live) setTeam(data || []) })
+    return () => { live = false }
+  }, [parish, teamKey])
+
+  async function confirmRemove() {
+    const r = removing
+    const { data, error } = await supabase.rpc('admin_remove_parish_admin', {
+      p_parish_id: parish.id, p_user_id: r.user_id, p_remove_badge: r.badge,
+    })
+    if (error) { toast.error('Could not remove: ' + error.message); return }
+    toast.success(`${r.name} is no longer on the ${parish.name} team`
+      + (r.badge && !data?.badge_removed ? ' (kept the clergy badge: they still run another parish)' : ''))
+    setRemoving(null)
+    setTeamKey((k) => k + 1)
   }
 
   return (
     <div className='bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-3'>
       <div className='flex items-center gap-2 mb-1'>
         <BuildingLibraryIcon className='w-4 h-4 text-navy' />
-        <h3 className='text-sm font-bold text-navy'>Assign Parish Pastor / Admin</h3>
+        <h3 className='text-sm font-bold text-navy'>Parish Pastor / Admin</h3>
       </div>
 
       <div>
@@ -424,6 +450,57 @@ function AssignParishPastor() {
       </div>
 
       <p className='text-xs text-gray-500'>This will also grant the user the verified clergy badge.</p>
+
+      {parish && team && (
+        <div className='border border-gray-100 rounded-xl'>
+          <p className='px-3 pt-2.5 pb-1 text-xs font-semibold text-gray-500'>Current team at {parish.name}</p>
+          {team.length === 0 ? (
+            <p className='px-3 pb-3 text-xs text-gray-500'>Nobody yet.</p>
+          ) : (
+            <ul className='divide-y divide-gray-50'>
+              {team.map((m) => {
+                const name = m.profile?.full_name || 'Unknown'
+                const open = removing?.user_id === m.user_id
+                return (
+                  <li key={m.user_id} className='px-3 py-2 text-sm'>
+                    <div className='flex items-center gap-2'>
+                      <span className='flex-1 min-w-0 truncate text-gray-900'>
+                        {name}{m.profile?.username ? <span className='text-gray-500'> @{m.profile.username}</span> : null}
+                      </span>
+                      <span className='text-xs text-gray-500 flex-shrink-0'>{m.role === 'admin' ? 'pastor / admin' : m.role}</span>
+                      {!open && (
+                        <button type='button' onClick={() => setRemoving({ user_id: m.user_id, name, badge: false })}
+                          className='text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 flex-shrink-0'>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    {open && (
+                      <div className='mt-2 rounded-lg bg-red-50 p-2.5 space-y-2'>
+                        <p className='text-xs text-red-800'>
+                          Take {name} off the {parish.name} team? They lose the parish dashboard right away but keep following the parish.
+                        </p>
+                        {m.profile?.is_verified_clergy && (
+                          <label className='flex items-center gap-2 text-xs text-gray-700'>
+                            <input type='checkbox' checked={removing.badge} onChange={(e) => setRemoving((r) => ({ ...r, badge: e.target.checked }))} />
+                            Also remove their verified clergy badge
+                          </label>
+                        )}
+                        <div className='flex gap-2'>
+                          <button type='button' onClick={() => setRemoving(null)}
+                            className='flex-1 text-xs py-1.5 rounded-lg border border-gray-200 bg-white text-gray-600'>Cancel</button>
+                          <button type='button' onClick={confirmRemove}
+                            className='flex-1 text-xs py-1.5 rounded-lg bg-red-600 text-white font-semibold'>Remove from team</button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      )}
 
       <button
         onClick={handleAssign}
